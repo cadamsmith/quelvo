@@ -65,3 +65,4 @@ request-member errors.
   compiles: ASP.NET Core has `Redirect(string, bool permanent)`. `(url, false)` is still a 302, but `(url, true)`
   silently becomes a permanent 301, where System.Web's `true` meant "end the response". No library on the shared
   framework in the corpus calls it with `true`.
+- Since ADR 0227 (2026-12-13), the codemods run in web projects too, and a controller's own `Request`/`Response` and an MVC context's `HttpContext` count as receivers.

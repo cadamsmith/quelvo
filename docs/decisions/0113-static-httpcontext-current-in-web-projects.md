@@ -68,3 +68,4 @@ The same shape is in `synthetic-static-context`: static `CurrentUser`, `Flash` a
   - **read-only-api:** the Web API wiring (the next slices).
   - **static-context:** `CurrentUser` and `Flash` now read `CurrentHttpContext.Value.Session[...]`, which
     `session-typed-access` does not match yet.
+- Since ADR 0227 (2026-12-13), `aspnetcore-request-members` runs on the whole web project, not only on files that read `CurrentHttpContext.Value`.
