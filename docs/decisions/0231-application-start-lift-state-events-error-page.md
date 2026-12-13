@@ -86,4 +86,11 @@ The owner chose the general pieces plus Bonobo's two (owner answer, 2026-12-13):
   - an action's own `NotFound()` stayed an untouched 404. MVC 5's `HttpNotFoundResult` never reached
     `Application_Error` either.
   - A missing static file now gets `PageNotFound`, where IIS's static file handler answered with its own 404.
-- Eval: EVAL_RESULTS
+- `quelvo eval --baseline`: 0 regressions, Bonobo better.
+  - **Bonobo:** 8 → 6 visible and 53 → 35 hidden errors. Its global class is a static class now. What is left in it
+    is the connection string's `ProviderName` (#62).
+  - **Others:** BlogEngine, Orchard, Umbraco and YAFNET each 1 hidden error fewer (`UserLanguages`, dead usings).
+  - **NuGet Gallery:** 2,062 → 2,061. Its web project uses `NuGetGallery.Core`'s `HttpException`, not a second one:
+    the shim leaves a web project whose referenced project names the type.
+  - The same run counts each project once across solutions (#59), so SmartStore reads 11,932, the same on a second run.
+  - Totals: 1,262 → 1,260 visible, 43,189 → 43,156 hidden. The baseline is regenerated.

@@ -48,4 +48,5 @@ objects in the worker process, so a single-server app loses nothing it had.
   - an object set in one request is the same object in the next request of that session;
   - another session does not see it;
   - `Remove` and `Clear` hide it.
-- Eval: EVAL_RESULTS
+- `quelvo eval --baseline`: 0 regressions. Bonobo's `"Culture"` goes through the store in both controllers and in
+  its `AcquireRequestState` middleware (ADR 0231), seen in its migrated tree.
