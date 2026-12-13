@@ -43,6 +43,12 @@ public sealed class RoslynHiddenErrorCompiler : IHiddenErrorCompiler
         var systemWebErrors = new Dictionary<BuildError, string>();
         var unreferencedErrors = new Dictionary<BuildError, string>();
 
+        // Each project once, in the first solution that has it failed or hidden (#59). Where an error could sit on either
+        // of two equal declarations (CS0102 in two views' '<invalid-global-code>'), csc picks one by the order it binds
+        // them, which changes from one compilation to the next: compiled again for a second solution, the same error
+        // could come back at the other place and count twice.
+        var compiled = new HashSet<string>(StringComparer.Ordinal);
+
         foreach (var solutionPath in DotnetBuilder.Solutions(appFolder).Select(s => Path.Combine(appFolder, s)))
         {
             using var workspace = MSBuildWorkspace.Create(Properties);
@@ -76,7 +82,7 @@ public sealed class RoslynHiddenErrorCompiler : IHiddenErrorCompiler
                 var isFailed = failed.Contains(path);
                 var isHidden = !isFailed && projects.Any(p => graph.GetProjectsThatThisProjectTransitivelyDependsOn(p.Id)
                     .Select(solution.GetProject).Any(d => d?.FilePath is { } dependency && failed.Contains(Relative(appFolder, dependency))));
-                if (!isFailed && !isHidden)
+                if (!isFailed && !isHidden || !compiled.Add(path))
                 {
                     continue;
                 }

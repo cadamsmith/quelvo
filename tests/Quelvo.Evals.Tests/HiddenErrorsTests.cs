@@ -64,6 +64,24 @@ public sealed class HiddenErrorsTests : IDisposable
     }
 
     [Fact]
+    public async Task Compiles_a_project_that_two_solutions_list_once()
+    {
+        // #59: SmartStore's two solutions both list its web projects.
+        Write("App.slnx", "<Solution>\n  <Project Path=\"Lib/Lib.csproj\" />\n  <Project Path=\"Web/Web.csproj\" />\n</Solution>\n");
+        Write("App.Minimal.slnx", "<Solution>\n  <Project Path=\"Lib/Lib.csproj\" />\n  <Project Path=\"Web/Web.csproj\" />\n</Solution>\n");
+        Write("Lib/Lib.csproj", Project());
+        Write("Lib/Broken.cs", "namespace Lib;\n\npublic class Broken : MissingBase { }\n");
+        Write("Web/Web.csproj", Project("<ItemGroup><ProjectReference Include=\"../Lib/Lib.csproj\" /></ItemGroup>"));
+        Write("Web/Home.cs", "namespace Web;\n\npublic class Home\n{\n    public Lib.Broken Item = new();\n    public string Name => Unknown.Value;\n}\n");
+        var build = await new DotnetBuilder().BuildAsync(_root, cancellationToken: TestContext.Current.CancellationToken);
+
+        var hidden = await new RoslynHiddenErrorCompiler().CompileAsync(_root, build.Errors, TestContext.Current.CancellationToken);
+
+        hidden.Projects.ShouldBe(1);
+        hidden.Groups.ShouldBe([new HiddenErrorGroup("CS0103", "The name 'Unknown' does not exist in the current context", 1, 0)]);
+    }
+
+    [Fact]
     public async Task Lists_a_project_without_a_core_library_and_counts_test_projects_apart()
     {
         Write("App.slnx", "<Solution>\n  <Project Path=\"Lib/Lib.csproj\" />\n  <Project Path=\"Old/Old.csproj\" />\n  <Project Path=\"Lib.Tests/Lib.Tests.csproj\" />\n</Solution>\n");
