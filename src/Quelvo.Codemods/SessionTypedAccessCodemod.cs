@@ -61,6 +61,8 @@ public sealed partial class SessionTypedAccessCodemod : IProjectCodemod
         var blocked = new Dictionary<string, string>(StringComparer.Ordinal);
         var notes = new List<string>();
         var codeUses = new List<(string Path, ElementAccessExpressionSyntax Access, string Key, string Receiver, bool Write)>();
+        var storeBlocked = new Dictionary<string, string>(StringComparer.Ordinal);
+        var viewWrites = new HashSet<string>(StringComparer.Ordinal);
         var memberUses = new List<(string Path, SyntaxNode Node, string Receiver, string Member)>();
 
         void Typed(string key, string? type)
@@ -101,7 +103,12 @@ public sealed partial class SessionTypedAccessCodemod : IProjectCodemod
                         if (write)
                         {
                             var store = (AssignmentExpressionSyntax)access.Parent!;
-                            Typed(key, store.IsKind(SyntaxKind.SimpleAssignmentExpression) && store.Parent is ExpressionStatementSyntax ? TypeOf(store.Right) : null);
+                            var statement = store.IsKind(SyntaxKind.SimpleAssignmentExpression) && store.Parent is ExpressionStatementSyntax;
+                            Typed(key, statement ? TypeOf(store.Right) : null);
+                            if (!statement)
+                            {
+                                storeBlocked.TryAdd(key, $"line {Line(access)} of {path} stores it other than as a statement of its own");
+                            }
                         }
                         else if (Compared(access))
                         {
@@ -141,7 +148,7 @@ public sealed partial class SessionTypedAccessCodemod : IProjectCodemod
             // ADR 0122: the session static code reaches through CurrentHttpContext (ADRs 0096, 0113), or a local set to it.
             foreach (var node in root.DescendantNodes())
             {
-                if (IsCurrentSession(node))
+                if (IsCurrentSession(node) || IsContextParameterSession(node))
                 {
                     Use(node, node.ToString(), own: false);
                 }
@@ -169,6 +176,7 @@ public sealed partial class SessionTypedAccessCodemod : IProjectCodemod
                     if (Assigned().IsMatch(after))
                     {
                         Typed(key, null);
+                        viewWrites.Add(key);
                     }
                     else if (ComparedAfter().IsMatch(after) || ComparedBefore().IsMatch(content[..match.Index]))
                     {
@@ -182,6 +190,7 @@ public sealed partial class SessionTypedAccessCodemod : IProjectCodemod
 
         // A key moves only when everything known about it agrees.
         var keyTypes = new Dictionary<string, string>(StringComparer.Ordinal);
+        var objectKeys = new HashSet<string>(StringComparer.Ordinal);
         foreach (var key in codeUses.Select(u => u.Key).Concat(viewUses.Where(u => u.Match.Groups["key"].Success).Select(u => u.Match.Groups["key"].Value)).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal))
         {
             var written = types.GetValueOrDefault(key) ?? [];
@@ -196,11 +205,22 @@ public sealed partial class SessionTypedAccessCodemod : IProjectCodemod
             {
                 keyTypes[key] = known[0];
             }
+            else if (written.Count > 0 && !storeBlocked.ContainsKey(key) && !viewWrites.Contains(key)
+                     && codeUses.Where(u => u.Key == key).All(u => ContextOf(u.Receiver) is not null))
+            {
+                // ADR 0232: what ISession cannot hold stays in this process, as InProc session kept it.
+                objectKeys.Add(key);
+                notes.Add($"{project.ProjectFile}: Session[\"{key}\"] holds objects ({reason}): its reads and writes go through "
+                          + $"{SessionObjects}, which keeps them in this process for the session, as InProc session did (ADR 0232).");
+            }
             else
             {
-                notes.Add($"{project.ProjectFile}: Session[\"{key}\"] is left: {reason}.");
+                notes.Add($"{project.ProjectFile}: Session[\"{key}\"] is left: {reason}"
+                          + (storeBlocked.TryGetValue(key, out var unstored) ? $", and {unstored}" : "") + ".");
             }
         }
+
+        var rootNamespace = ConfigurationStaticAccessorCodemod.RootNamespace(project);
 
         var files = new Dictionary<string, string?>(StringComparer.Ordinal);
         foreach (var (path, content, root) in sources)
@@ -234,6 +254,17 @@ public sealed partial class SessionTypedAccessCodemod : IProjectCodemod
                 }
             }
 
+            var objects = false;
+            foreach (var use in codeUses.Where(u => u.Path == path && objectKeys.Contains(u.Key)))
+            {
+                var key = use.Access.ArgumentList.Arguments[0].Expression.ToString();
+                var context = ContextOf(use.Receiver)!;
+                edits.Add(use.Write
+                    ? (use.Access.Parent!.Span, $"{SessionObjects}.Set({context}, {key}, {((AssignmentExpressionSyntax)use.Access.Parent!).Right})")
+                    : (use.Access.Span, $"{SessionObjects}.Get({context}, {key})"));
+                objects = true;
+            }
+
             var typed = edits.Count > 0;
             foreach (var use in memberUses.Where(u => u.Path == path))
             {
@@ -246,8 +277,24 @@ public sealed partial class SessionTypedAccessCodemod : IProjectCodemod
                 continue;
             }
 
-            if (typed && ConstructorInjection.AddUsings(root, content, ConstructorInjection.NewlineOf(content),
-                    usesJson ? ["Microsoft.AspNetCore.Http", "System.Text.Json"] : ["Microsoft.AspNetCore.Http"]) is { } usings)
+            var namespaces = new List<string>();
+            if (typed)
+            {
+                namespaces.Add("Microsoft.AspNetCore.Http");
+            }
+
+            if (usesJson)
+            {
+                namespaces.Add("System.Text.Json");
+            }
+
+            if (objects && (root.DescendantNodes().OfType<BaseNamespaceDeclarationSyntax>().FirstOrDefault()?.Name.ToString() is not { } ns
+                            || (ns != rootNamespace && !ns.StartsWith(rootNamespace + ".", StringComparison.Ordinal))))
+            {
+                namespaces.Add(rootNamespace);
+            }
+
+            if (namespaces.Count > 0 && ConstructorInjection.AddUsings(root, content, ConstructorInjection.NewlineOf(content), [.. namespaces]) is { } usings)
             {
                 edits.Add(usings);
             }
@@ -266,12 +313,19 @@ public sealed partial class SessionTypedAccessCodemod : IProjectCodemod
                 string replacement;
                 if (match.Groups["key"].Success)
                 {
-                    if (!keyTypes.TryGetValue(match.Groups["key"].Value, out var type) || JsonType(type) is not null)
+                    if (objectKeys.Contains(match.Groups["key"].Value))
+                    {
+                        replacement = $"global::{rootNamespace}.{SessionObjects}.Get(Context, \"{match.Groups["key"].Value}\")";
+                    }
+                    else if (!keyTypes.TryGetValue(match.Groups["key"].Value, out var type) || JsonType(type) is not null)
                     {
                         continue;
                     }
+                    else
+                    {
+                        replacement = $"{Extensions}.Get{type}(Context.Session, \"{match.Groups["key"].Value}\")";
+                    }
 
-                    replacement = $"{Extensions}.Get{type}(Context.Session, \"{match.Groups["key"].Value}\")";
                     if (match.Index > 0 && content[match.Index - 1] == '@')
                     {
                         replacement = $"({replacement})";
@@ -289,7 +343,11 @@ public sealed partial class SessionTypedAccessCodemod : IProjectCodemod
             foreach (Match match in PrintedText().Matches(content))
             {
                 var key = match.Groups["key"].Value;
-                if (!blocked.ContainsKey(key) && types.TryGetValue(key, out var written) && written.Count > 0 && written.All(t => t == Int))
+                if (objectKeys.Contains(key))
+                {
+                    edits.Add((new TextSpan(match.Index, match.Length), $"global::{rootNamespace}.{SessionObjects}.Get(Context, \"{key}\")"));
+                }
+                else if (!blocked.ContainsKey(key) && types.TryGetValue(key, out var written) && written.Count > 0 && written.All(t => t == Int))
                 {
                     edits.Add((new TextSpan(match.Index, match.Length), $"Context.Session.GetInt32(\"{key}\")"));
                 }
@@ -299,6 +357,12 @@ public sealed partial class SessionTypedAccessCodemod : IProjectCodemod
             {
                 files[path] = ConstructorInjection.ApplyEdits(content, edits);
             }
+        }
+
+        if (objectKeys.Count > 0 && !project.Files.Any(f => IsSource(f.Key) && f.Value.Contains($"class {SessionObjects}", StringComparison.Ordinal)))
+        {
+            var newline = sources.Select(s => ConstructorInjection.NewlineOf(s.Content)).FirstOrDefault() ?? "\n";
+            files[ConfigurationStaticAccessorCodemod.Folder(project) + SessionObjects + ".cs"] = ObjectsText(rootNamespace, newline);
         }
 
         if (files.Count > 0 && !sources.Any(s => s.Content.Contains("AddSession(", StringComparison.Ordinal)))
@@ -390,7 +454,7 @@ public sealed partial class SessionTypedAccessCodemod : IProjectCodemod
             when !(bare.Parent is MemberAccessExpressionSyntax parent && parent.Name == bare)
                  && !(bare.Parent is NameEqualsSyntax or NameColonSyntax)
                  && !Declared(bare) => "HttpContext.Session",
-        MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Session", Expression: IdentifierNameSyntax { Identifier.ValueText: "HttpContext" } } => "HttpContext.Session",
+        MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Session", Expression: IdentifierNameSyntax { Identifier.ValueText: "HttpContext" } or ThisExpressionSyntax } => "HttpContext.Session",
         _ => null,
     };
 

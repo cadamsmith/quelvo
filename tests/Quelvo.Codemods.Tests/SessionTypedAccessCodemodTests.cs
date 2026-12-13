@@ -94,24 +94,71 @@ public class SessionTypedAccessCodemodTests
     }
 
     [Theory]
-    // A nullable int, which SetInt32 cannot store; an object; a local assigned again.
+    // ADR 0232: a nullable int, which SetInt32 cannot store; an object; a local assigned again.
     [InlineData("public void P(int? id) { Session[\"K\"] = id; } public object Q() => Session[\"K\"];")]
     [InlineData("public void P(Berth b) { Session[\"K\"] = b; } public object Q() => Session[\"K\"];")]
     [InlineData("public void P(bool b) { var x = 1; if (b) { x = 2; } Session[\"K\"] = x; }")]
-    // Both types, or no store at all.
+    // Both types.
     [InlineData("public void P() { Session[\"K\"] = 1; } public void Q() { Session[\"K\"] = \"one\"; }")]
-    [InlineData("public object Q() => Session[\"K\"];")]
-    // A comparison that was by reference.
+    // A comparison that was by reference, and stays one: the store keeps the object.
     [InlineData("public void P() { Session[\"K\"] = 1; } public bool Q(object o) => Session[\"K\"] == o;")]
     // ADR 0122: reads that disagree with each other or with the stores.
     [InlineData("public void P(Berth b) { Session[\"K\"] = b; } public object Q() => Session[\"K\"] as string; public object R() => Session[\"K\"] as Berth;")]
     [InlineData("public void P() { Session[\"K\"] = 1; } public object Q() => Session[\"K\"] as string;")]
-    public void Leaves_a_key_it_cannot_type_whole_with_a_note(string body)
+    public void Keeps_a_key_it_cannot_type_as_objects_in_the_session_object_store(string body)
     {
         var changes = _codemod.Apply(Project("    " + body));
 
+        var controller = changes.Files["Controllers/HomeController.cs"].ShouldNotBeNull();
+        controller.ShouldNotContain("Session[");
+        controller.ShouldContain("SessionObjects.Set(HttpContext, \"K\", ");
+        changes.Files["SessionObjects.cs"].ShouldNotBeNull().ShouldContain("namespace App\n");
+        changes.Notes.ShouldHaveSingleItem().ShouldStartWith("App.csproj: Session[\"K\"] holds objects (");
+        _codemod.Apply(new ProjectSnapshot("App.csproj", Applied(Project("    " + body).Files, changes))).Files.ShouldBeEmpty();
+    }
+
+    [Theory]
+    // No store at all, a store that is not a statement of its own, and one in a view.
+    [InlineData("public object Q() => Session[\"K\"];", null)]
+    [InlineData("public void P(Berth b) { var x = Session[\"K\"] = b; }", null)]
+    [InlineData("public void P(Berth b) { Session[\"K\"] = b; }", "@{ Session[\"K\"] = 2; }")]
+    public void Leaves_a_key_it_cannot_type_whole_with_a_note(string body, string? view)
+    {
+        var changes = _codemod.Apply(Project("    " + body, view));
+
         changes.Files.ShouldBeEmpty();
         changes.Notes.ShouldHaveSingleItem().ShouldStartWith("App.csproj: Session[\"K\"] is left");
+    }
+
+    [Fact]
+    public void Routes_each_read_and_write_of_an_object_key_through_the_store_controllers_views_and_middleware_alike()
+    {
+        // ADR 0232: Bonobo's culture, written by two controllers and read by the AcquireRequestState middleware (ADR 0231).
+        var files = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["App.csproj"] = "<Project Sdk=\"Microsoft.NET.Sdk.Web\" />\n",
+            ["Program.cs"] = SessionSetUp,
+            ["Controllers/HomeController.cs"] = "using System.Globalization;\nnamespace App.Controllers\n{\npublic class HomeController : Controller\n{\n"
+                                               + "    public void Pick(string lang) { Session[\"Culture\"] = new CultureInfo(lang); }\n"
+                                               + "    public void Save(string lang) { this.Session[\"Culture\"] = new CultureInfo(lang); Session.Remove(\"Other\"); }\n}\n}\n",
+            ["Global.asax.cs"] = "using System.Globalization;\nnamespace App\n{\npublic static class MvcApplication\n{\n"
+                                 + "    private static void OnAcquireRequestState(HttpContext context)\n    {\n"
+                                 + "        var culture = (CultureInfo)context.Session[\"Culture\"];\n"
+                                 + "        if (culture == null) { context.Session[\"Culture\"] = culture = new CultureInfo(\"en\"); }\n"
+                                 + "        CultureInfo.CurrentUICulture = culture;\n    }\n}\n}\n",
+            ["Views/Home/Index.cshtml"] = "<p>@Session[\"Culture\"]</p>\n",
+        };
+
+        var changes = _codemod.Apply(new ProjectSnapshot("App.csproj", files));
+
+        var home = changes.Files["Controllers/HomeController.cs"].ShouldNotBeNull();
+        home.ShouldContain("public void Pick(string lang) { SessionObjects.Set(HttpContext, \"Culture\", new CultureInfo(lang)); }");
+        home.ShouldContain("public void Save(string lang) { SessionObjects.Set(HttpContext, \"Culture\", new CultureInfo(lang)); HttpContext.Session.Remove(\"Other\"); }");
+        home.ShouldNotContain("using App;"); // App.Controllers sees App's types
+        var global = changes.Files["Global.asax.cs"].ShouldNotBeNull();
+        global.ShouldContain("var culture = (CultureInfo)SessionObjects.Get(context, \"Culture\");");
+        global.ShouldNotContain("using App;");
+        changes.Files["Views/Home/Index.cshtml"].ShouldBe("<p>@(global::App.SessionObjects.Get(Context, \"Culture\"))</p>\n");
     }
 
     [Fact]
@@ -217,5 +264,54 @@ public class SessionTypedAccessCodemodTests
 
         changes.Files.ShouldContainKey("Controllers/HomeController.cs");
         changes.Notes.ShouldHaveSingleItem().ShouldStartWith("App.csproj: session is not set up");
+    }
+
+    [Fact]
+    public async Task The_store_keeps_an_object_across_requests_of_one_session_and_Remove_and_Clear_reach_it()
+    {
+        // ADR 0232: compile the store as the codemod writes it and run it over ASP.NET Core's own session.
+        var changes = _codemod.Apply(Project("    public void P(Berth b) { Session[\"K\"] = b; }"));
+        var code = changes.Files["SessionObjects.cs"].ShouldNotBeNull();
+        _ = typeof(Microsoft.AspNetCore.Builder.SessionOptions).Assembly; // loaded, so it is among the references
+        var references = AppDomain.CurrentDomain.GetAssemblies()
+            .Where(a => !a.IsDynamic && a.Location.Length > 0)
+            .Select(a => Microsoft.CodeAnalysis.MetadataReference.CreateFromFile(a.Location));
+        var compilation = Microsoft.CodeAnalysis.CSharp.CSharpCompilation.Create(
+            "SessionObjects", [Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree.ParseText(code, cancellationToken: TestContext.Current.CancellationToken)], references,
+            new Microsoft.CodeAnalysis.CSharp.CSharpCompilationOptions(Microsoft.CodeAnalysis.OutputKind.DynamicallyLinkedLibrary));
+        using var stream = new MemoryStream();
+        var emitted = compilation.Emit(stream, cancellationToken: TestContext.Current.CancellationToken);
+        emitted.Success.ShouldBeTrue(string.Join("\n", emitted.Diagnostics));
+        var store = System.Reflection.Assembly.Load(stream.ToArray()).GetType("App.SessionObjects")!;
+        object? Get(Microsoft.AspNetCore.Http.HttpContext context, string key) => store.GetMethod("Get")!.Invoke(null, [context, key]);
+        void Set(Microsoft.AspNetCore.Http.HttpContext context, string key, object? value) => store.GetMethod("Set")!.Invoke(null, [context, key, value]);
+
+        var cache = new Microsoft.Extensions.Caching.Distributed.MemoryDistributedCache(
+            Microsoft.Extensions.Options.Options.Create(new Microsoft.Extensions.Caching.Memory.MemoryDistributedCacheOptions()));
+        var services = Microsoft.Extensions.DependencyInjection.ServiceCollectionContainerBuilderExtensions.BuildServiceProvider(new Microsoft.Extensions.DependencyInjection.ServiceCollection());
+        Microsoft.AspNetCore.Http.HttpContext Request(string sessionKey, bool isNew)
+        {
+            var session = new Microsoft.AspNetCore.Session.DistributedSession(cache, sessionKey, TimeSpan.FromMinutes(20), TimeSpan.FromMinutes(1),
+                () => true, Microsoft.Extensions.Logging.Abstractions.NullLoggerFactory.Instance, isNew);
+            var context = new Microsoft.AspNetCore.Http.DefaultHttpContext { RequestServices = services };
+            context.Features.Set<Microsoft.AspNetCore.Http.Features.ISessionFeature>(new Microsoft.AspNetCore.Session.SessionFeature { Session = session });
+            return context;
+        }
+
+        var culture = new System.Globalization.CultureInfo("de-CH");
+        var first = Request("key-1", isNew: true);
+        Get(first, "Culture").ShouldBeNull();
+        Set(first, "Culture", culture);
+        first.Session.Keys.ShouldContain("Culture"); // establishes the session: its cookie goes out, its id stays
+        await first.Session.CommitAsync(TestContext.Current.CancellationToken);
+
+        var second = Request("key-1", isNew: false);
+        Get(second, "Culture").ShouldBeSameAs(culture);
+        Get(Request("key-2", isNew: true), "Culture").ShouldBeNull(); // another session
+        second.Session.Remove("Culture");
+        Get(second, "Culture").ShouldBeNull();
+        Set(second, "Culture", culture);
+        second.Session.Clear();
+        Get(second, "Culture").ShouldBeNull();
     }
 }
