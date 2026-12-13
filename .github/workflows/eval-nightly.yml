@@ -28,7 +28,9 @@ env:
 jobs:
   eval:
     name: Run the eval and publish progress
-    runs-on: ubuntu-latest
+    # macOS, like the committed baseline and local runs: Linux's case-sensitive file system changes some apps' results
+    # (Umbraco 8, SmartStoreNET), which would show on the chart as a step that isn't progress (ADR 0223).
+    runs-on: macos-latest
     timeout-minutes: 180
     steps:
       - uses: actions/checkout@v7
@@ -40,11 +42,8 @@ jobs:
           # The manifests pin corpus commits, which the eval checks out from this clone.
           fetch-depth: 0
           path: corpus
-      - name: Free disk space
-        # The corpus apps restore several GB of packages. Drop toolchains this job never uses.
-        run: |
-          sudo rm -rf /usr/local/lib/android /opt/ghc /usr/local/.ghcup /usr/share/swift /opt/hostedtoolcache/CodeQL
-          df -h /
+      - name: Disk space
+        run: df -h /
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
@@ -98,5 +97,5 @@ jobs:
           git init -q -b eval-data
           git add -A
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
-            commit -q -m "Nightly eval, quelvo ${GITHUB_SHA::7}"
+            commit -q -m "Nightly eval, quelvo ${GITHUB_SHA:0:7}"
           git push --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" eval-data
