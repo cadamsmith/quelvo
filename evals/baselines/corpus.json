@@ -706,12 +706,6 @@
               "inTests": 0
             },
             {
-              "code": "CS0117",
-              "message": "\u0027HttpContext\u0027 does not contain a definition for \u0027Current\u0027",
-              "count": 11,
-              "inTests": 0
-            },
-            {
               "code": "CS0246",
               "message": "The type or namespace name \u0027HtmlString\u0027 could not be found (are you missing a using directive or an assembly reference?)",
               "count": 11,
@@ -746,6 +740,12 @@
               "message": "Cannot convert type \u0027Microsoft.AspNetCore.Mvc.ActionResult\u0027 to \u0027NuGetGallery.HttpStatusCodeWithBodyResult\u0027 via a reference conversion, boxing conversion, unboxing conversion, wrapping conversion, or null type conversion",
               "count": 9,
               "inTests": 9
+            },
+            {
+              "code": "CS0117",
+              "message": "\u0027HttpContext\u0027 does not contain a definition for \u0027Current\u0027",
+              "count": 9,
+              "inTests": 0
             },
             {
               "code": "CS0103",
@@ -836,12 +836,6 @@
               "message": "Argument 1: cannot convert from \u0027System.Collections.Specialized.NameValueCollection\u0027 to \u0027Microsoft.AspNetCore.Http.IHeaderDictionary\u0027",
               "count": 7,
               "inTests": 7
-            },
-            {
-              "code": "CS0103",
-              "message": "The name \u0027HttpContext\u0027 does not exist in the current context",
-              "count": 6,
-              "inTests": 1
             },
             {
               "code": "CS0103",
@@ -1541,7 +1535,7 @@
             },
             {
               "code": "CS0121",
-              "message": "The call is ambiguous between the following methods or properties: \u0027NuGetGallery.HttpRequestExtensions.DetermineClientCulture(Microsoft.AspNetCore.Http.HttpRequest) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-nuget-gallery-02a6df90d7ba424fb66ffbe90eb8b3a8/NuGetGallery/src/NuGetGallery/Extensions/HttpRequestExtensions.cs(20)]\u0027 and \u0027NuGetGallery.HttpRequestExtensions.DetermineClientCulture(Microsoft.AspNetCore.Http.HttpRequest) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-nuget-gallery-02a6df90d7ba424fb66ffbe90eb8b3a8/NuGetGallery/src/NuGetGallery/Extensions/HttpRequestExtensions.cs(30)]\u0027",
+              "message": "The call is ambiguous between the following methods or properties: \u0027NuGetGallery.HttpRequestExtensions.DetermineClientCulture(Microsoft.AspNetCore.Http.HttpRequest) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-nuget-gallery-194a7746640240829f428bc3b9841088/NuGetGallery/src/NuGetGallery/Extensions/HttpRequestExtensions.cs(20)]\u0027 and \u0027NuGetGallery.HttpRequestExtensions.DetermineClientCulture(Microsoft.AspNetCore.Http.HttpRequest) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-nuget-gallery-194a7746640240829f428bc3b9841088/NuGetGallery/src/NuGetGallery/Extensions/HttpRequestExtensions.cs(30)]\u0027",
               "count": 2,
               "inTests": 0
             },
@@ -1919,6 +1913,12 @@
             },
             {
               "code": "CS0103",
+              "message": "The name \u0027HttpContext\u0027 does not exist in the current context",
+              "count": 1,
+              "inTests": 1
+            },
+            {
+              "code": "CS0103",
               "message": "The name \u0027LinkOpenSearchXml\u0027 does not exist in the current context",
               "count": 1,
               "inTests": 0
@@ -2232,6 +2232,12 @@
             {
               "code": "CS0117",
               "message": "\u0027SendErrorsToTelemetryAttribute\u0027 does not contain a definition for \u0027View\u0027",
+              "count": 1,
+              "inTests": 0
+            },
+            {
+              "code": "CS0162",
+              "message": "Unreachable code detected",
               "count": 1,
               "inTests": 0
             },
@@ -3273,7 +3279,7 @@
             }
           ],
           "unreferencedAssemblyReferences": [],
-          "total": 2087
+          "total": 2081
         },
         "buildFixes": [
           "package-downgrade src/DatabaseMigrationTools/DatabaseMigrationTools.csproj: EntityFramework 6.4.0-preview3-19553-01 -\u003E 6.5.2",
@@ -3373,7 +3379,7 @@
         "testsPassed": false,
         "replayClean": false,
         "costUsd": 0,
-        "steps": 37,
+        "steps": 39,
         "failureReason": "build failed: 15 distinct error(s) (CS0246 x7, CS0234 x5, CS0115 x3)",
         "succeeded": false,
         "notRun": [
@@ -3493,38 +3499,14 @@
           "groups": [
             {
               "code": "CS0103",
-              "message": "The name \u0027HttpContext\u0027 does not exist in the current context",
-              "count": 19,
-              "inTests": 0
-            },
-            {
-              "code": "CS0103",
               "message": "The name \u0027DependencyResolver\u0027 does not exist in the current context",
               "count": 11,
               "inTests": 0
             },
             {
-              "code": "CS7069",
-              "message": "Reference to type \u0027HttpContext\u0027 claims it is defined in \u0027System.Web\u0027, but it could not be found",
-              "count": 8,
-              "inTests": 0
-            },
-            {
-              "code": "CS7069",
-              "message": "Reference to type \u0027HttpContextBase\u0027 claims it is defined in \u0027System.Web\u0027, but it could not be found",
-              "count": 8,
-              "inTests": 0
-            },
-            {
-              "code": "CS7069",
-              "message": "Reference to type \u0027HttpRequest\u0027 claims it is defined in \u0027System.Web\u0027, but it could not be found",
-              "count": 8,
-              "inTests": 0
-            },
-            {
-              "code": "CS7069",
-              "message": "Reference to type \u0027HttpRequestBase\u0027 claims it is defined in \u0027System.Web\u0027, but it could not be found",
-              "count": 8,
+              "code": "CS0103",
+              "message": "The name \u0027HttpContext\u0027 does not exist in the current context",
+              "count": 7,
               "inTests": 0
             },
             {
@@ -3558,8 +3540,62 @@
               "inTests": 0
             },
             {
+              "code": "CS1061",
+              "message": "\u0027IAppBuilder\u0027 does not contain a definition for \u0027SetDefaultSignInAsAuthenticationType\u0027 and no accessible extension method \u0027SetDefaultSignInAsAuthenticationType\u0027 accepting a first argument of type \u0027IAppBuilder\u0027 could be found (are you missing a using directive or an assembly reference?)",
+              "count": 3,
+              "inTests": 0
+            },
+            {
+              "code": "CS1503",
+              "message": "Argument 1: cannot convert from \u0027Microsoft.AspNetCore.Authentication.AuthenticationProperties\u0027 to \u0027Microsoft.Owin.Security.AuthenticationProperties\u0027",
+              "count": 3,
+              "inTests": 0
+            },
+            {
+              "code": "CS7069",
+              "message": "Reference to type \u0027HttpContext\u0027 claims it is defined in \u0027System.Web\u0027, but it could not be found",
+              "count": 3,
+              "inTests": 0
+            },
+            {
+              "code": "CS7069",
+              "message": "Reference to type \u0027HttpContextBase\u0027 claims it is defined in \u0027System.Web\u0027, but it could not be found",
+              "count": 3,
+              "inTests": 0
+            },
+            {
+              "code": "CS7069",
+              "message": "Reference to type \u0027HttpRequest\u0027 claims it is defined in \u0027System.Web\u0027, but it could not be found",
+              "count": 3,
+              "inTests": 0
+            },
+            {
+              "code": "CS7069",
+              "message": "Reference to type \u0027HttpRequestBase\u0027 claims it is defined in \u0027System.Web\u0027, but it could not be found",
+              "count": 3,
+              "inTests": 0
+            },
+            {
+              "code": "CS0029",
+              "message": "Cannot implicitly convert type \u0027Microsoft.Owin.PathString\u0027 to \u0027Microsoft.AspNetCore.Http.PathString\u0027",
+              "count": 2,
+              "inTests": 0
+            },
+            {
               "code": "CS0103",
               "message": "The name \u0027Response\u0027 does not exist in the current context",
+              "count": 2,
+              "inTests": 0
+            },
+            {
+              "code": "CS0117",
+              "message": "\u0027CookieAuthenticationOptions\u0027 does not contain a definition for \u0027AuthenticationType\u0027",
+              "count": 2,
+              "inTests": 0
+            },
+            {
+              "code": "CS0117",
+              "message": "\u0027CookieAuthenticationOptions\u0027 does not contain a definition for \u0027Provider\u0027",
               "count": 2,
               "inTests": 0
             },
@@ -3738,6 +3774,12 @@
               "inTests": 0
             },
             {
+              "code": "CS1503",
+              "message": "Argument 2: cannot convert from \u0027Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationOptions\u0027 to \u0027Microsoft.Owin.Security.Cookies.CookieAuthenticationOptions\u0027",
+              "count": 1,
+              "inTests": 0
+            },
+            {
               "code": "CS7036",
               "message": "There is no argument given that corresponds to the required parameter \u0027environment\u0027 of \u0027DiagnosticReporter.DiagnosticReporter(IWebHostEnvironment)\u0027",
               "count": 1,
@@ -3758,16 +3800,16 @@
           ],
           "checkedErrors": 15,
           "matchedErrors": 15,
-          "extraErrors": 124,
+          "extraErrors": 105,
           "notLoaded": [],
           "systemWebReferences": [
             {
               "reference": "unknown",
-              "errors": 32
+              "errors": 12
             }
           ],
           "unreferencedAssemblyReferences": [],
-          "total": 126
+          "total": 107
         },
         "buildFixes": [
           "package-downgrade Bonobo.Git.Server/Bonobo.Git.Server.csproj: Microsoft.IdentityModel.Tokens 5.1.3 -\u003E 7.7.1",
@@ -5831,12 +5873,6 @@
             },
             {
               "code": "CS0103",
-              "message": "The name \u0027HttpContext\u0027 does not exist in the current context",
-              "count": 5,
-              "inTests": 0
-            },
-            {
-              "code": "CS0103",
               "message": "The name \u0027Scripts\u0027 does not exist in the current context",
               "count": 5,
               "inTests": 0
@@ -7133,6 +7169,12 @@
             },
             {
               "code": "CS1503",
+              "message": "Argument 1: cannot convert from \u0027string\u0027 to \u0027System.Collections.Generic.KeyValuePair\u003Cobject, object?\u003E\u0027",
+              "count": 1,
+              "inTests": 0
+            },
+            {
+              "code": "CS1503",
               "message": "Argument 2: cannot convert from \u0027System.IO.FileMode\u0027 to \u0027System.IO.FileAccess\u0027",
               "count": 1,
               "inTests": 0
@@ -7234,7 +7276,7 @@
           "notLoaded": [],
           "systemWebReferences": [],
           "unreferencedAssemblyReferences": [],
-          "total": 1671
+          "total": 1667
         },
         "buildFixes": [
           "forwarded-type-package BlogEngine.Core/BlogEngine.Core.csproj: added System.ServiceModel.Syndication 10.0.16",
@@ -7589,7 +7631,7 @@
             },
             {
               "code": "CS0121",
-              "message": "The call is ambiguous between the following methods or properties: \u0027YAF.Utils.Helpers.IPHelper.GetUserRealIPAddress(Microsoft.AspNetCore.Http.HttpRequest) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-yafnet-v2-819150079bbd41ce89c8e2e784c987a1/YAFNET/yafsrc/YAF.Utils/Helpers/IPHelper.cs(137)]\u0027 and \u0027YAF.Utils.Helpers.IPHelper.GetUserRealIPAddress(Microsoft.AspNetCore.Http.HttpRequest) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-yafnet-v2-819150079bbd41ce89c8e2e784c987a1/YAFNET/yafsrc/YAF.Utils/Helpers/IPHelper.cs(154)]\u0027",
+              "message": "The call is ambiguous between the following methods or properties: \u0027YAF.Utils.Helpers.IPHelper.GetUserRealIPAddress(Microsoft.AspNetCore.Http.HttpRequest) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-yafnet-v2-511cbfbcbccb4eef931b5d1fee74b1e4/YAFNET/yafsrc/YAF.Utils/Helpers/IPHelper.cs(137)]\u0027 and \u0027YAF.Utils.Helpers.IPHelper.GetUserRealIPAddress(Microsoft.AspNetCore.Http.HttpRequest) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-yafnet-v2-511cbfbcbccb4eef931b5d1fee74b1e4/YAFNET/yafsrc/YAF.Utils/Helpers/IPHelper.cs(154)]\u0027",
               "count": 21,
               "inTests": 0
             },
@@ -7632,18 +7674,18 @@
             {
               "code": "CS1061",
               "message": "\u0027HttpRequest\u0027 does not contain a definition for \u0027MapPath\u0027 and no accessible extension method \u0027MapPath\u0027 accepting a first argument of type \u0027HttpRequest\u0027 could be found (are you missing a using directive or an assembly reference?)",
+              "count": 19,
+              "inTests": 0
+            },
+            {
+              "code": "CS1061",
+              "message": "\u0027HttpResponse\u0027 does not contain a definition for \u0027End\u0027 and no accessible extension method \u0027End\u0027 accepting a first argument of type \u0027HttpResponse\u0027 could be found (are you missing a using directive or an assembly reference?)",
               "count": 18,
               "inTests": 0
             },
             {
               "code": "CS0246",
               "message": "The type or namespace name \u0027HtmlGenericControl\u0027 could not be found (are you missing a using directive or an assembly reference?)",
-              "count": 17,
-              "inTests": 0
-            },
-            {
-              "code": "CS1061",
-              "message": "\u0027HttpResponse\u0027 does not contain a definition for \u0027End\u0027 and no accessible extension method \u0027End\u0027 accepting a first argument of type \u0027HttpResponse\u0027 could be found (are you missing a using directive or an assembly reference?)",
               "count": 17,
               "inTests": 0
             },
@@ -7663,12 +7705,6 @@
               "code": "CS1501",
               "message": "No overload for method \u0027Save\u0027 takes 0 arguments",
               "count": 16,
-              "inTests": 0
-            },
-            {
-              "code": "CS0117",
-              "message": "\u0027HttpContext\u0027 does not contain a definition for \u0027Current\u0027",
-              "count": 15,
               "inTests": 0
             },
             {
@@ -7756,6 +7792,12 @@
               "inTests": 0
             },
             {
+              "code": "CS0117",
+              "message": "\u0027HttpContext\u0027 does not contain a definition for \u0027Current\u0027",
+              "count": 11,
+              "inTests": 0
+            },
+            {
               "code": "CS0246",
               "message": "The type or namespace name \u0027HiddenField\u0027 could not be found (are you missing a using directive or an assembly reference?)",
               "count": 11,
@@ -7771,6 +7813,12 @@
               "code": "CS1061",
               "message": "\u0027HttpResponse\u0027 does not contain a definition for \u0027ClearHeaders\u0027 and no accessible extension method \u0027ClearHeaders\u0027 accepting a first argument of type \u0027HttpResponse\u0027 could be found (are you missing a using directive or an assembly reference?)",
               "count": 11,
+              "inTests": 0
+            },
+            {
+              "code": "CS0021",
+              "message": "Cannot apply indexing with [] to an expression of type \u0027ISession\u0027",
+              "count": 10,
               "inTests": 0
             },
             {
@@ -7828,15 +7876,15 @@
               "inTests": 0
             },
             {
-              "code": "CS1929",
-              "message": "\u0027UserLink\u0027 does not contain a definition for \u0027RenderToString\u0027 and the best extension method overload \u0027ControlHelper.RenderToString(Control)\u0027 requires a receiver of type \u0027Control\u0027",
+              "code": "CS1061",
+              "message": "\u0027HttpResponse\u0027 does not contain a definition for \u0027Flush\u0027 and no accessible extension method \u0027Flush\u0027 accepting a first argument of type \u0027HttpResponse\u0027 could be found (are you missing a using directive or an assembly reference?)",
               "count": 10,
               "inTests": 0
             },
             {
-              "code": "CS0021",
-              "message": "Cannot apply indexing with [] to an expression of type \u0027ISession\u0027",
-              "count": 9,
+              "code": "CS1929",
+              "message": "\u0027UserLink\u0027 does not contain a definition for \u0027RenderToString\u0027 and the best extension method overload \u0027ControlHelper.RenderToString(Control)\u0027 requires a receiver of type \u0027Control\u0027",
+              "count": 10,
               "inTests": 0
             },
             {
@@ -7878,12 +7926,6 @@
             {
               "code": "CS1061",
               "message": "\u0027ForumPage\u0027 does not contain a definition for \u0027PreRender\u0027 and no accessible extension method \u0027PreRender\u0027 accepting a first argument of type \u0027ForumPage\u0027 could be found (are you missing a using directive or an assembly reference?)",
-              "count": 9,
-              "inTests": 0
-            },
-            {
-              "code": "CS1061",
-              "message": "\u0027HttpResponse\u0027 does not contain a definition for \u0027Flush\u0027 and no accessible extension method \u0027Flush\u0027 accepting a first argument of type \u0027HttpResponse\u0027 could be found (are you missing a using directive or an assembly reference?)",
               "count": 9,
               "inTests": 0
             },
@@ -8447,12 +8489,6 @@
             },
             {
               "code": "CS0103",
-              "message": "The name \u0027HttpContext\u0027 does not exist in the current context",
-              "count": 3,
-              "inTests": 0
-            },
-            {
-              "code": "CS0103",
               "message": "The name \u0027Image\u0027 does not exist in the current context",
               "count": 3,
               "inTests": 0
@@ -8478,12 +8514,6 @@
             {
               "code": "CS0103",
               "message": "The name \u0027TextSyndicationContentKind\u0027 does not exist in the current context",
-              "count": 3,
-              "inTests": 0
-            },
-            {
-              "code": "CS0104",
-              "message": "\u0027CurrentHttpContext\u0027 is an ambiguous reference between \u0027YAF.Configuration.CurrentHttpContext\u0027 and \u0027YAF.Core.CurrentHttpContext\u0027",
               "count": 3,
               "inTests": 0
             },
@@ -8628,6 +8658,12 @@
             {
               "code": "CS1061",
               "message": "\u0027HttpRequest\u0027 does not contain a definition for \u0027HttpMethod\u0027 and no accessible extension method \u0027HttpMethod\u0027 accepting a first argument of type \u0027HttpRequest\u0027 could be found (are you missing a using directive or an assembly reference?)",
+              "count": 3,
+              "inTests": 0
+            },
+            {
+              "code": "CS1061",
+              "message": "\u0027HttpRequest\u0027 does not contain a definition for \u0027IsSecureConnection\u0027 and no accessible extension method \u0027IsSecureConnection\u0027 accepting a first argument of type \u0027HttpRequest\u0027 could be found (are you missing a using directive or an assembly reference?)",
               "count": 3,
               "inTests": 0
             },
@@ -9582,6 +9618,12 @@
             {
               "code": "CS0103",
               "message": "The name \u0027WarpMode\u0027 does not exist in the current context",
+              "count": 1,
+              "inTests": 0
+            },
+            {
+              "code": "CS0104",
+              "message": "\u0027CurrentHttpContext\u0027 is an ambiguous reference between \u0027YAF.Configuration.CurrentHttpContext\u0027 and \u0027YAF.Core.CurrentHttpContext\u0027",
               "count": 1,
               "inTests": 0
             },
@@ -11286,12 +11328,6 @@
             {
               "code": "CS1061",
               "message": "\u0027HttpContext\u0027 does not contain a definition for \u0027RewritePath\u0027 and no accessible extension method \u0027RewritePath\u0027 accepting a first argument of type \u0027HttpContext\u0027 could be found (are you missing a using directive or an assembly reference?)",
-              "count": 1,
-              "inTests": 0
-            },
-            {
-              "code": "CS1061",
-              "message": "\u0027HttpRequest\u0027 does not contain a definition for \u0027IsSecureConnection\u0027 and no accessible extension method \u0027IsSecureConnection\u0027 accepting a first argument of type \u0027HttpRequest\u0027 could be found (are you missing a using directive or an assembly reference?)",
               "count": 1,
               "inTests": 0
             },
@@ -13192,7 +13228,7 @@
           "notLoaded": [],
           "systemWebReferences": [],
           "unreferencedAssemblyReferences": [],
-          "total": 5060
+          "total": 5057
         },
         "buildFixes": [],
         "frameworkPackages": [
@@ -15045,7 +15081,7 @@
             },
             {
               "code": "CS0121",
-              "message": "The call is ambiguous between the following methods or properties: \u0027SmartStore.HttpExtensions.SafeGetHttpRequest(Microsoft.AspNetCore.Http.HttpContext) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-smartstore-net-0cdf5d605b05480eb60370acfbc560bf/SmartStoreNET/src/Libraries/SmartStore.Core/Extensions/HttpExtensions.cs(40)]\u0027 and \u0027SmartStore.HttpExtensions.SafeGetHttpRequest(Microsoft.AspNetCore.Http.HttpContext) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-smartstore-net-0cdf5d605b05480eb60370acfbc560bf/SmartStoreNET/src/Libraries/SmartStore.Core/Extensions/HttpExtensions.cs(55)]\u0027",
+              "message": "The call is ambiguous between the following methods or properties: \u0027SmartStore.HttpExtensions.SafeGetHttpRequest(Microsoft.AspNetCore.Http.HttpContext) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-smartstore-net-6a681ccbb24045388a850259a327acf6/SmartStoreNET/src/Libraries/SmartStore.Core/Extensions/HttpExtensions.cs(40)]\u0027 and \u0027SmartStore.HttpExtensions.SafeGetHttpRequest(Microsoft.AspNetCore.Http.HttpContext) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-smartstore-net-6a681ccbb24045388a850259a327acf6/SmartStoreNET/src/Libraries/SmartStore.Core/Extensions/HttpExtensions.cs(55)]\u0027",
               "count": 15,
               "inTests": 0
             },
@@ -15429,7 +15465,7 @@
             },
             {
               "code": "CS0121",
-              "message": "The call is ambiguous between the following methods or properties: \u0027SmartStore.HttpExtensions.IsHttps(Microsoft.AspNetCore.Http.HttpRequest) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-smartstore-net-0cdf5d605b05480eb60370acfbc560bf/SmartStoreNET/src/Libraries/SmartStore.Core/Extensions/HttpExtensions.cs(151)]\u0027 and \u0027SmartStore.HttpExtensions.IsHttps(Microsoft.AspNetCore.Http.HttpRequest) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-smartstore-net-0cdf5d605b05480eb60370acfbc560bf/SmartStoreNET/src/Libraries/SmartStore.Core/Extensions/HttpExtensions.cs(161)]\u0027",
+              "message": "The call is ambiguous between the following methods or properties: \u0027SmartStore.HttpExtensions.IsHttps(Microsoft.AspNetCore.Http.HttpRequest) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-smartstore-net-6a681ccbb24045388a850259a327acf6/SmartStoreNET/src/Libraries/SmartStore.Core/Extensions/HttpExtensions.cs(151)]\u0027 and \u0027SmartStore.HttpExtensions.IsHttps(Microsoft.AspNetCore.Http.HttpRequest) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-smartstore-net-6a681ccbb24045388a850259a327acf6/SmartStoreNET/src/Libraries/SmartStore.Core/Extensions/HttpExtensions.cs(161)]\u0027",
               "count": 8,
               "inTests": 0
             },
@@ -15711,7 +15747,7 @@
             },
             {
               "code": "CS0121",
-              "message": "The call is ambiguous between the following methods or properties: \u0027SmartStore.HttpExtensions.GetItem\u003CT\u003E(Microsoft.AspNetCore.Http.HttpContext, string, System.Func\u003CT\u003E, bool) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-smartstore-net-0cdf5d605b05480eb60370acfbc560bf/SmartStoreNET/src/Libraries/SmartStore.Core/Extensions/HttpExtensions.cs(286)]\u0027 and \u0027SmartStore.HttpExtensions.GetItem\u003CT\u003E(Microsoft.AspNetCore.Http.HttpContext, string, System.Func\u003CT\u003E, bool) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-smartstore-net-0cdf5d605b05480eb60370acfbc560bf/SmartStoreNET/src/Libraries/SmartStore.Core/Extensions/HttpExtensions.cs(292)]\u0027",
+              "message": "The call is ambiguous between the following methods or properties: \u0027SmartStore.HttpExtensions.GetItem\u003CT\u003E(Microsoft.AspNetCore.Http.HttpContext, string, System.Func\u003CT\u003E, bool) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-smartstore-net-6a681ccbb24045388a850259a327acf6/SmartStoreNET/src/Libraries/SmartStore.Core/Extensions/HttpExtensions.cs(286)]\u0027 and \u0027SmartStore.HttpExtensions.GetItem\u003CT\u003E(Microsoft.AspNetCore.Http.HttpContext, string, System.Func\u003CT\u003E, bool) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-smartstore-net-6a681ccbb24045388a850259a327acf6/SmartStoreNET/src/Libraries/SmartStore.Core/Extensions/HttpExtensions.cs(292)]\u0027",
               "count": 6,
               "inTests": 0
             },
@@ -16000,12 +16036,6 @@
             {
               "code": "CS0103",
               "message": "The name \u0027GlobalFilters\u0027 does not exist in the current context",
-              "count": 4,
-              "inTests": 0
-            },
-            {
-              "code": "CS0103",
-              "message": "The name \u0027HttpContext\u0027 does not exist in the current context",
               "count": 4,
               "inTests": 0
             },
@@ -16407,7 +16437,7 @@
             },
             {
               "code": "CS0121",
-              "message": "The call is ambiguous between the following methods or properties: \u0027SmartStore.HttpExtensions.IsAdminArea(Microsoft.AspNetCore.Http.HttpRequest) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-smartstore-net-0cdf5d605b05480eb60370acfbc560bf/SmartStoreNET/src/Presentation/SmartStore.Web.Framework/Extensions/HttpExtensions.cs(18)]\u0027 and \u0027SmartStore.HttpExtensions.IsAdminArea(Microsoft.AspNetCore.Http.HttpRequest) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-smartstore-net-0cdf5d605b05480eb60370acfbc560bf/SmartStoreNET/src/Presentation/SmartStore.Web.Framework/Extensions/HttpExtensions.cs(28)]\u0027",
+              "message": "The call is ambiguous between the following methods or properties: \u0027SmartStore.HttpExtensions.IsAdminArea(Microsoft.AspNetCore.Http.HttpRequest) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-smartstore-net-6a681ccbb24045388a850259a327acf6/SmartStoreNET/src/Presentation/SmartStore.Web.Framework/Extensions/HttpExtensions.cs(18)]\u0027 and \u0027SmartStore.HttpExtensions.IsAdminArea(Microsoft.AspNetCore.Http.HttpRequest) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-smartstore-net-6a681ccbb24045388a850259a327acf6/SmartStoreNET/src/Presentation/SmartStore.Web.Framework/Extensions/HttpExtensions.cs(28)]\u0027",
               "count": 3,
               "inTests": 0
             },
@@ -16983,7 +17013,7 @@
             },
             {
               "code": "CS0121",
-              "message": "The call is ambiguous between the following methods or properties: \u0027SmartStore.Core.WebHelper.IsStaticResourceRequested(Microsoft.AspNetCore.Http.HttpRequest) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-smartstore-net-0cdf5d605b05480eb60370acfbc560bf/SmartStoreNET/src/Libraries/SmartStore.Core/WebHelper.cs(369)]\u0027 and \u0027SmartStore.Core.WebHelper.IsStaticResourceRequested(Microsoft.AspNetCore.Http.HttpRequest) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-smartstore-net-0cdf5d605b05480eb60370acfbc560bf/SmartStoreNET/src/Libraries/SmartStore.Core/WebHelper.cs(375)]\u0027",
+              "message": "The call is ambiguous between the following methods or properties: \u0027SmartStore.Core.WebHelper.IsStaticResourceRequested(Microsoft.AspNetCore.Http.HttpRequest) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-smartstore-net-6a681ccbb24045388a850259a327acf6/SmartStoreNET/src/Libraries/SmartStore.Core/WebHelper.cs(369)]\u0027 and \u0027SmartStore.Core.WebHelper.IsStaticResourceRequested(Microsoft.AspNetCore.Http.HttpRequest) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-smartstore-net-6a681ccbb24045388a850259a327acf6/SmartStoreNET/src/Libraries/SmartStore.Core/WebHelper.cs(375)]\u0027",
               "count": 2,
               "inTests": 0
             },
@@ -18873,13 +18903,13 @@
             },
             {
               "code": "CS0121",
-              "message": "The call is ambiguous between the following methods or properties: \u0027SmartStore.HttpExtensions.IsPublicArea(Microsoft.AspNetCore.Http.HttpRequest) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-smartstore-net-0cdf5d605b05480eb60370acfbc560bf/SmartStoreNET/src/Presentation/SmartStore.Web.Framework/Extensions/HttpExtensions.cs(50)]\u0027 and \u0027SmartStore.HttpExtensions.IsPublicArea(Microsoft.AspNetCore.Http.HttpRequest) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-smartstore-net-0cdf5d605b05480eb60370acfbc560bf/SmartStoreNET/src/Presentation/SmartStore.Web.Framework/Extensions/HttpExtensions.cs(60)]\u0027",
+              "message": "The call is ambiguous between the following methods or properties: \u0027SmartStore.HttpExtensions.IsPublicArea(Microsoft.AspNetCore.Http.HttpRequest) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-smartstore-net-6a681ccbb24045388a850259a327acf6/SmartStoreNET/src/Presentation/SmartStore.Web.Framework/Extensions/HttpExtensions.cs(50)]\u0027 and \u0027SmartStore.HttpExtensions.IsPublicArea(Microsoft.AspNetCore.Http.HttpRequest) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-smartstore-net-6a681ccbb24045388a850259a327acf6/SmartStoreNET/src/Presentation/SmartStore.Web.Framework/Extensions/HttpExtensions.cs(60)]\u0027",
               "count": 1,
               "inTests": 0
             },
             {
               "code": "CS0121",
-              "message": "The call is ambiguous between the following methods or properties: \u0027SmartStore.HttpExtensions.IsStaticResourceRequested(Microsoft.AspNetCore.Http.HttpContext) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-smartstore-net-0cdf5d605b05480eb60370acfbc560bf/SmartStoreNET/src/Libraries/SmartStore.Core/Extensions/HttpExtensions.cs(183)]\u0027 and \u0027SmartStore.HttpExtensions.IsStaticResourceRequested(Microsoft.AspNetCore.Http.HttpContext) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-smartstore-net-0cdf5d605b05480eb60370acfbc560bf/SmartStoreNET/src/Libraries/SmartStore.Core/Extensions/HttpExtensions.cs(192)]\u0027",
+              "message": "The call is ambiguous between the following methods or properties: \u0027SmartStore.HttpExtensions.IsStaticResourceRequested(Microsoft.AspNetCore.Http.HttpContext) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-smartstore-net-6a681ccbb24045388a850259a327acf6/SmartStoreNET/src/Libraries/SmartStore.Core/Extensions/HttpExtensions.cs(183)]\u0027 and \u0027SmartStore.HttpExtensions.IsStaticResourceRequested(Microsoft.AspNetCore.Http.HttpContext) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-smartstore-net-6a681ccbb24045388a850259a327acf6/SmartStoreNET/src/Libraries/SmartStore.Core/Extensions/HttpExtensions.cs(192)]\u0027",
               "count": 1,
               "inTests": 0
             },
@@ -21026,7 +21056,7 @@
               "errors": 14
             },
             {
-              "reference": "Telerik.Web.Mvc.dll (package quelvo-eval-smartstore-net-0cdf5d605b05480eb60370acfbc560bf)",
+              "reference": "Telerik.Web.Mvc.dll (package quelvo-eval-smartstore-net-6a681ccbb24045388a850259a327acf6)",
               "errors": 2
             },
             {
@@ -21036,7 +21066,7 @@
           ],
           "unreferencedAssemblyReferences": [
             {
-              "reference": "Telerik.Web.Mvc.dll (package quelvo-eval-smartstore-net-0cdf5d605b05480eb60370acfbc560bf)",
+              "reference": "Telerik.Web.Mvc.dll (package quelvo-eval-smartstore-net-6a681ccbb24045388a850259a327acf6)",
               "errors": 480
             },
             {
@@ -21044,7 +21074,7 @@
               "errors": 156
             }
           ],
-          "total": 11946
+          "total": 11942
         },
         "buildFixes": [
           "package-downgrade Libraries/SmartStore.Core/SmartStore.Core.csproj: Microsoft.Bcl.AsyncInterfaces 1.1.0 -\u003E 8.0.0",
@@ -21454,12 +21484,6 @@
             },
             {
               "code": "CS0103",
-              "message": "The name \u0027HttpContext\u0027 does not exist in the current context",
-              "count": 2,
-              "inTests": 0
-            },
-            {
-              "code": "CS0103",
               "message": "The name \u0027RouteTable\u0027 does not exist in the current context",
               "count": 2,
               "inTests": 0
@@ -21575,12 +21599,6 @@
             {
               "code": "CS0117",
               "message": "\u0027BaseController\u0027 does not contain a definition for \u0027Dispose\u0027",
-              "count": 1,
-              "inTests": 0
-            },
-            {
-              "code": "CS0117",
-              "message": "\u0027HttpContext\u0027 does not contain a definition for \u0027Current\u0027",
               "count": 1,
               "inTests": 0
             },
@@ -21748,6 +21766,12 @@
             },
             {
               "code": "CS1061",
+              "message": "\u0027HttpContext\u0027 does not contain a definition for \u0027RewritePath\u0027 and no accessible extension method \u0027RewritePath\u0027 accepting a first argument of type \u0027HttpContext\u0027 could be found (are you missing a using directive or an assembly reference?)",
+              "count": 1,
+              "inTests": 0
+            },
+            {
+              "code": "CS1061",
               "message": "\u0027HttpRequest\u0027 does not contain a definition for \u0027AppRelativeCurrentExecutionFilePath\u0027 and no accessible extension method \u0027AppRelativeCurrentExecutionFilePath\u0027 accepting a first argument of type \u0027HttpRequest\u0027 could be found (are you missing a using directive or an assembly reference?)",
               "count": 1,
               "inTests": 1
@@ -21849,7 +21873,7 @@
           "notLoaded": [],
           "systemWebReferences": [],
           "unreferencedAssemblyReferences": [],
-          "total": 395
+          "total": 393
         },
         "buildFixes": [
           "missing-project Cg2Solution.sln: removed ../tools/DotNetCasClient/DotNetCasClient/DotNetCasClient.csproj from the solution: the project file is not there (MSB3202). Projects that reference it now fail to compile, for a person to resolve.",
@@ -21895,7 +21919,7 @@
         "testsPassed": false,
         "replayClean": false,
         "costUsd": 0,
-        "steps": 9,
+        "steps": 11,
         "failureReason": "build failed: 1 distinct error(s) (MSB4249 x1)",
         "succeeded": false,
         "notRun": [
@@ -23041,7 +23065,7 @@
             },
             {
               "code": "CS0121",
-              "message": "The call is ambiguous between the following methods or properties: \u0027Umbraco.Web.HttpCookieExtensions.ExpireCookie(Microsoft.AspNetCore.Http.HttpContext, string) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-ba6acbba4199411cbced8bdf533cb6f9/Umbraco8/src/Umbraco.Web/HttpCookieExtensions.cs(61)]\u0027 and \u0027Umbraco.Web.HttpCookieExtensions.ExpireCookie(Microsoft.AspNetCore.Http.HttpContext, string) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-ba6acbba4199411cbced8bdf533cb6f9/Umbraco8/src/Umbraco.Web/HttpCookieExtensions.cs(85)]\u0027",
+              "message": "The call is ambiguous between the following methods or properties: \u0027Umbraco.Web.HttpCookieExtensions.ExpireCookie(Microsoft.AspNetCore.Http.HttpContext, string) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-31f4fa4320ff416981199f2d7b30a189/Umbraco8/src/Umbraco.Web/HttpCookieExtensions.cs(61)]\u0027 and \u0027Umbraco.Web.HttpCookieExtensions.ExpireCookie(Microsoft.AspNetCore.Http.HttpContext, string) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-31f4fa4320ff416981199f2d7b30a189/Umbraco8/src/Umbraco.Web/HttpCookieExtensions.cs(85)]\u0027",
               "count": 7,
               "inTests": 0
             },
@@ -23251,7 +23275,7 @@
             },
             {
               "code": "CS0121",
-              "message": "The call is ambiguous between the following methods or properties: \u0027Umbraco.Web.HttpCookieExtensions.GetCookieValue(Microsoft.AspNetCore.Http.HttpRequest, string) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-ba6acbba4199411cbced8bdf533cb6f9/Umbraco8/src/Umbraco.Web/HttpCookieExtensions.cs(149)]\u0027 and \u0027Umbraco.Web.HttpCookieExtensions.GetCookieValue(Microsoft.AspNetCore.Http.HttpRequest, string) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-ba6acbba4199411cbced8bdf533cb6f9/Umbraco8/src/Umbraco.Web/HttpCookieExtensions.cs(168)]\u0027",
+              "message": "The call is ambiguous between the following methods or properties: \u0027Umbraco.Web.HttpCookieExtensions.GetCookieValue(Microsoft.AspNetCore.Http.HttpRequest, string) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-31f4fa4320ff416981199f2d7b30a189/Umbraco8/src/Umbraco.Web/HttpCookieExtensions.cs(149)]\u0027 and \u0027Umbraco.Web.HttpCookieExtensions.GetCookieValue(Microsoft.AspNetCore.Http.HttpRequest, string) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-31f4fa4320ff416981199f2d7b30a189/Umbraco8/src/Umbraco.Web/HttpCookieExtensions.cs(168)]\u0027",
               "count": 5,
               "inTests": 0
             },
@@ -23353,13 +23377,13 @@
             },
             {
               "code": "CS0121",
-              "message": "The call is ambiguous between the following methods or properties: \u0027Umbraco.Web.Security.AuthenticationExtensions.GetCurrentIdentity(Microsoft.AspNetCore.Http.HttpContext, bool) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-ba6acbba4199411cbced8bdf533cb6f9/Umbraco8/src/Umbraco.Web/Security/AuthenticationExtensions.cs(98)]\u0027 and \u0027Umbraco.Web.Security.AuthenticationExtensions.GetCurrentIdentity(Microsoft.AspNetCore.Http.HttpContext, bool) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-ba6acbba4199411cbced8bdf533cb6f9/Umbraco8/src/Umbraco.Web/Security/AuthenticationExtensions.cs(140)]\u0027",
+              "message": "The call is ambiguous between the following methods or properties: \u0027Umbraco.Web.Security.AuthenticationExtensions.GetCurrentIdentity(Microsoft.AspNetCore.Http.HttpContext, bool) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-31f4fa4320ff416981199f2d7b30a189/Umbraco8/src/Umbraco.Web/Security/AuthenticationExtensions.cs(98)]\u0027 and \u0027Umbraco.Web.Security.AuthenticationExtensions.GetCurrentIdentity(Microsoft.AspNetCore.Http.HttpContext, bool) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-31f4fa4320ff416981199f2d7b30a189/Umbraco8/src/Umbraco.Web/Security/AuthenticationExtensions.cs(140)]\u0027",
               "count": 4,
               "inTests": 0
             },
             {
               "code": "CS0121",
-              "message": "The call is ambiguous between the following methods or properties: \u0027Umbraco.Web.Security.AuthenticationExtensions.GetUmbracoAuthTicket(Microsoft.AspNetCore.Http.HttpContext) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-ba6acbba4199411cbced8bdf533cb6f9/Umbraco8/src/Umbraco.Web/Security/AuthenticationExtensions.cs(216)]\u0027 and \u0027Umbraco.Web.Security.AuthenticationExtensions.GetUmbracoAuthTicket(Microsoft.AspNetCore.Http.HttpContext) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-ba6acbba4199411cbced8bdf533cb6f9/Umbraco8/src/Umbraco.Web/Security/AuthenticationExtensions.cs(222)]\u0027",
+              "message": "The call is ambiguous between the following methods or properties: \u0027Umbraco.Web.Security.AuthenticationExtensions.GetUmbracoAuthTicket(Microsoft.AspNetCore.Http.HttpContext) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-31f4fa4320ff416981199f2d7b30a189/Umbraco8/src/Umbraco.Web/Security/AuthenticationExtensions.cs(216)]\u0027 and \u0027Umbraco.Web.Security.AuthenticationExtensions.GetUmbracoAuthTicket(Microsoft.AspNetCore.Http.HttpContext) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-31f4fa4320ff416981199f2d7b30a189/Umbraco8/src/Umbraco.Web/Security/AuthenticationExtensions.cs(222)]\u0027",
               "count": 4,
               "inTests": 0
             },
@@ -23587,13 +23611,13 @@
             },
             {
               "code": "CS0121",
-              "message": "The call is ambiguous between the following methods or properties: \u0027Umbraco.Web.HttpCookieExtensions.GetPreviewCookieValue(Microsoft.AspNetCore.Http.HttpRequest) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-ba6acbba4199411cbced8bdf533cb6f9/Umbraco8/src/Umbraco.Web/HttpCookieExtensions.cs(103)]\u0027 and \u0027Umbraco.Web.HttpCookieExtensions.GetPreviewCookieValue(Microsoft.AspNetCore.Http.HttpRequest) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-ba6acbba4199411cbced8bdf533cb6f9/Umbraco8/src/Umbraco.Web/HttpCookieExtensions.cs(108)]\u0027",
+              "message": "The call is ambiguous between the following methods or properties: \u0027Umbraco.Web.HttpCookieExtensions.GetPreviewCookieValue(Microsoft.AspNetCore.Http.HttpRequest) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-31f4fa4320ff416981199f2d7b30a189/Umbraco8/src/Umbraco.Web/HttpCookieExtensions.cs(103)]\u0027 and \u0027Umbraco.Web.HttpCookieExtensions.GetPreviewCookieValue(Microsoft.AspNetCore.Http.HttpRequest) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-31f4fa4320ff416981199f2d7b30a189/Umbraco8/src/Umbraco.Web/HttpCookieExtensions.cs(108)]\u0027",
               "count": 3,
               "inTests": 0
             },
             {
               "code": "CS0121",
-              "message": "The call is ambiguous between the following methods or properties: \u0027Umbraco.Web.Security.AuthenticationExtensions.UmbracoLogout(Microsoft.AspNetCore.Http.HttpContext) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-ba6acbba4199411cbced8bdf533cb6f9/Umbraco8/src/Umbraco.Web/Security/AuthenticationExtensions.cs(146)]\u0027 and \u0027Umbraco.Web.Security.AuthenticationExtensions.UmbracoLogout(Microsoft.AspNetCore.Http.HttpContext) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-ba6acbba4199411cbced8bdf533cb6f9/Umbraco8/src/Umbraco.Web/Security/AuthenticationExtensions.cs(156)]\u0027",
+              "message": "The call is ambiguous between the following methods or properties: \u0027Umbraco.Web.Security.AuthenticationExtensions.UmbracoLogout(Microsoft.AspNetCore.Http.HttpContext) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-31f4fa4320ff416981199f2d7b30a189/Umbraco8/src/Umbraco.Web/Security/AuthenticationExtensions.cs(146)]\u0027 and \u0027Umbraco.Web.Security.AuthenticationExtensions.UmbracoLogout(Microsoft.AspNetCore.Http.HttpContext) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-31f4fa4320ff416981199f2d7b30a189/Umbraco8/src/Umbraco.Web/Security/AuthenticationExtensions.cs(156)]\u0027",
               "count": 3,
               "inTests": 0
             },
@@ -23881,13 +23905,13 @@
             },
             {
               "code": "CS0121",
-              "message": "The call is ambiguous between the following methods or properties: \u0027Umbraco.Web.HttpRequestExtensions.GetItemAsString(Microsoft.AspNetCore.Http.HttpRequest, string, string) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-ba6acbba4199411cbced8bdf533cb6f9/Umbraco8/src/Umbraco.Web/HttpRequestExtensions.cs(35)]\u0027 and \u0027Umbraco.Web.HttpRequestExtensions.GetItemAsString(Microsoft.AspNetCore.Http.HttpRequest, string, string) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-ba6acbba4199411cbced8bdf533cb6f9/Umbraco8/src/Umbraco.Web/HttpRequestExtensions.cs(47)]\u0027",
+              "message": "The call is ambiguous between the following methods or properties: \u0027Umbraco.Web.HttpRequestExtensions.GetItemAsString(Microsoft.AspNetCore.Http.HttpRequest, string, string) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-31f4fa4320ff416981199f2d7b30a189/Umbraco8/src/Umbraco.Web/HttpRequestExtensions.cs(35)]\u0027 and \u0027Umbraco.Web.HttpRequestExtensions.GetItemAsString(Microsoft.AspNetCore.Http.HttpRequest, string, string) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-31f4fa4320ff416981199f2d7b30a189/Umbraco8/src/Umbraco.Web/HttpRequestExtensions.cs(47)]\u0027",
               "count": 2,
               "inTests": 0
             },
             {
               "code": "CS0121",
-              "message": "The call is ambiguous between the following methods or properties: \u0027Umbraco.Web.Security.AuthenticationExtensions.RenewUmbracoAuthTicket(Microsoft.AspNetCore.Http.HttpContext) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-ba6acbba4199411cbced8bdf533cb6f9/Umbraco8/src/Umbraco.Web/Security/AuthenticationExtensions.cs(167)]\u0027 and \u0027Umbraco.Web.Security.AuthenticationExtensions.RenewUmbracoAuthTicket(Microsoft.AspNetCore.Http.HttpContext) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-ba6acbba4199411cbced8bdf533cb6f9/Umbraco8/src/Umbraco.Web/Security/AuthenticationExtensions.cs(179)]\u0027",
+              "message": "The call is ambiguous between the following methods or properties: \u0027Umbraco.Web.Security.AuthenticationExtensions.RenewUmbracoAuthTicket(Microsoft.AspNetCore.Http.HttpContext) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-31f4fa4320ff416981199f2d7b30a189/Umbraco8/src/Umbraco.Web/Security/AuthenticationExtensions.cs(167)]\u0027 and \u0027Umbraco.Web.Security.AuthenticationExtensions.RenewUmbracoAuthTicket(Microsoft.AspNetCore.Http.HttpContext) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-31f4fa4320ff416981199f2d7b30a189/Umbraco8/src/Umbraco.Web/Security/AuthenticationExtensions.cs(179)]\u0027",
               "count": 2,
               "inTests": 0
             },
@@ -24997,31 +25021,31 @@
             },
             {
               "code": "CS0121",
-              "message": "The call is ambiguous between the following methods or properties: \u0027Umbraco.Core.HttpContextExtensions.GetContextItem\u003CT\u003E(Microsoft.AspNetCore.Http.HttpContext, string) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-ba6acbba4199411cbced8bdf533cb6f9/Umbraco8/src/Umbraco.Core/HttpContextExtensions.cs(8)]\u0027 and \u0027Umbraco.Core.HttpContextExtensions.GetContextItem\u003CT\u003E(Microsoft.AspNetCore.Http.HttpContext, string) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-ba6acbba4199411cbced8bdf533cb6f9/Umbraco8/src/Umbraco.Core/HttpContextExtensions.cs(17)]\u0027",
+              "message": "The call is ambiguous between the following methods or properties: \u0027Umbraco.Core.HttpContextExtensions.GetContextItem\u003CT\u003E(Microsoft.AspNetCore.Http.HttpContext, string) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-31f4fa4320ff416981199f2d7b30a189/Umbraco8/src/Umbraco.Core/HttpContextExtensions.cs(8)]\u0027 and \u0027Umbraco.Core.HttpContextExtensions.GetContextItem\u003CT\u003E(Microsoft.AspNetCore.Http.HttpContext, string) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-31f4fa4320ff416981199f2d7b30a189/Umbraco8/src/Umbraco.Core/HttpContextExtensions.cs(17)]\u0027",
               "count": 1,
               "inTests": 0
             },
             {
               "code": "CS0121",
-              "message": "The call is ambiguous between the following methods or properties: \u0027Umbraco.Web.HttpCookieExtensions.HasCookie(Microsoft.AspNetCore.Http.HttpRequest, string) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-ba6acbba4199411cbced8bdf533cb6f9/Umbraco8/src/Umbraco.Web/HttpCookieExtensions.cs(179)]\u0027 and \u0027Umbraco.Web.HttpCookieExtensions.HasCookie(Microsoft.AspNetCore.Http.HttpRequest, string) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-ba6acbba4199411cbced8bdf533cb6f9/Umbraco8/src/Umbraco.Web/HttpCookieExtensions.cs(190)]\u0027",
+              "message": "The call is ambiguous between the following methods or properties: \u0027Umbraco.Web.HttpCookieExtensions.HasCookie(Microsoft.AspNetCore.Http.HttpRequest, string) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-31f4fa4320ff416981199f2d7b30a189/Umbraco8/src/Umbraco.Web/HttpCookieExtensions.cs(179)]\u0027 and \u0027Umbraco.Web.HttpCookieExtensions.HasCookie(Microsoft.AspNetCore.Http.HttpRequest, string) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-31f4fa4320ff416981199f2d7b30a189/Umbraco8/src/Umbraco.Web/HttpCookieExtensions.cs(190)]\u0027",
               "count": 1,
               "inTests": 0
             },
             {
               "code": "CS0121",
-              "message": "The call is ambiguous between the following methods or properties: \u0027Umbraco.Web.HttpCookieExtensions.HasCookieValue(Microsoft.AspNetCore.Http.HttpRequest, string) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-ba6acbba4199411cbced8bdf533cb6f9/Umbraco8/src/Umbraco.Web/HttpCookieExtensions.cs(201)]\u0027 and \u0027Umbraco.Web.HttpCookieExtensions.HasCookieValue(Microsoft.AspNetCore.Http.HttpRequest, string) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-ba6acbba4199411cbced8bdf533cb6f9/Umbraco8/src/Umbraco.Web/HttpCookieExtensions.cs(214)]\u0027",
+              "message": "The call is ambiguous between the following methods or properties: \u0027Umbraco.Web.HttpCookieExtensions.HasCookieValue(Microsoft.AspNetCore.Http.HttpRequest, string) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-31f4fa4320ff416981199f2d7b30a189/Umbraco8/src/Umbraco.Web/HttpCookieExtensions.cs(201)]\u0027 and \u0027Umbraco.Web.HttpCookieExtensions.HasCookieValue(Microsoft.AspNetCore.Http.HttpRequest, string) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-31f4fa4320ff416981199f2d7b30a189/Umbraco8/src/Umbraco.Web/HttpCookieExtensions.cs(214)]\u0027",
               "count": 1,
               "inTests": 0
             },
             {
               "code": "CS0121",
-              "message": "The call is ambiguous between the following methods or properties: \u0027Umbraco.Web.HttpCookieExtensions.HasPreviewCookie(Microsoft.AspNetCore.Http.HttpRequest) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-ba6acbba4199411cbced8bdf533cb6f9/Umbraco8/src/Umbraco.Web/HttpCookieExtensions.cs(118)]\u0027 and \u0027Umbraco.Web.HttpCookieExtensions.HasPreviewCookie(Microsoft.AspNetCore.Http.HttpRequest) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-ba6acbba4199411cbced8bdf533cb6f9/Umbraco8/src/Umbraco.Web/HttpCookieExtensions.cs(128)]\u0027",
+              "message": "The call is ambiguous between the following methods or properties: \u0027Umbraco.Web.HttpCookieExtensions.HasPreviewCookie(Microsoft.AspNetCore.Http.HttpRequest) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-31f4fa4320ff416981199f2d7b30a189/Umbraco8/src/Umbraco.Web/HttpCookieExtensions.cs(118)]\u0027 and \u0027Umbraco.Web.HttpCookieExtensions.HasPreviewCookie(Microsoft.AspNetCore.Http.HttpRequest) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-31f4fa4320ff416981199f2d7b30a189/Umbraco8/src/Umbraco.Web/HttpCookieExtensions.cs(128)]\u0027",
               "count": 1,
               "inTests": 0
             },
             {
               "code": "CS0121",
-              "message": "The call is ambiguous between the following methods or properties: \u0027Umbraco.Web.HttpRequestExtensions.GetItemAs\u003CT\u003E(Microsoft.AspNetCore.Http.HttpRequest, string) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-ba6acbba4199411cbced8bdf533cb6f9/Umbraco8/src/Umbraco.Web/HttpRequestExtensions.cs(60)]\u0027 and \u0027Umbraco.Web.HttpRequestExtensions.GetItemAs\u003CT\u003E(Microsoft.AspNetCore.Http.HttpRequest, string) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-ba6acbba4199411cbced8bdf533cb6f9/Umbraco8/src/Umbraco.Web/HttpRequestExtensions.cs(79)]\u0027",
+              "message": "The call is ambiguous between the following methods or properties: \u0027Umbraco.Web.HttpRequestExtensions.GetItemAs\u003CT\u003E(Microsoft.AspNetCore.Http.HttpRequest, string) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-31f4fa4320ff416981199f2d7b30a189/Umbraco8/src/Umbraco.Web/HttpRequestExtensions.cs(60)]\u0027 and \u0027Umbraco.Web.HttpRequestExtensions.GetItemAs\u003CT\u003E(Microsoft.AspNetCore.Http.HttpRequest, string) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-31f4fa4320ff416981199f2d7b30a189/Umbraco8/src/Umbraco.Web/HttpRequestExtensions.cs(79)]\u0027",
               "count": 1,
               "inTests": 0
             },
@@ -31199,12 +31223,6 @@
               "inTests": 0
             },
             {
-              "code": "CS0103",
-              "message": "The name \u0027HttpContext\u0027 does not exist in the current context",
-              "count": 31,
-              "inTests": 0
-            },
-            {
               "code": "CS0246",
               "message": "The type or namespace name \u0027ModelStateDictionary\u0027 could not be found (are you missing a using directive or an assembly reference?)",
               "count": 31,
@@ -31214,6 +31232,12 @@
               "code": "CS1061",
               "message": "\u0027HttpRequest\u0027 does not contain a definition for \u0027RawUrl\u0027 and no accessible extension method \u0027RawUrl\u0027 accepting a first argument of type \u0027HttpRequest\u0027 could be found (are you missing a using directive or an assembly reference?)",
               "count": 31,
+              "inTests": 0
+            },
+            {
+              "code": "CS0103",
+              "message": "The name \u0027HttpContext\u0027 does not exist in the current context",
+              "count": 30,
               "inTests": 0
             },
             {
@@ -33822,7 +33846,7 @@
             },
             {
               "code": "CS0121",
-              "message": "The call is ambiguous between the following methods or properties: \u0027Orchard.Utility.Extensions.HttpRequestExtensions.ToRootUrlString(Microsoft.AspNetCore.Http.HttpRequest) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-orchard-1-10-4d3c4836670e4b4fb55208566e04f8ea/Orchard/src/Orchard/Utility/Extensions/HttpRequestExtensions.cs(13)]\u0027 and \u0027Orchard.Utility.Extensions.HttpRequestExtensions.ToRootUrlString(Microsoft.AspNetCore.Http.HttpRequest) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-orchard-1-10-4d3c4836670e4b4fb55208566e04f8ea/Orchard/src/Orchard/Utility/Extensions/HttpRequestExtensions.cs(22)]\u0027",
+              "message": "The call is ambiguous between the following methods or properties: \u0027Orchard.Utility.Extensions.HttpRequestExtensions.ToRootUrlString(Microsoft.AspNetCore.Http.HttpRequest) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-orchard-1-10-1cf8bb2fa8c44923ae4b1849bb8cadfc/Orchard/src/Orchard/Utility/Extensions/HttpRequestExtensions.cs(13)]\u0027 and \u0027Orchard.Utility.Extensions.HttpRequestExtensions.ToRootUrlString(Microsoft.AspNetCore.Http.HttpRequest) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-orchard-1-10-1cf8bb2fa8c44923ae4b1849bb8cadfc/Orchard/src/Orchard/Utility/Extensions/HttpRequestExtensions.cs(22)]\u0027",
               "count": 3,
               "inTests": 0
             },
@@ -34506,7 +34530,7 @@
             },
             {
               "code": "CS0121",
-              "message": "The call is ambiguous between the following methods or properties: \u0027Orchard.Utility.Extensions.HttpRequestExtensions.ToApplicationRootUrlString(Microsoft.AspNetCore.Http.HttpRequest) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-orchard-1-10-4d3c4836670e4b4fb55208566e04f8ea/Orchard/src/Orchard/Utility/Extensions/HttpRequestExtensions.cs(31)]\u0027 and \u0027Orchard.Utility.Extensions.HttpRequestExtensions.ToApplicationRootUrlString(Microsoft.AspNetCore.Http.HttpRequest) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-orchard-1-10-4d3c4836670e4b4fb55208566e04f8ea/Orchard/src/Orchard/Utility/Extensions/HttpRequestExtensions.cs(41)]\u0027",
+              "message": "The call is ambiguous between the following methods or properties: \u0027Orchard.Utility.Extensions.HttpRequestExtensions.ToApplicationRootUrlString(Microsoft.AspNetCore.Http.HttpRequest) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-orchard-1-10-1cf8bb2fa8c44923ae4b1849bb8cadfc/Orchard/src/Orchard/Utility/Extensions/HttpRequestExtensions.cs(31)]\u0027 and \u0027Orchard.Utility.Extensions.HttpRequestExtensions.ToApplicationRootUrlString(Microsoft.AspNetCore.Http.HttpRequest) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-orchard-1-10-1cf8bb2fa8c44923ae4b1849bb8cadfc/Orchard/src/Orchard/Utility/Extensions/HttpRequestExtensions.cs(41)]\u0027",
               "count": 2,
               "inTests": 0
             },
@@ -41782,7 +41806,7 @@
               "errors": 10
             }
           ],
-          "total": 17888
+          "total": 17887
         },
         "buildFixes": [
           "package-downgrade Orchard.Azure/Orchard.Azure.Web/Orchard.Azure.Web.csproj: Autofac 3.5.2 -\u003E 9.3.1",

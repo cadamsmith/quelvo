@@ -14,7 +14,7 @@ public class RecipeTests
             "child-actions-to-view-components", "controller-discovery", "custom-view-engines", "di-container-to-builtin", "ef6-on-net10",
             "exception-message-changes", "fake-http-context-subclasses", "forms-auth-to-cookie-auth", "global-asax-to-program", "html-helper-overloads",
             "http-handlers-to-endpoints", "httpcontext-current", "httpmodules-to-middleware", "icu-culture-formats",
-            "json-casing-and-dates", "membership-to-identity", "package-and-build-fixes", "sdk-style-conversion",
+            "json-casing-and-dates", "membership-to-identity", "owin-auth-to-aspnetcore-auth", "package-and-build-fixes", "sdk-style-conversion",
             "static-files-wwwroot", "system-web-cache", "wcf-clients", "wcf-to-corewcf", "webapi2-to-controllers",
             "webconfig-to-appsettings", "webforms-to-razor-pages",
         ], ignoreOrder: true);

@@ -114,10 +114,11 @@ public class HttpContextCurrentAccessorCodemodTests
         + "        public static object Origin() => HttpContext.Current.Request;\n"
         + "        public static string Map(string p) => HttpContext.Current.Server.MapPath(p);\n"
         + "        public static object Cached(string k) => HttpContext.Current?.Cache[k];\n    }\n\n"
-        + "    public class Tracker\n    {\n        public object Now() => HttpContext.Current;\n        public static object Static() => HttpContext.Current;\n    }\n}\n";
+        + "    public class Tracker\n    {\n        public object Now() => HttpContext.Current;\n        public static object Static() => HttpContext.Current;\n    }\n\n"
+        + "    public class PingController : Controller\n    {\n        public object Here() => HttpContext.Current;\n    }\n}\n";
 
     [Fact]
-    public void In_a_web_project_rewrites_only_static_code_and_says_Program_cs_sets_it_up()
+    public void In_a_web_project_rewrites_code_outside_controllers_and_says_Program_cs_sets_it_up()
     {
         var project = new ProjectSnapshot("Harbor.Web.csproj", new Dictionary<string, string>(StringComparer.Ordinal)
         {
@@ -127,14 +128,15 @@ public class HttpContextCurrentAccessorCodemodTests
 
         var changes = _codemod.Apply(project);
 
-        // Instance code can inject; Server and Cache are other codemods' (ADR 0113).
+        // A controller has its own HttpContext (ADR 0228); Server and Cache are other codemods' (ADR 0113).
         changes.Files["Infrastructure/Headers.cs"].ShouldBe(WebCode
             .Replace("using System.Web;\n", "using System.Web;\nusing Microsoft.AspNetCore.Http;\n", StringComparison.Ordinal)
             .Replace("Origin() => HttpContext.Current.Request", "Origin() => CurrentHttpContext.Value.Request", StringComparison.Ordinal)
-            .Replace("Static() => HttpContext.Current", "Static() => CurrentHttpContext.Value", StringComparison.Ordinal));
+            .Replace("Static() => HttpContext.Current", "Static() => CurrentHttpContext.Value", StringComparison.Ordinal)
+            .Replace("Now() => HttpContext.Current", "Now() => CurrentHttpContext.Value", StringComparison.Ordinal));
         changes.Files["CurrentHttpContext.cs"].ShouldNotBeNull().ShouldContain("namespace Harbor.Web\n");
         changes.Notes.ShouldHaveSingleItem().ShouldBe(
-            "Harbor.Web.csproj: HttpContext.Current in static code (Infrastructure/Headers.cs) now reads Harbor.Web.CurrentHttpContext.Value, which throws "
+            "Harbor.Web.csproj: HttpContext.Current outside controllers (Infrastructure/Headers.cs) now reads Harbor.Web.CurrentHttpContext.Value, which throws "
             + "until Program.cs calls builder.Services.AddHttpContextAccessor(); and, after builder.Build(), "
             + "Harbor.Web.CurrentHttpContext.Configure(app.Services.GetRequiredService<IHttpContextAccessor>());. global-asax-program adds both when it "
             + "writes Program.cs (ADR 0113).");
@@ -189,7 +191,7 @@ public class HttpContextCurrentAccessorCodemodTests
 
                 public class Page
                 {
-                    public object Context() => HttpContext.Current;
+                    public object Context() => CurrentHttpContext.Value;
                 }
             }
 
@@ -231,9 +233,47 @@ public class HttpContextCurrentAccessorCodemodTests
     }
 
     [Fact]
-    public void Leaves_a_web_project_whose_reads_are_all_in_instance_code()
+    public void Names_the_holder_in_full_where_a_file_sees_another_librarys()
     {
-        var code = "namespace Harbor.Web { public class Tracker { public object Now() => HttpContext.Current; } }\n";
+        var library = new ProjectSnapshot("Harbor.Core/Harbor.Core.csproj", new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["Harbor.Core/Harbor.Core.csproj"] = "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <ItemGroup>\n    <FrameworkReference Include=\"Microsoft.AspNetCore.App\" />\n  </ItemGroup>\n</Project>\n",
+            ["Harbor.Core/CurrentHttpContext.cs"] = "namespace Harbor.Core\n{\n    public static class CurrentHttpContext { }\n}\n",
+        });
+        var other = new ProjectSnapshot("Harbor.Services/Harbor.Services.csproj", new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["Harbor.Services/Harbor.Services.csproj"] = "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <ItemGroup>\n    <FrameworkReference Include=\"Microsoft.AspNetCore.App\" />\n  </ItemGroup>\n</Project>\n",
+            ["Harbor.Services/CurrentHttpContext.cs"] = "namespace Harbor.Services\n{\n    public static class CurrentHttpContext { }\n}\n",
+        });
+        var code = "using Harbor.Services;\n\nnamespace Harbor.Web\n{\n    public class Tracker\n    {\n        public object Now() => HttpContext.Current;\n    }\n}\n";
+        var project = new ProjectSnapshot("Harbor.Web.csproj", new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["Harbor.Web.csproj"] = WebProject,
+            ["Tracker.cs"] = code,
+        }) { References = [library, other] };
+
+        var changes = _codemod.Apply(project);
+
+        changes.Files["Tracker.cs"].ShouldBe(code.Replace("Now() => HttpContext.Current", "Now() => global::Harbor.Core.CurrentHttpContext.Value", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Leaves_instance_code_in_Global_asax_to_global_asax_program()
+    {
+        var project = new ProjectSnapshot("Harbor.Web.csproj", new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["Harbor.Web.csproj"] = WebProject,
+            ["Global.asax.cs"] = "namespace Harbor.Web { public class RequestInfo { public override string ToString() => HttpContext.Current?.Request?.RawUrl; } }\n",
+        });
+
+        _codemod.Apply(project).ShouldBeSameAs(ProjectChanges.None);
+    }
+
+    [Fact]
+    public void Leaves_a_web_project_whose_reads_are_all_in_controllers_and_the_application()
+    {
+        var code = "namespace Harbor.Web { public class TrackerController : Controller { public object Now() => HttpContext.Current; } "
+                   + "public class MvcApplication : System.Web.HttpApplication { public object Now() => HttpContext.Current; } }\n";
         _codemod.Apply(Project(WebProject, code)).ShouldBeSameAs(ProjectChanges.None);
     }
 

@@ -48,6 +48,8 @@ internal static class AspNetCoreReceivers
     public static bool IsContext(ExpressionSyntax expression) => expression switch
     {
         MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Value", Expression: IdentifierNameSyntax { Identifier.ValueText: "CurrentHttpContext" } } => true,
+        // global::Ns.CurrentHttpContext.Value, where a file sees two holders (ADR 0228).
+        MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Value", Expression: QualifiedNameSyntax { Right.Identifier.ValueText: "CurrentHttpContext" } or MemberAccessExpressionSyntax { Name.Identifier.ValueText: "CurrentHttpContext" } } => true,
         // A controller's own HttpContext, and an MVC filter or action context's (ADR 0227).
         IdentifierNameSyntax { Identifier.ValueText: "HttpContext" } name when ControllerProperty(name) => true,
         MemberAccessExpressionSyntax { Name.Identifier.ValueText: "HttpContext", Expression: ThisExpressionSyntax } access => InController(access),
@@ -122,7 +124,7 @@ internal static class AspNetCoreReceivers
         public void Dispose() => _controllers = previous;
     }
 
-    private static bool InController(SyntaxNode node) =>
+    public static bool InController(SyntaxNode node) =>
         _controllers is { } controllers && node.FirstAncestorOrSelf<ClassDeclarationSyntax>() is { } type
         && controllers.Contains(type.Identifier.ValueText);
 
