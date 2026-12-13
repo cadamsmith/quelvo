@@ -15,14 +15,19 @@ public sealed record ProgressCell(int S, int E, bool M, int? H);
 /// <param name="Source"><c>archive</c>, <c>baseline</c> or <c>nightly</c>.</param>
 public sealed record ProgressPoint(string Date, string? Commit, string Source, IReadOnlyDictionary<string, ProgressCell> Cells);
 
+/// <summary>The newest run added, kept even when it changed nothing and so added no point: it says the nightly ran.</summary>
+public sealed record ProgressRun(string Date, string? Commit, string Source);
+
 /// <param name="Kind"><c>real</c> or <c>synthetic</c> (invented for the corpus).</param>
 public sealed record ProgressEntry(string Name, string Kind, IReadOnlyList<string> Shapes);
 
 /// <summary>
 /// The eval's progress for the site's /evals page (ADR 0223): the current manifest's entries and, oldest first, every run
-/// measured on them. Only numbers: no build messages, paths or commit subjects.
+/// measured on them. Only numbers: no build messages, paths or commit subjects. Cells of entries no longer in the
+/// manifest are kept, so dropping or renaming an entry doesn't erase its history; the site draws only <see cref="Entries"/>.
 /// </summary>
-public sealed record EvalProgressFile(IReadOnlyList<string> Stages, IReadOnlyList<ProgressEntry> Entries, IReadOnlyList<ProgressPoint> Points)
+public sealed record EvalProgressFile(IReadOnlyList<string> Stages, IReadOnlyList<ProgressEntry> Entries, IReadOnlyList<ProgressPoint> Points,
+    ProgressRun? LastRun = null)
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
     {
@@ -51,29 +56,41 @@ public static class EvalProgress
         summary.Scores.ToDictionary(s => s.Name, Cell, StringComparer.Ordinal));
 
     /// <summary>
-    /// The history plus the new points, kept to the manifest's entries and sorted by date. A point with no current entry
-    /// is dropped, and so is one whose cells equal the point before it: the chart only needs the changes.
+    /// The history plus the new points, sorted by date. A point is kept only when it changes the manifest's entries:
+    /// one with none of them, or the same cells for them as the point before, adds nothing to the chart. With
+    /// <paramref name="current"/> false (an import), cells of other entries are left out too. <see cref="EvalProgressFile.LastRun"/>
+    /// moves to the newest added run, kept or not.
     /// </summary>
-    public static EvalProgressFile Merge(EvalProgressFile? history, CorpusManifest manifest, IEnumerable<ProgressPoint> added)
+    public static EvalProgressFile Merge(EvalProgressFile? history, CorpusManifest manifest, IReadOnlyList<ProgressPoint> added, bool keepOtherEntries = true)
     {
         var names = manifest.Entries.Select(e => e.Name).ToHashSet(StringComparer.Ordinal);
+        Dictionary<string, ProgressCell> Current(ProgressPoint point) =>
+            point.Cells.Where(c => names.Contains(c.Key)).ToDictionary(c => c.Key, c => c.Value, StringComparer.Ordinal);
+
         var points = new List<ProgressPoint>();
         foreach (var point in (history?.Points ?? []).Concat(added).OrderBy(p => p.Date, StringComparer.Ordinal))
         {
-            var cells = point.Cells.Where(c => names.Contains(c.Key)).ToDictionary(c => c.Key, c => c.Value, StringComparer.Ordinal);
-            if (cells.Count == 0 || (points.Count > 0 && Same(points[^1].Cells, cells)))
+            var cells = Current(point);
+            if (cells.Count == 0 || (points.Count > 0 && Same(Current(points[^1]), cells)))
             {
                 continue;
             }
 
-            points.Add(point with { Cells = cells });
+            points.Add(keepOtherEntries ? point : point with { Cells = cells });
+        }
+
+        var newest = added.OrderBy(p => p.Date, StringComparer.Ordinal).LastOrDefault();
+        var lastRun = history?.LastRun;
+        if (newest is not null && (lastRun is null || string.CompareOrdinal(newest.Date, lastRun.Date) > 0))
+        {
+            lastRun = new ProgressRun(newest.Date, newest.Commit, newest.Source);
         }
 
         var entries = manifest.Entries
             .Select(e => new ProgressEntry(e.Name, EvalDashboard.Kind(e.Name), e.Shapes))
             .OrderBy(e => e.Kind == "real" ? 0 : 1)
             .ToList();
-        return new EvalProgressFile(EvalDashboard.StageNames, entries, points);
+        return new EvalProgressFile(EvalDashboard.StageNames, entries, points, lastRun);
     }
 
     private static bool Same(IReadOnlyDictionary<string, ProgressCell> a, IReadOnlyDictionary<string, ProgressCell> b) =>

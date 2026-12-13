@@ -26,10 +26,18 @@ export interface ProgressEntry {
   shapes: string[];
 }
 
+export interface ProgressRun {
+  date: string;
+  commit: string | null;
+  source: string;
+}
+
 export interface Progress {
   stages: string[];
   entries: ProgressEntry[];
   points: ProgressPoint[];
+  /** The newest run, even one that changed nothing and so added no point. */
+  lastRun?: ProgressRun | null;
 }
 
 /** Where the nightly workflow publishes the file. raw.githubusercontent.com allows cross-origin reads. */
@@ -46,15 +54,29 @@ const esc = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 const fmt = (n: number) => n.toLocaleString('en-GB');
 
+/** The points, each kept to the apps in the eval today (the file also keeps apps that were dropped or renamed). */
+export function visiblePoints(p: Progress): ProgressPoint[] {
+  const names = new Set(p.entries.map((e) => e.name));
+  return p.points
+    .map((pt) => ({ ...pt, cells: Object.fromEntries(Object.entries(pt.cells).filter(([n]) => names.has(n))) }))
+    .filter((pt) => Object.keys(pt.cells).length > 0);
+}
+
 export function latest(p: Progress): ProgressPoint {
-  return p.points[p.points.length - 1];
+  const pts = visiblePoints(p);
+  return pts[pts.length - 1];
+}
+
+export function lastRun(p: Progress): ProgressRun {
+  const last = latest(p);
+  return p.lastRun ?? { date: last.date, commit: last.commit, source: last.source };
 }
 
 export interface Summary {
   apps: number;
   builds: number;
   testsPass: number;
-  compileStuck: number;
+  notBuilding: number;
   errors: number;
   hidden: number;
 }
@@ -65,7 +87,7 @@ export function summarize(point: ProgressPoint): Summary {
     apps: cells.length,
     builds: cells.filter((c) => c.s >= BUILDS).length,
     testsPass: cells.filter((c) => c.s >= BUILDS + 1).length,
-    compileStuck: cells.filter((c) => c.s < BUILDS).length,
+    notBuilding: cells.filter((c) => c.s < BUILDS).length,
     errors: cells.reduce((t, c) => t + c.e, 0),
     hidden: cells.reduce((t, c) => t + (c.h ?? 0), 0),
   };
@@ -82,7 +104,7 @@ function commitLink(commit: string | null): string {
 
 /** The line under the headline: when the numbers were produced, by what, and whether they are stale. */
 export function renderRunLine(p: Progress, now?: Date): string {
-  const last = latest(p);
+  const last = lastRun(p);
   const what = last.source === 'nightly' ? 'nightly run' : 'committed baseline';
   const parts = [`Last ${what}: ${esc(formatDate(last.date))}`];
   if (last.commit) parts.push(`quelvo ${commitLink(last.commit)}`);
@@ -101,7 +123,7 @@ export function renderRunLine(p: Progress, now?: Date): string {
 export function renderHeadline(p: Progress): string {
   const s = summarize(latest(p));
   return `<p class="eval-big"><strong>${s.builds} of ${s.apps}</strong> corpus apps build on .NET 10 after migration</p>
-<p class="eval-sub">${s.testsPass} also ${s.testsPass === 1 ? 'passes its' : 'pass their'} tests. The other ${s.compileStuck} stop at compile, with ${fmt(s.errors)} build errors left${
+<p class="eval-sub">${s.testsPass} also ${s.testsPass === 1 ? 'passes its' : 'pass their'} tests. The other ${s.notBuilding} don't build yet, with ${fmt(s.errors)} build errors left${
     s.hidden > 0 ? ` and ${fmt(s.hidden)} more in the projects behind them` : ''
   }.</p>`;
 }
@@ -184,7 +206,7 @@ function joins(points: ProgressPoint[]): { i: number; n: number }[] {
 /** One bar per run: how many apps reached each stage, the furthest at the bottom. Bars grow as apps join. */
 export function renderStageChart(p: Progress): string {
   const f = FRAME;
-  const pts = p.points;
+  const pts = visiblePoints(p);
   const maxApps = Math.max(...pts.map((pt) => Object.keys(pt.cells).length));
   const plotW = f.w - f.left - f.right;
   const slot = plotW / pts.length;
@@ -227,7 +249,7 @@ ${dayTicks(pts, x, f)}
 /** Build errors left over time, with a marker where apps joined (each brings its own errors). */
 export function renderErrorChart(p: Progress): string {
   const f = FRAME;
-  const pts = p.points;
+  const pts = visiblePoints(p);
   const totals = pts.map((pt) => Object.values(pt.cells).reduce((t, c) => t + c.e, 0));
   const max = Math.max(...totals, 1);
   const step = niceStep(max);
@@ -281,5 +303,5 @@ export function renderStrip(p: Progress): string {
 
 /** Whether `fresh` is a newer run than `current`. */
 export function isNewer(fresh: Progress | null, current: Progress): fresh is Progress {
-  return !!fresh && Array.isArray(fresh.points) && fresh.points.length > 0 && latest(fresh).date > latest(current).date;
+  return !!fresh && Array.isArray(fresh.points) && visiblePoints(fresh).length > 0 && lastRun(fresh).date > lastRun(current).date;
 }

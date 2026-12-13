@@ -28,20 +28,44 @@ public sealed class EvalProgressTests
     }
 
     [Fact]
-    public void Merging_keeps_only_the_manifests_entries_sorts_by_date_and_drops_runs_that_changed_nothing()
+    public void An_import_keeps_only_the_manifests_entries_sorts_by_date_and_drops_runs_that_changed_nothing()
     {
         var first = EvalProgress.Point(Summary(Score("a", false, false, "CS1"), Score("gone", true)), Day, null, "archive");
         var same = EvalProgress.Point(Summary(Score("a", false, false, "CS1"), Score("gone", false, false, "CS9")), Day.AddHours(1), null, "archive");
         var better = EvalProgress.Point(Summary(Score("a", true), Score("b", true)), Day.AddHours(2), "1234567", "nightly");
         var onlyGone = EvalProgress.Point(Summary(Score("gone", true)), Day.AddMinutes(30), null, "archive");
 
-        var merged = EvalProgress.Merge(null, Manifest("a", "b"), [better, same, first, onlyGone]);
+        var merged = EvalProgress.Merge(null, Manifest("a", "b"), [better, same, first, onlyGone], keepOtherEntries: false);
 
         merged.Entries.Select(e => e.Name).ShouldBe(["a", "b"]);
         merged.Stages.Count.ShouldBe(5);
         merged.Points.Select(p => p.Date).ShouldBe([first.Date, better.Date]);
         merged.Points[0].Cells.Keys.ShouldBe(["a"]);
         merged.Points[1].Cells.Keys.ShouldBe(["a", "b"], ignoreOrder: true);
+    }
+
+    [Fact]
+    public void A_nightly_run_that_changed_nothing_adds_no_point_but_moves_the_last_run()
+    {
+        var first = EvalProgress.Point(Summary(Score("a", true)), Day, "1111111", "nightly");
+        var history = EvalProgress.Merge(null, Manifest("a"), [first]);
+        var again = EvalProgress.Point(Summary(Score("a", true)), Day.AddDays(1), "2222222", "nightly");
+
+        var merged = EvalProgress.Merge(history, Manifest("a"), [again]);
+
+        merged.Points.Count.ShouldBe(1);
+        merged.LastRun.ShouldBe(new ProgressRun(again.Date, "2222222", "nightly"));
+    }
+
+    [Fact]
+    public void A_nightly_merge_keeps_the_cells_of_entries_no_longer_in_the_manifest()
+    {
+        var old = EvalProgress.Point(Summary(Score("a", false, false, "CS1"), Score("renamed", true)), Day, null, "archive");
+
+        var merged = EvalProgress.Merge(null, Manifest("a"), [old]);
+
+        merged.Points[0].Cells.Keys.ShouldBe(["a", "renamed"], ignoreOrder: true);
+        merged.Entries.Select(e => e.Name).ShouldBe(["a"]);
     }
 
     [Fact]

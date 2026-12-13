@@ -60,7 +60,8 @@ public static class EvalProgressCommand
                     added.Add(EvalProgress.Point(EvalRunSummary.Load(resultsPath), when, sha?[..Math.Min(7, sha.Length)], parseResult.GetValue(source)!));
                 }
 
-                var merged = EvalProgress.Merge(previous, loaded, added);
+                // An import (--from-git) keeps only today's entries; nightly runs keep every entry's cells.
+                var merged = EvalProgress.Merge(previous, loaded, added, keepOtherEntries: parseResult.GetValue(fromGit) is null);
                 var path = parseResult.GetValue(outPath)!;
                 if (Path.GetDirectoryName(Path.GetFullPath(path)) is { } folder)
                 {
