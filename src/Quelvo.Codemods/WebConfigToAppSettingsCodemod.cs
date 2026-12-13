@@ -16,7 +16,8 @@ namespace Quelvo.Codemods;
 /// <para>Only the <c>Web.config</c> next to the project file, and only when the project has no <c>appsettings.json</c>
 /// yet: merging into one is a judgment call, so that case gets a note.</para>
 /// <list type="bullet">
-/// <item>Connection strings go under <c>ConnectionStrings</c> (<c>GetConnectionString("X")</c>); app settings become
+/// <item>Connection strings go under <c>ConnectionStrings</c> (<c>GetConnectionString("X")</c>), and the
+/// <c>providerName</c>s that are set under <c>ConnectionStringProviders</c>, by the same names (ADR 0235); app settings become
 /// top-level keys with their names as they are (<c>"Fleet:Environment"</c> stays one flat key, which reads the same as
 /// a nested one). <c>&lt;clear/&gt;</c> and <c>&lt;remove&gt;</c> are applied; a later <c>&lt;add&gt;</c> of the same
 /// key (any case) wins, as in <c>ConfigurationManager</c>.</item>
@@ -42,6 +43,7 @@ public sealed partial class WebConfigToAppSettingsCodemod : IProjectCodemod
     private const string AppSettings = "appSettings";
     private const string ConnectionStrings = "connectionStrings";
     private const string JsonConnectionStrings = "ConnectionStrings";
+    internal const string JsonProviders = "ConnectionStringProviders";
     private const string AppSettingsFile = "appsettings.json";
 
     private static readonly XNamespace Xdt = "http://schemas.microsoft.com/XML-Document-Transform";
@@ -81,6 +83,7 @@ public sealed partial class WebConfigToAppSettingsCodemod : IProjectCodemod
 
         var connectionSection = sections.FirstOrDefault(s => s.Name.LocalName == ConnectionStrings);
         var connections = Read(connectionSection, "name", "connectionString");
+        var providers = Providers(connectionSection);
         var settings = Read(sections.FirstOrDefault(s => s.Name.LocalName == AppSettings), "key", "value");
         // global-asax-program already kept client validation off in Program.cs (ADR 0133).
         var programKeepsValidationOff = project.Files.TryGetValue("Program.cs", out var program)
@@ -99,14 +102,14 @@ public sealed partial class WebConfigToAppSettingsCodemod : IProjectCodemod
 
         var changes = new Dictionary<string, string?>(StringComparer.Ordinal)
         {
-            [AppSettingsFile] = Json(connections, settings, newline),
+            [AppSettingsFile] = Json(connections, providers, settings, newline),
             [configPath] = Cut(configText, moved),
         };
 
         var environments = new List<string>();
         foreach (var (path, environment) in Transforms(project))
         {
-            if (ConvertTransform(project, path, environment, moved, connections, settings, notes) is not { } converted)
+            if (ConvertTransform(project, path, environment, moved, connections, providers, settings, notes) is not { } converted)
             {
                 continue;
             }
@@ -134,7 +137,7 @@ public sealed partial class WebConfigToAppSettingsCodemod : IProjectCodemod
     /// <summary>Turns one transform's SetAttributes entries into an environment file, or returns null and notes why not.</summary>
     private static Converted? ConvertTransform(
         ProjectSnapshot project, string path, string environment, HashSet<string> moved,
-        OrderedSettings connections, OrderedSettings settings, List<string> notes)
+        OrderedSettings connections, OrderedSettings providers, OrderedSettings settings, List<string> notes)
     {
         var text = project.Files[path];
         if (Load(text) is not { } root)
@@ -157,6 +160,7 @@ public sealed partial class WebConfigToAppSettingsCodemod : IProjectCodemod
         }
 
         var overrideConnections = new OrderedSettings();
+        var overrideProviders = new OrderedSettings();
         var overrideSettings = new OrderedSettings();
         var ignored = new List<string>();
         foreach (var section in present)
@@ -187,7 +191,9 @@ public sealed partial class WebConfigToAppSettingsCodemod : IProjectCodemod
                     return Unconvertible(path, section.Name.LocalName, notes);
                 }
 
-                if (entry.Attribute(valueAttribute)?.Value is not { } value)
+                var value = entry.Attribute(valueAttribute)?.Value;
+                var provider = isConnections ? entry.Attribute("providerName")?.Value : null;
+                if (value is null && provider is null)
                 {
                     continue;
                 }
@@ -195,10 +201,17 @@ public sealed partial class WebConfigToAppSettingsCodemod : IProjectCodemod
                 if (!source.TryGet(key, out var baseKey, out var baseValue))
                 {
                     ignored.Add(key);
+                    continue;
                 }
-                else if (value != baseValue)
+
+                if (value is not null && value != baseValue)
                 {
                     target.Set(baseKey, value);
+                }
+
+                if (provider is not null && provider != (providers.TryGet(baseKey, out _, out var baseProvider) ? baseProvider : ""))
+                {
+                    overrideProviders.Set(baseKey, provider);
                 }
             }
         }
@@ -214,8 +227,8 @@ public sealed partial class WebConfigToAppSettingsCodemod : IProjectCodemod
             overrideSettings.Set(key, value);
         }
 
-        var json = overrideConnections.Count + overrideSettings.Count > 0
-            ? Json(overrideConnections, overrideSettings, Newline(text))
+        var json = overrideConnections.Count + overrideProviders.Count + overrideSettings.Count > 0
+            ? Json(overrideConnections, overrideProviders, overrideSettings, Newline(text))
             : null;
         return new Converted(Cut(text, moved), json);
     }
@@ -411,6 +424,21 @@ public sealed partial class WebConfigToAppSettingsCodemod : IProjectCodemod
         }
     }
 
+    /// <summary>
+    /// The connection strings' <c>providerName</c>s, for those that set one: unset, <c>ConnectionStringSettings.ProviderName</c>
+    /// read <c>""</c>, as <c>ConfiguredConnectionString</c> does (ADR 0235).
+    /// </summary>
+    private static OrderedSettings Providers(XElement? section)
+    {
+        var result = new OrderedSettings();
+        foreach (var (key, value) in Read(section, "name", "providerName").Pairs.Where(p => p.Value.Length > 0))
+        {
+            result.Set(key, value);
+        }
+
+        return result;
+    }
+
     private static OrderedSettings Read(XElement? section, string keyAttribute, string valueAttribute)
     {
         var result = new OrderedSettings();
@@ -466,8 +494,8 @@ public sealed partial class WebConfigToAppSettingsCodemod : IProjectCodemod
     /// <summary>An app setting under <c>ConnectionStrings</c> would collide with the moved connection strings.</summary>
     private static void DropCollisions(string path, OrderedSettings settings, List<string> notes)
     {
-        foreach (var key in settings.Keys.Where(k => k.Equals(JsonConnectionStrings, StringComparison.OrdinalIgnoreCase)
-                     || k.StartsWith(JsonConnectionStrings + ":", StringComparison.OrdinalIgnoreCase)).ToList())
+        foreach (var key in settings.Keys.Where(k => new[] { JsonConnectionStrings, JsonProviders }.Any(s => k.Equals(s, StringComparison.OrdinalIgnoreCase)
+                     || k.StartsWith(s + ":", StringComparison.OrdinalIgnoreCase))).ToList())
         {
             settings.Remove(key);
             notes.Add($"{path}: app setting {key} was not moved: it would collide with the connection strings. Rename it and move it by hand.");
@@ -500,7 +528,7 @@ public sealed partial class WebConfigToAppSettingsCodemod : IProjectCodemod
         }
     }
 
-    private static string Json(OrderedSettings connections, OrderedSettings settings, string newline)
+    private static string Json(OrderedSettings connections, OrderedSettings providers, OrderedSettings settings, string newline)
     {
         using var stream = new MemoryStream();
         using (var writer = new Utf8JsonWriter(stream, WriterOptions with { NewLine = newline }))
@@ -510,6 +538,17 @@ public sealed partial class WebConfigToAppSettingsCodemod : IProjectCodemod
             {
                 writer.WriteStartObject(JsonConnectionStrings);
                 foreach (var (key, value) in connections.Pairs)
+                {
+                    writer.WriteString(key, value);
+                }
+
+                writer.WriteEndObject();
+            }
+
+            if (providers.Count > 0)
+            {
+                writer.WriteStartObject(JsonProviders);
+                foreach (var (key, value) in providers.Pairs)
                 {
                     writer.WriteString(key, value);
                 }

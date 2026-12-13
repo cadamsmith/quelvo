@@ -1,0 +1,6 @@
+@model BerthModel
+@{ var attributes = new { @class = "form-control" }; }
+<div>
+    @Html.EnumDropDownListFor(m => m.Size, attributes)
+    @Html.EnumDropDownListFor(m => m.Tide, "Choose a tide")
+</div>

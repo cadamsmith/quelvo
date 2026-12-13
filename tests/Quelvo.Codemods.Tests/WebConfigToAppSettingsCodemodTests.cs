@@ -343,6 +343,21 @@ public class WebConfigToAppSettingsCodemodTests
     }
 
     [Fact]
+    public void Moves_the_provider_names_that_are_set_and_a_transforms_change_to_one()
+    {
+        var changes = _codemod.Apply(Project(
+            ("Web.config", Config(
+                "  <connectionStrings><add name=\"Git\" connectionString=\"a\" providerName=\"System.Data.SQLite\" /><add name=\"Plain\" connectionString=\"p\" /></connectionStrings>")),
+            ("Web.Release.config", Transform(
+                "  <connectionStrings><add name=\"git\" providerName=\"System.Data.SqlClient\" xdt:Transform=\"SetAttributes\" xdt:Locator=\"Match(name)\" /></connectionStrings>"))));
+
+        changes.Files["appsettings.json"].ShouldBe(
+            "{\n  \"ConnectionStrings\": {\n    \"Git\": \"a\",\n    \"Plain\": \"p\"\n  },\n  \"ConnectionStringProviders\": {\n    \"Git\": \"System.Data.SQLite\"\n  }\n}\n");
+        changes.Files["appsettings.Production.json"].ShouldBe(
+            "{\n  \"ConnectionStringProviders\": {\n    \"Git\": \"System.Data.SqlClient\"\n  }\n}\n");
+    }
+
+    [Fact]
     public void Cuts_a_transform_whose_overrides_change_nothing_without_writing_an_environment_file()
     {
         var changes = _codemod.Apply(Project(

@@ -146,7 +146,7 @@ public sealed partial class ConfigurationStaticAccessorCodemod : IProjectCodemod
     }
 
     /// <summary><c>ConfigurationManager</c> or <c>WebConfigurationManager</c>, simple or qualified.</summary>
-    private static bool IsManager(ExpressionSyntax expression) => expression switch
+    internal static bool IsManager(ExpressionSyntax expression) => expression switch
     {
         IdentifierNameSyntax name => Managers.Contains(name.Identifier.ValueText),
         MemberAccessExpressionSyntax member => Managers.Contains(member.Name.Identifier.ValueText)
