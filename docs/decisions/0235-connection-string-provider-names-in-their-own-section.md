@@ -54,4 +54,6 @@ The owner chose the first.
   reference each other each get their own.
 - Left as they were: the collection itself (`foreach` over it, `Count`), the connection strings of a `Configuration`
   opened from a file, and a `new ConnectionStringSettings(...)` added to them (YAFNET's installer writes web.config).
-- Eval: EVAL_RESULTS
+- `quelvo eval --baseline`, with the `EnumDropDownListFor` shim of the same PR: 0 regressions, NuGet Gallery and BlogEngine
+  better. Bonobo's web project compiles with no errors, hidden ones included. Its 2 left are in a test that builds an
+  MVC 5 `HtmlHelper` by hand, which the compiler had not reached before. Umbraco and YAFNET unchanged.
