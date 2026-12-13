@@ -5,8 +5,10 @@ description: Record a decision or assumption as an ADR in docs/decisions/. Use w
 
 # Write an ADR
 
-CLAUDE.md: every non-obvious decision or assumption gets an ADR. If something is ambiguous, take the simplest
-interpretation, record it, move on.
+CLAUDE.md: an ADR is only for a decision someone would otherwise re-argue or reverse (scope, architecture, a policy
+later work must follow, a choice between real alternatives; ADR 0220). Codemod details, package versions, corpus
+additions and one-off fixes go in the commit message, the PR description or the relevant doc instead. When unsure,
+don't write one.
 
 1. **Number.** Read "Next free number" in `CLAUDE.md`, and check it against `ls docs/decisions | tail -3`. If they
    disagree, trust the directory and fix CLAUDE.md.

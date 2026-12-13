@@ -3,6 +3,25 @@
 Lightweight ADRs: **Context / Decision / Consequences / Date**. One file per decision, `NNNN-short-title.md`.
 Don't rewrite history: to change a decision, add a new ADR and mark the old one "Superseded by NNNN".
 
+## Start here
+
+Most ADRs below record a single codemod or eval detail. These ten carry the design:
+
+| ADR | Why it matters |
+|---|---|
+| [0003](0003-deterministic-first.md) | Codemods before LLM, no model training: mechanical changes are cheap, repeatable and testable |
+| [0023](0023-recorder-scrubbing-policy.md) | The recorder redacts every input it has no rule for: recording real traffic without keeping secrets or personal data |
+| [0026](0026-http-replay-runner.md) | Replay runs one full pass per app and skips what it can't send faithfully, so a difference means a difference |
+| [0028](0028-diff-engine.md) | What "behaves the same" means: headers by rule, JSON by structure, HTML as normalized text, databases after each pass |
+| [0058](0058-normalizer-hardening.md) | Noise is only what the run itself generated, so normalizers can't hide real changes |
+| [0015](0015-webforms-rewrite-keeps-behaviour-not-mechanics.md) | A Web Forms rewrite keeps behaviour, not Web Forms mechanics, and doesn't carry security holes over |
+| [0146](0146-build-fix-loop-deterministic-fixers-first.md) | The agent loop starts as build → fix with deterministic fixers and no LLM |
+| [0082](0082-eval-baseline-regressions-by-stage.md) | A committed eval baseline, regressions measured by how far each app gets |
+| [0215](0215-scouting-unseen-apps-tuning-and-holdout.md) | Tuning and holdout apps, so the eval measures apps the codemods weren't written against |
+| [0219](0219-open-source-fresh-repo.md) | Why Quelvo is open source, and what was left out of this repo |
+
+## All decisions
+
 | # | Decision |
 |---|---|
 | [0001](0001-monorepo-plus-corpus.md) | Product monorepo plus a separate corpus repo |
@@ -196,3 +215,4 @@ Don't rewrite history: to change a decision, add a new ADR and mark the old one 
 | [0217](0217-scout-skill-scripts-and-vetting-rules.md) | The scout skill gets scripts (find, pin, vet, NuGet licences, import check, causes) and `seen.txt`; pins come from first-parent git history; referenced untraced binaries stop a candidate, unreferenced ones are left out; README-added licence terms put a licence off the list (owner) |
 | [0218](0218-scouting-run-2-modernworkplaceconcierge-and-joinrpg.md) | Scouting run 2: ModernWorkplaceConcierge is the second tuning app, joinrpg-net the second holdout (owner); bundled noncommercial client libraries and personal data in code stop a candidate; Application Insights keys are kept and named |
 | [0219](0219-open-source-fresh-repo.md) | Quelvo is open source under MIT, in a fresh public repo that also holds the site; business material removed, the legacy-app profile generalised |
+| [0220](0220-fewer-adrs.md) | ADRs only for decisions someone would re-argue or reverse; details go in commits, PRs and docs; the index opens with a "Start here" list |
