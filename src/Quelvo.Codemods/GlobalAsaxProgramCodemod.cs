@@ -59,7 +59,8 @@ namespace Quelvo.Codemods;
 /// MVC 5's <c>X-Frame-Options: SAMEORIGIN</c> on every such page through a generated <c>MvcAntiforgery</c> (ADR 0130). <c>UseAuthorization</c> is added when the app uses <c>[Authorize]</c>, with a note that
 /// sign-in is not configured. <c>UseStaticFiles</c> is added when the project has <c>wwwroot</c>. After static files and
 /// bundles, a middleware gives every response that sets no caching System.Web's default <c>Cache-Control: private</c> (ADR 0132).</para>
-/// <para>Skipped with a note: a project that has a <c>Program.cs</c>, a <c>Main</c>, an OWIN <c>Startup</c>, or Web
+/// <para>An OWIN <c>Startup</c> is left as it is, with a note listing what its <c>Configuration</c> set up: ASP.NET Core does
+/// not run it (ADR 0226). Skipped with a note: a project that has a <c>Program.cs</c>, a <c>Main</c>, or Web
 /// Forms pages (rewritten to Razor Pages, ADR 0012). A <c>Program.cs</c> this codemod wrote (it starts with
 /// <see cref="Header"/>) means it has run.</para>
 /// </remarks>
@@ -302,13 +303,32 @@ public sealed partial class GlobalAsaxProgramCodemod : IProjectCodemod
             return Skip("the project already has a static Main");
         }
 
-        if (sources.Any(s => s.Root.DescendantNodes().OfType<MethodDeclarationSyntax>()
-                .Any(m => m.Identifier.ValueText == "Configuration" && m.ParameterList.Parameters.Any(p => p.Type?.ToString() == "IAppBuilder"))))
+        var changes = new Translation(project, sources, global.Source, global.Class).Run();
+        var owin = sources
+            .SelectMany(s => s.Root.DescendantNodes().OfType<MethodDeclarationSyntax>()
+                .Where(m => m.Identifier.ValueText == "Configuration" && m.ParameterList.Parameters.Any(p => p.Type?.ToString() == "IAppBuilder"))
+                .Select(m => (s.Path, Method: m)))
+            .ToList();
+        if (owin.Count == 0 || changes.Files.Count == 0)
         {
-            return Skip("the project has an OWIN Startup, whose pipeline must be merged by hand");
+            return changes;
         }
 
-        return new Translation(project, sources, global.Source, global.Class).Run();
+        // The OWIN pipeline is not translated (ADR 0226): Program.cs is written, Startup is left, and the note says what no longer runs.
+        var notes = changes.Notes.Concat(owin.Select(o =>
+            $"{o.Path}: line {Line(o.Method)}: OWIN {o.Method.Identifier.ValueText}(IAppBuilder) no longer runs: ASP.NET Core does not call it. "
+            + $"Move what it sets up ({OwinCalls(o.Method)}) to Program.cs by hand; until then, authentication and any other OWIN middleware are off (ADR 0226)."));
+        return changes with { Notes = [.. notes] };
+    }
+
+    /// <summary>The calls an OWIN <c>Configuration</c> makes, for its note.</summary>
+    private static string OwinCalls(MethodDeclarationSyntax method)
+    {
+        var calls = method.DescendantNodes().OfType<InvocationExpressionSyntax>()
+            .Select(i => i.Expression is MemberAccessExpressionSyntax m ? m.Name.Identifier.ValueText : i.Expression.ToString())
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+        return calls.Count == 0 ? "nothing it calls directly" : string.Join(", ", calls);
     }
 
     private ProjectChanges Skip(string why) =>
@@ -376,6 +396,39 @@ public sealed partial class GlobalAsaxProgramCodemod : IProjectCodemod
 
     private sealed partial class Translation(ProjectSnapshot project, List<Source> sources, Source globalSource, ClassDeclarationSyntax global)
     {
+        /// <summary>
+        /// Drops <c>using X;</c> where X is a project namespace whose every file this translation deleted (App_Start,
+        /// typically): nothing declares it any more, so the directive alone fails to compile.
+        /// </summary>
+        private void DropUsingsOfDeletedNamespaces()
+        {
+            static IEnumerable<string> Declared(SyntaxNode root) =>
+                root.DescendantNodes().OfType<BaseNamespaceDeclarationSyntax>().Select(n => n.Name.ToString());
+
+            var before = sources.SelectMany(s => Declared(s.Root)).ToHashSet(StringComparer.Ordinal);
+            var current = sources.Select(s => (s.Path, Content: _files.TryGetValue(s.Path, out var changed) ? changed : s.Content))
+                .Where(f => f.Content is not null)
+                .Select(f => (f.Path, Content: f.Content!, Root: CSharpSyntaxTree.ParseText(f.Content!).GetRoot()))
+                .ToList();
+            var after = current.SelectMany(f => Declared(f.Root)).ToHashSet(StringComparer.Ordinal);
+            var gone = before.Where(n => !after.Contains(n) && !after.Any(a => a.StartsWith(n + ".", StringComparison.Ordinal))).ToHashSet(StringComparer.Ordinal);
+            if (gone.Count == 0)
+            {
+                return;
+            }
+
+            foreach (var (path, content, root) in current)
+            {
+                var dead = root.DescendantNodes().OfType<UsingDirectiveSyntax>()
+                    .Where(u => u.Alias is null && u.StaticKeyword.IsKind(SyntaxKind.None) && u.Name is not null && gone.Contains(u.Name.ToString()))
+                    .ToList();
+                if (dead.Count > 0)
+                {
+                    _files[path] = root.RemoveNodes(dead, SyntaxRemoveOptions.KeepNoTrivia)!.ToFullString();
+                }
+            }
+        }
+
         private readonly Dictionary<string, string?> _files = new(StringComparer.Ordinal);
         private readonly List<string> _notes = [];
 
@@ -532,6 +585,7 @@ public sealed partial class GlobalAsaxProgramCodemod : IProjectCodemod
                 ExternalContainer(container);
             }
 
+            DropUsingsOfDeletedNamespaces();
             return new ProjectChanges(_files, _notes);
         }
 

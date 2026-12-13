@@ -351,6 +351,44 @@ public sealed partial class GlobalAsaxProgramCodemod
         }
 
         /// <summary>
+        /// The project's <c>IItemTransform</c> named <paramref name="name"/> when its one method returns
+        /// <c>new CssRewriteUrlTransform().Process(path, input)</c> with the same input, and nothing outside the bundle
+        /// method uses it; else null.
+        /// </summary>
+        private ClassDeclarationSyntax? CssRewriteWrapper(string name, SyntaxNode use)
+        {
+            var types = sources.SelectMany(s => s.Root.DescendantNodes().OfType<ClassDeclarationSyntax>()).Where(c => c.Identifier.ValueText == name).ToList();
+            if (types is not [var type]
+                || type.BaseList?.Types.Any(b => SimpleName(b.Type) == "IItemTransform") != true
+                || type.Members is not [MethodDeclarationSyntax { Identifier.ValueText: "Process", ParameterList.Parameters: [_, var input] } process])
+            {
+                return null;
+            }
+
+            var returned = process switch
+            {
+                { ExpressionBody.Expression: var e } => e,
+                { Body.Statements: [ReturnStatementSyntax { Expression: var e }] } => e,
+                _ => null,
+            };
+            if (returned is not InvocationExpressionSyntax
+                {
+                    Expression: MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Process", Expression: ObjectCreationExpressionSyntax inner },
+                    ArgumentList.Arguments: [_, { Expression: IdentifierNameSyntax passed }],
+                }
+                || SimpleName(inner.Type) != "CssRewriteUrlTransform" || inner.ArgumentList is { Arguments.Count: > 0 }
+                || passed.Identifier.ValueText != input.Identifier.ValueText)
+            {
+                return null;
+            }
+
+            var method = use.FirstAncestorOrSelf<BaseMethodDeclarationSyntax>();
+            var usedElsewhere = sources.Any(s => s.Root.DescendantNodes().OfType<IdentifierNameSyntax>()
+                .Any(i => i.Identifier.ValueText == name && (method is null || i.SyntaxTree != method.SyntaxTree || !method.Span.Contains(i.Span))));
+            return usedElsewhere ? null : type;
+        }
+
+        /// <summary>
         /// Registers one bundle expression (<c>new ScriptBundle(path).Include(...)</c>); with <paramref name="asListed"/>,
         /// its orderer returned the files as they came, so <c>DefaultBundleOrderer</c>'s re-sort is skipped.
         /// </summary>
@@ -429,10 +467,19 @@ public sealed partial class GlobalAsaxProgramCodemod
             foreach (var arguments in includes)
             {
                 // StyleBundle.Include(path, new CssRewriteUrlTransform()): DragonBundles' default, url()s rebased to the file's folder.
+                // A project class that only hands the file to CssRewriteUrlTransform with its path made absolute (the usual
+                // fix for an app in a virtual directory) rebases the same way at the root: read as CssRewriteUrlTransform.
                 if (!script && arguments is [var only, { Expression: ObjectCreationExpressionSyntax transform }]
-                    && SimpleName(transform.Type) == "CssRewriteUrlTransform" && transform.ArgumentList is null or { Arguments.Count: 0 }
-                    && Literal(only.Expression) is { } path)
+                    && transform.ArgumentList is null or { Arguments.Count: 0 }
+                    && Literal(only.Expression) is { } path
+                    && (SimpleName(transform.Type) == "CssRewriteUrlTransform"
+                        || CssRewriteWrapper(SimpleName(transform.Type), added) is not null))
                 {
+                    if (CssRewriteWrapper(SimpleName(transform.Type), added) is { } wrapper)
+                    {
+                        result.ConsumedTypes.Add(wrapper);
+                    }
+
                     patterns.Add(path);
                     rewritten.Add(path);
                     continue;

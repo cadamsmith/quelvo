@@ -23,7 +23,7 @@ internal sealed record InjectionPlan(string Field, List<(TextSpan Span, string T
 /// service type is reused. The field follows the class's naming: <c>_name</c> if an instance field starts with an
 /// underscore or there are none, otherwise <c>name</c>, assigned with <c>this.</c>.
 /// </remarks>
-internal static class ConstructorInjection
+internal static partial class ConstructorInjection
 {
     private static readonly HashSet<string> SkippedBaseTypes = new(StringComparer.Ordinal) { "HttpApplication", "Page", "UserControl", "MasterPage" };
 
@@ -75,6 +75,23 @@ internal static class ConstructorInjection
     /// A class whose base type is an attribute (<c>Attribute</c>, <c>ActionFilterAttribute</c>, an app's <c>XAttribute</c>):
     /// the runtime builds it from the attribute's arguments, so a constructor parameter breaks every use (ADR 0183).
     /// </summary>
+    /// <summary>
+    /// The classes the project's code creates with <c>new X(...)</c>. A constructor parameter added to one of them breaks
+    /// that call, so <c>configuration-injection</c> leaves them and <c>configuration-static-accessor</c> takes their reads.
+    /// Text only: a <c>new X(</c> in a comment counts too, which only sends a class to the holder.
+    /// </summary>
+    public static HashSet<string> ConstructedWithNew(ProjectSnapshot project) =>
+        [.. project.Files.Where(f => f.Key.EndsWith(".cs", StringComparison.OrdinalIgnoreCase))
+            .SelectMany(f => NewCall().Matches(f.Value).Select(m => m.Groups["name"].Value))];
+
+    /// <summary>The innermost class <paramref name="node"/> runs in, when its name is in <paramref name="constructed"/>.</summary>
+    public static bool InConstructedClass(SyntaxNode node, IReadOnlySet<string> constructed) =>
+        constructed.Count > 0 && node.Ancestors().OfType<ClassDeclarationSyntax>().FirstOrDefault() is { } type
+        && constructed.Contains(type.Identifier.ValueText);
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"\bnew\s+(?:[A-Za-z_][A-Za-z0-9_]*\.)*(?<name>[A-Za-z_][A-Za-z0-9_]*)\s*\(")]
+    private static partial System.Text.RegularExpressions.Regex NewCall();
+
     public static bool IsAttributeClass(ClassDeclarationSyntax type) =>
         type.BaseList?.Types.FirstOrDefault() is { } first && SimpleName(first.Type).EndsWith("Attribute", StringComparison.Ordinal);
 

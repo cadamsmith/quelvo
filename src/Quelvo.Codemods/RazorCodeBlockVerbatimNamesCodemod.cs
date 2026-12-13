@@ -16,7 +16,8 @@ namespace Quelvo.Codemods;
 /// <c>id =</c>. A C# keyword can't do without it, so it becomes <c>@@class</c>, which Razor turns back into
 /// <c>@class</c> in the generated C#. Both were checked by compiling the view on .NET 10.</para>
 /// <para>Only <c>@{ }</c> blocks are rewritten: the shape seen in the corpus. Names in <c>@Html.X(..., new { @class = "c" })</c>
-/// expressions are left, since Razor parses those as C# already.</para>
+/// expressions are left, since Razor parses those as C# already, and so are names inside a call's parentheses on a
+/// C# line of the block (<c>Html.ActionLink(..., new { @class = "c" })</c>): there <c>@@class</c> breaks the view.</para>
 /// </remarks>
 public sealed partial class RazorCodeBlockVerbatimNamesCodemod : ICodemod
 {
@@ -63,11 +64,53 @@ public sealed partial class RazorCodeBlockVerbatimNamesCodemod : ICodemod
                 ? line.Value
                 : MemberName().Replace(line.Value, m =>
                 {
+                    // Inside a call's parentheses Razor already reads C#, verbatim names included: left.
+                    if (OpenParentheses(line.Value, m.Index) > 0)
+                    {
+                        return m.Value;
+                    }
+
                     var name = m.Groups["name"].Value;
                     var replacement = SyntaxFacts.GetKeywordKind(name) != SyntaxKind.None ? "@@" + name : name;
                     return m.Groups["before"].Value + replacement;
                 });
         });
+
+    /// <summary>How many <c>(</c> are open on <paramref name="line"/> before <paramref name="end"/>, outside strings.</summary>
+    private static int OpenParentheses(string line, int end)
+    {
+        var depth = 0;
+        var inString = false;
+        for (var i = 0; i < end; i++)
+        {
+            var c = line[i];
+            if (inString)
+            {
+                if (c == '\\')
+                {
+                    i++;
+                }
+                else if (c == '"')
+                {
+                    inString = false;
+                }
+            }
+            else if (c == '"')
+            {
+                inString = true;
+            }
+            else if (c == '(')
+            {
+                depth++;
+            }
+            else if (c == ')' && depth > 0)
+            {
+                depth--;
+            }
+        }
+
+        return depth;
+    }
 
     /// <summary>The index of the <c>}</c> that closes a block whose body starts at <paramref name="start"/>, or null.</summary>
     private static int? BlockEnd(string content, int start)

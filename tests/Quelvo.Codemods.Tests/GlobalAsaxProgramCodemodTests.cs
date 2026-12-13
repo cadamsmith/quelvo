@@ -884,7 +884,6 @@ public class GlobalAsaxProgramCodemodTests
     [Theory]
     [InlineData("Program.cs", "public class Program { }", "already has a Program.cs")]
     [InlineData("Default.aspx", "<%@ Page %>", "Web Forms pages")]
-    [InlineData("Startup.cs", "public class Startup { public void Configuration(IAppBuilder app) { } }", "OWIN Startup")]
     [InlineData("Tools/Seed.cs", "static class Seed { static void Main() { } }", "static Main")]
     public void Skips_a_project_it_cannot_give_a_Program_cs(string path, string text, string why)
     {
@@ -892,6 +891,36 @@ public class GlobalAsaxProgramCodemodTests
 
         changes.Files.ShouldBeEmpty();
         changes.Notes.ShouldHaveSingleItem().ShouldContain(why);
+    }
+
+    [Fact]
+    public void Drops_the_using_of_a_namespace_whose_files_it_deleted()
+    {
+        var project = Project(CallRoutes + "        Seed.Run();\n",
+            ("App_Start/RouteConfig.cs", "namespace Tides.App_Start\n{\npublic class RouteConfig\n{\n    public static void RegisterRoutes(RouteCollection routes)\n    {\n        routes.MapMvcAttributeRoutes();\n    }\n}\n}\n"),
+            ("Seed.cs", "namespace Tides { public static class Seed { public static void Run() { } } }\n"));
+        var files = project.Files.ToDictionary();
+        files["Global.asax.cs"] = "using System.Web;\nusing Tides.App_Start;\n" + files["Global.asax.cs"]["using System.Web;\n".Length..]
+            .Replace("    protected void Application_Start()", "    protected void Application_PreSendRequestHeaders() { Response.Headers.Remove(\"Server\"); }\n    protected void Application_Start()", StringComparison.Ordinal);
+
+        var changes = _codemod.Apply(new ProjectSnapshot(ProjectFile, files));
+
+        changes.Files["App_Start/RouteConfig.cs"].ShouldBeNull();
+        changes.Files["Global.asax.cs"].ShouldNotBeNull().ShouldNotContain("Tides.App_Start");
+        changes.Files["Global.asax.cs"]!.ShouldContain("Application_PreSendRequestHeaders");
+    }
+
+    [Fact]
+    public void Writes_Program_cs_beside_an_OWIN_Startup_and_notes_what_it_set_up()
+    {
+        const string startup = "public class Startup\n{\n    public void Configuration(IAppBuilder app)\n    {\n        app.UseCookieAuthentication(null);\n    }\n}\n";
+
+        var changes = _codemod.Apply(Project(CallRoutes, Routes("        routes.MapMvcAttributeRoutes();"), ("Startup.cs", startup)));
+
+        changes.Files.Keys.ShouldContain("Program.cs");
+        changes.Files.Keys.ShouldNotContain("Startup.cs");
+        changes.Notes.ShouldContain(n => n.StartsWith("Startup.cs: line 3: OWIN Configuration(IAppBuilder) no longer runs", StringComparison.Ordinal)
+                                         && n.Contains("(UseCookieAuthentication)", StringComparison.Ordinal));
     }
 
     private const string CallBundles = "        BundleConfig.RegisterBundles(BundleTable.Bundles);\n";
@@ -1135,6 +1164,38 @@ public class GlobalAsaxProgramCodemodTests
         directive.Notes.ShouldContain(n => n.Contains("preprocessor directives", StringComparison.Ordinal));
         elsewhere.Files.ContainsKey("App_Start/BundleConfig.cs").ShouldBeFalse();
         directive.Files.ContainsKey("App_Start/BundleConfig.cs").ShouldBeFalse();
+    }
+
+    private const string RebaseWrapper =
+        "public class RootedRebase : IItemTransform\n{\n    public string Process(string includedVirtualPath, string input)\n    {\n"
+        + "        return new CssRewriteUrlTransform().Process(\"~\" + VirtualPathUtility.ToAbsolute(includedVirtualPath), input);\n    }\n}\n";
+
+    [Fact]
+    public void Reads_a_transform_that_only_wraps_CssRewriteUrlTransform_as_it_and_deletes_it()
+    {
+        var withWrapper = _codemod.Apply(Project(CallBundles,
+            Bundles("""        bundles.Add(new StyleBundle("~/bundles/css").Include("~/Content/theme/site.css", new RootedRebase()));"""),
+            ("Helpers/RootedRebase.cs", RebaseWrapper),
+            ("wwwroot/Content/theme/site.css", "body { background: url(img/leaf.png); }")));
+        var plain = _codemod.Apply(Project(CallBundles,
+            Bundles("""        bundles.Add(new StyleBundle("~/bundles/css").Include("~/Content/theme/site.css", new CssRewriteUrlTransform()));"""),
+            ("wwwroot/Content/theme/site.css", "body { background: url(img/leaf.png); }")));
+
+        withWrapper.Files["Program.cs"].ShouldBe(plain.Files["Program.cs"]);
+        withWrapper.Files["Helpers/RootedRebase.cs"].ShouldBeNull();
+    }
+
+    [Fact]
+    public void Leaves_a_wrapping_transform_that_other_code_uses()
+    {
+        var changes = _codemod.Apply(Project(CallBundles,
+            Bundles("""        bundles.Add(new StyleBundle("~/bundles/css").Include("~/Content/theme/site.css", new RootedRebase()));"""),
+            ("Helpers/RootedRebase.cs", RebaseWrapper),
+            ("Helpers/Other.cs", "class Other { object T = new RootedRebase(); }\n"),
+            ("wwwroot/Content/theme/site.css", "body { background: url(img/leaf.png); }")));
+
+        changes.Files.Keys.ShouldNotContain("Helpers/RootedRebase.cs");
+        changes.Notes.ShouldContain(n => n.Contains("RegisterBundles is left", StringComparison.Ordinal));
     }
 
     [Fact]
