@@ -9,7 +9,7 @@ Read-only: recommend, don't start. Work state lives in GitHub issues (ADR 0009),
 
 ## Gather
 
-1. Current milestone: "What to work on" in `CLAUDE.md` names it (now #3, Milestone 2). Read its body:
+1. Current milestone: "What to work on" in `CLAUDE.md` names it (now #9, Milestone 2). Read its body:
    `gh issue view 3 --json body --jq .body`. Unticked `- [ ]` lines are the candidates; `~~struck~~` lines are moved
    elsewhere and are not candidates.
 2. Recent comments on it: `gh issue view 3 --comments` (latest `Status, YYYY-MM-DD:` notes say what just landed and
@@ -17,15 +17,15 @@ Read-only: recommend, don't start. Work state lives in GitHub issues (ADR 0009),
 3. History: `git log --oneline -20` and `gh pr list --state open`. Open PRs or a non-clean `git status` mean
    in-flight work: finish that first.
 4. Open issues: `gh issue list --state open --json number,title,labels`. Read the bodies of any referenced by a
-   candidate (`#49`, `#12`, `#96`, `#100`, ...).
+   candidate (`#14`, `#37`, ...). Issue numbers in older docs are the private archive's: map them with `docs/issue-map.md`.
 
 ## Filter (CLAUDE.md "Build only what an open milestone issue asks for")
 
-- Exclude `parked` issues, the "Later" issue (#5), and anything outside the current milestone's checklist.
+- Exclude `parked` issues, the "Later" issue (#11), and anything outside the current milestone's checklist.
 - `proposed` issues are ideas, not work. Mention one only if a candidate depends on it, and say the owner decides.
-- Selling (#114) starts after Milestone 2. Do not suggest outreach, pricing or business setup before then.
-- Milestone 3 (#4) only if M1 and M2 show demand; never suggest it.
-- Skip items I can't do alone and say so instead: owner decisions (#7), a Windows environment, legal review,
+- Quelvo is open source and not sold: never suggest outreach, pricing or business setup.
+- Milestone 3 (#10) only if there is demand; never suggest it.
+- Skip items I can't do alone and say so instead: owner decisions, a Windows environment, legal review,
   anything needing the owner's accounts or permission.
 
 ## Rank

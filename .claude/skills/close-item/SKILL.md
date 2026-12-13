@@ -7,7 +7,7 @@ description: Finish a milestone checklist item. Tick it in the GitHub issue body
 
 Work state lives in GitHub issues (ADR 0009); status notes are comments, not body text (ADR 0016).
 
-1. Identify the issue and the exact checklist line (current milestone: #3; see CLAUDE.md "What to work on").
+1. Identify the issue and the exact checklist line (current milestone: #9; see CLAUDE.md "What to work on").
    If the work was not asked for by an open milestone issue, stop and say so.
 2. **Tick the box in the body.** Read the body (`gh issue view N --json body --jq .body`), change only that
    `- [ ]` to `- [x]`, and write it back (`gh issue edit N --body-file <file>`, file in the scratchpad). Do not touch
