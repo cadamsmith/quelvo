@@ -39,4 +39,5 @@ member) keeps ADR 0170's note.
 - A thread waits while the synchronous code writes, as under IIS. Kestrel's default exists because blocked threads
   hurt throughput under load. The note says that the writer's async methods would free the thread.
 - ADR 0170's note stays for the cases this does not reach.
-- Eval: EVAL_RESULTS
+- `quelvo eval --baseline`, with the rest of the PR: 0 regressions. The setting compiles where it is inserted; that it
+  is needed shows only at run time, which the eval does not reach yet.

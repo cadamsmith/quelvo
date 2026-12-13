@@ -59,4 +59,7 @@ The body of `OnException` is the app's own; other codemods move what it uses (`R
 - `OnException` now runs before the app's exception filters, where MVC 5 ran the controller's handler after the
   others. A handler that marks the error handled means the filters see none. That only matters to an app with both.
 - A subclass that overrides `OnActionExecuted` without calling `base` turns the action half off. No corpus app does.
-- Eval: EVAL_RESULTS
+- `quelvo eval --baseline`, with the rest of the PR: 0 regressions, Bonobo and BlogEngine better. Bonobo's
+  `GitController` compiles, and its last visible error is the `System.Web.Configuration` using in `Global.asax`, kept for the connection string's
+  `ProviderName` (#62). NuGet Gallery's
+  `AppController` CS0507 errors go, and SmartStore's and Orchard's.
