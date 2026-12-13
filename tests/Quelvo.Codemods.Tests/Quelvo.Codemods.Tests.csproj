@@ -6,5 +6,8 @@
     <None Include="Fixtures/**" CopyToOutputDirectory="PreserveNewest" />
     <!-- The HtmlTextWriter shim, compiled here so its output can be tested (ADR 0225). -->
     <Compile Include="../../src/Quelvo.Codemods/Shims/SystemWebUI.txt" Link="Shims/SystemWebUI.cs" />
+    <!-- The WebGrid shim, compiled here so its output can be tested (ADR 0230). It needs ASP.NET Core's types. -->
+    <Compile Include="../../src/Quelvo.Codemods/Shims/SystemWebHelpers.txt" Link="Shims/SystemWebHelpers.cs" />
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
 </Project>
