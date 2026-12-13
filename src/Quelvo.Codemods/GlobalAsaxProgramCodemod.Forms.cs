@@ -130,6 +130,15 @@ public sealed partial class GlobalAsaxProgramCodemod
             return new FormsSetup(path!, forms?.Attribute("name")?.Value ?? ".ASPXAUTH", timeout, sliding, secure, environments);
         }
 
+        /// <summary>
+        /// A Web.config connection string names <c>|DataDirectory|</c>. ASP.NET pointed it at App_Data for every app; on
+        /// ASP.NET Core nothing sets it, so the providers that expand it (SqlClient, SQLite) look elsewhere.
+        /// </summary>
+        private bool UsesDataDirectory() =>
+            Config("Web.config")?.Elements().FirstOrDefault(e => e.Name.LocalName == "connectionStrings") is { } strings
+            && strings.Elements().Any(e => e.Name.LocalName == "add"
+                                           && (e.Attribute("connectionString")?.Value ?? "").Contains("|DataDirectory|", StringComparison.OrdinalIgnoreCase));
+
         /// <summary>A config file of the project, parsed, by local names; null when it is missing or not XML.</summary>
         private XElement? Config(string path)
         {

@@ -305,6 +305,25 @@ public class GlobalAsaxProgramCodemodTests
         </configuration>
         """;
 
+    [Theory]
+    [InlineData("Data Source=|DataDirectory|App.db;", true)]
+    [InlineData("data source=|datadirectory|\\App.mdf", true)]
+    [InlineData("Data Source=.;Initial Catalog=App", false)]
+    public void Points_DataDirectory_at_App_Data_when_a_connection_string_uses_it(string connectionString, bool expected)
+    {
+        var config = $"<configuration><connectionStrings><add name=\"App\" connectionString=\"{connectionString}\" /></connectionStrings></configuration>";
+
+        var program = _codemod.Apply(Project("", ("Web.config", config))).Files["Program.cs"]!;
+
+        const string line = "AppDomain.CurrentDomain.SetData(\"DataDirectory\", Path.Combine(app.Environment.ContentRootPath, \"App_Data\"));";
+        program.Contains(line, StringComparison.Ordinal).ShouldBe(expected);
+        if (expected)
+        {
+            program.ShouldContain("var app = builder.Build();\n\n// ASP.NET pointed |DataDirectory| in connection strings at App_Data; ASP.NET Core sets nothing.\n" + line + "\n");
+            program.ShouldContain("using System.IO;");
+        }
+    }
+
     [Fact]
     public void Registers_a_package_module_from_Web_config_as_middleware()
     {
