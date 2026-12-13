@@ -27,8 +27,16 @@ public class ViewRequestMembersCodemodTests
     // Another object's Request, a longer name, and members without an exact match.
     [InlineData("@Model.Request.QueryString[\"x\"]")]
     [InlineData("@MyRequest.RawUrl")]
-    [InlineData("@Request.Url.AbsoluteUri")]
+    [InlineData("@Request.UrlReferrer.AbsoluteUri")]
     [InlineData("@Request.PathInfo")]
+    // Whole collections change type, a computed key is read once, and System.Web's own methods.
+    [InlineData("@{ vm.Add(Request.Form); }")]
+    [InlineData("@{ var all = Request.Form; }")]
+    [InlineData("@Request.ServerVariables[key]")]
+    [InlineData("@Request[keys[i]]")]
+    [InlineData("@Request.MapPath(\"~/x\")")]
+    [InlineData("@Model.Request.Form[\"x\"]")]
+    [InlineData("@Model.Request[\"x\"]")]
     // A cookie used as the HttpCookie it was, and an escaped @.
     [InlineData("@Request.Cookies[\"x\"].Expires")]
     [InlineData("@{ var c = Request.Cookies[\"x\"]; }")]
@@ -40,6 +48,20 @@ public class ViewRequestMembersCodemodTests
     {
         var file = View(content);
         _codemod.Apply(file).ShouldBeSameAs(file);
+    }
+
+    [Theory]
+    // In markup an @ stays a Razor expression, even after a comma, a parenthesis or a bracket.
+    [InlineData("<p>Hello, @Request.QueryString[\"name\"]</p>", "<p>Hello, @((string)Context.Request.Query[\"name\"])</p>")]
+    [InlineData("<p>(@Request.Path)</p>", "<p>(@((Context.Request.PathBase + Context.Request.Path).Value))</p>")]
+    [InlineData("<a title=\"[@Request.RawUrl]\">x</a>", "<a title=\"[@(Microsoft.AspNetCore.Http.Extensions.UriHelper.GetEncodedPathAndQuery(Context.Request))]\">x</a>")]
+    [InlineData("<script>var page = @Request.QueryString[\"page\"];</script>", "<script>var page = @((string)Context.Request.Query[\"page\"]);</script>")]
+    [InlineData("@Html.Raw(\"a\") (@Request.HttpMethod)", "@Html.Raw(\"a\") (@Context.Request.Method)")]
+    // Inside an @ expression's open parenthesis, @Request is a C# verbatim identifier.
+    [InlineData("@Html.Link(\"x\", new { ReturnUrl = @Request.Url.ToString()})", "@Html.Link(\"x\", new { ReturnUrl = (new System.Uri(Microsoft.AspNetCore.Http.Extensions.UriHelper.GetEncodedUrl(Context.Request))).ToString()})")]
+    public void Keeps_the_at_sign_only_in_markup(string before, string after)
+    {
+        _codemod.Apply(View(before)).Content.ShouldBe(after);
     }
 
     [Fact]

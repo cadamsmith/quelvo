@@ -9,3 +9,17 @@
 <p>Showing @Request.QueryString["berth"] on @Request.Path</p>
 <p>@Request.QueryString["tide"].ToUpperInvariant()</p>
 <a href="/account/sign-in?returnUrl=@Url.Encode(returnUrl)">Sign in</a>
+@{
+    if (Request.HttpMethod == "HEAD") { return; }
+    if (Request.Form["btnSave"] != null)
+    {
+        var note = Request.Unvalidated.Form["txtNote"];
+        var dock = Request["dock"];
+        var name = Request.Form["txtName"].Trim();
+    }
+    var canonical = Url.Action("Index", "Berths", null, this.Request.Url.Scheme);
+    var back = Request.IsLocalUrl(returnUrl) ? returnUrl : "/";
+}
+<meta itemprop="url" content="@Request.Url.AbsoluteUri" />
+<p>Berth @Request["berth"] for @Request.Unvalidated.QueryString["skipper"]</p>
+@Html.ActionLink("Edit", "Edit", new { returnUrl = @Request.RawUrl })

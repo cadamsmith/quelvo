@@ -90,8 +90,12 @@
   `ContentLength > 0` check needs a null check too. (From ASP.NET Core's form reader; not yet seen in a real app.)
 - In views, the page's own `Request` is gone: it is `Context.Request`. The `view-request-members` codemod moves
   `QueryString[...]`, `RawUrl`, `IsAuthenticated`, `Path` and cookie values there
-  ([ADR 0106](../docs/decisions/0106-view-request-members.md)). `Request.Path` included the application's own path;
+  ([ADR 0106](../docs/decisions/0106-view-request-members.md)), and `Form[...]`, `Request[...]`, `HttpMethod`, `Url`
+  and the app's own extension methods on the request. `Request.Path` included the application's own path;
   ASP.NET Core splits it into `PathBase` and `Path`.
+- `Request.Form` throws on a request that isn't form-encoded, where System.Web's was empty: a view that reads a form
+  field on every request, even a GET, needs `HasFormContentType` first. `Request[...]` also looked in cookies and server
+  variables; the codemod reads only the query and the form.
 - `ApplicationPath` was `"/"` at the site root; `PathBase` is empty there. Code that appends to it loses the slash.
 - `Headers["X"]` and `Query["x"]` return `StringValues`, not `string`: cast with `(string)` where the value is used as
   text. Like `NameValueCollection`, that gives null when missing and joins repeated values with commas.
