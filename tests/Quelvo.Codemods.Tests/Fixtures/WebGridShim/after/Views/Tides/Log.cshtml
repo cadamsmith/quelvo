@@ -1,0 +1,7 @@
+@using Tidewater.Desk.SystemWebHelpers
+@{
+    var grid = new WebGrid(Context, rowsPerPage: 10, canPage: true, canSort: false);
+    grid.Bind(Model.Entries, null, false, (int)(ViewBag.TotalCount ?? 0));
+    var empty = new WebGrid(Context);
+}
+@grid.GetHtml(displayHeader: false, mode: WebGridPagerModes.All)

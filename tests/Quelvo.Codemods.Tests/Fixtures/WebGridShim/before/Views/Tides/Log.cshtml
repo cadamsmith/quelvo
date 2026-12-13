@@ -1,0 +1,7 @@
+@using System.Web.Helpers
+@{
+    var grid = new WebGrid(rowsPerPage: 10, canPage: true, canSort: false);
+    grid.Bind(Model.Entries, null, false, (int)(ViewBag.TotalCount ?? 0));
+    var empty = new WebGrid();
+}
+@grid.GetHtml(displayHeader: false, mode: WebGridPagerModes.All)

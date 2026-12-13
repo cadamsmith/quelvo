@@ -1,0 +1,7 @@
+@model IEnumerable<Tide>
+@{
+    var grid = new WebGrid(Context, source: Model, defaultSort: "Name", rowsPerPage: 15);
+    var columns = new List<WebGridColumn>();
+    columns.Add(grid.Column("Name", "Name", format: item => Html.ActionLink((string)item.Name, "Detail", new { id = item.Id })));
+}
+@grid.GetHtml(tableStyle: "pure-table", columns: columns)

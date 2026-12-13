@@ -120,6 +120,7 @@ public static class CodemodPipeline
         CodemodStep.Of(new ConfigurationHolderSetupCodemod()),
         CodemodStep.Of(new ServicesHolderSetupCodemod()),
         CodemodStep.Of(new ViewImportsCodemod()),
+        CodemodStep.Of(new WebGridShimCodemod()), // after the views get their _ViewImports.cshtml (ADR 0230)
         CodemodStep.Of(new PartialAsyncCodemod()),
         CodemodStep.Of(new ConditionalBooleanAttributeCodemod()),
         CodemodStep.Of(new RazorHelperLocalFunctionCodemod()),

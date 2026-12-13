@@ -8,5 +8,6 @@
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="Shims/SystemWebUI.txt" LogicalName="Quelvo.Codemods.Shims.SystemWebUI.txt" />
+    <EmbeddedResource Include="Shims/SystemWebHelpers.txt" LogicalName="Quelvo.Codemods.Shims.SystemWebHelpers.txt" />
   </ItemGroup>
 </Project>

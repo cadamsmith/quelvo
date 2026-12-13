@@ -34,7 +34,7 @@ The owner chose to shim it (#37, 2026-12-13). Three questions needed an answer:
     tags, unknown tags, self-closing tags, URL attributes, encoding and non-breaking spaces.
 - **This is the first third-party code Quelvo writes into an app.** It is allowed when the licence is MIT (or as
   permissive), the notice travels with the code, and the file says where it came from. Any other licence needs the
-  owner's decision.
+  owner's decision (Apache-2.0 was allowed in ADR 0230).
 - **One copy per chain of projects.**
   - A project that uses the types, and has no direct reference that does, gets the copy.
   - A project with such references uses the copy of the one the others build on, meaning the one none of them
