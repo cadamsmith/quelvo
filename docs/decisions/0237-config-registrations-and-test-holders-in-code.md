@@ -53,4 +53,6 @@ to fail loudly instead. The owner chose generated code for both.
   they would have on .NET Framework without the provider installed.
 - Tests see null for settings and services that nothing configured, as on .NET Framework. Tests that set up services
   of their own keep doing so.
-- Eval: EVAL_RESULTS
+- `quelvo eval --baseline`: 0 regressions. Bonobo Git Server's tests: 228 of 327 pass, up from 57. Every one of the 99
+  left needs a SQL Server, which the eval machine does not have. Orchard gains 2 errors of a kind its baseline has 4 of:
+  the eval's compile check does not resolve its modules' own namespaces (`Orchard.Email`).
