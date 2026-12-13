@@ -6,12 +6,14 @@ using Microsoft.CodeAnalysis.Text;
 namespace Quelvo.Codemods;
 
 /// <summary>
-/// MVC 5's uploaded file, <c>HttpPostedFileBase</c>, becomes ASP.NET Core's <c>IFormFile</c> (ADR 0181). Model binding
+/// MVC 5's uploaded file, <c>HttpPostedFileBase</c> (or its <c>HttpPostedFileWrapper</c>), becomes ASP.NET Core's
+/// <c>IFormFile</c> (ADR 0181). Model binding
 /// fills either from a file input of the parameter's or property's name, and returns null for an input left empty.
 /// </summary>
 /// <remarks>
 /// <para>The type is renamed wherever it is written (parameters, locals, properties, type arguments, <c>as</c>/<c>is</c>).
-/// On a name the enclosing member declares as one (a parameter, local or <c>foreach</c> variable):</para>
+/// On a name the enclosing member declares as one (a parameter, local or <c>foreach</c> variable), or a property of the
+/// enclosing class declared as one (where <c>InputStream</c> counts its reads in the whole class):</para>
 /// <list type="bullet">
 /// <item><c>ContentLength</c> (<c>int</c>) → <c>(int)x.Length</c> (<c>long</c>), so the type code sees is unchanged;</item>
 /// <item><c>InputStream</c> → <c>OpenReadStream()</c>, only when the member reads it once for that name: each call opens a
@@ -27,11 +29,14 @@ public sealed class PostedFileFormFileCodemod : ICodemod
 {
     private const string Legacy = "HttpPostedFileBase";
 
+    /// <summary>MVC 5 binds an upload to its subclass too, which a model can name as a property's type.</summary>
+    private const string Wrapper = "HttpPostedFileWrapper";
+
     public string Name => "posted-file-form-file";
 
     public bool CanApply(CodemodFile file) =>
         file.Path.EndsWith(".cs", StringComparison.OrdinalIgnoreCase)
-        && file.Content.Contains(Legacy, StringComparison.Ordinal);
+        && (file.Content.Contains(Legacy, StringComparison.Ordinal) || file.Content.Contains(Wrapper, StringComparison.Ordinal));
 
     public CodemodFile Apply(CodemodFile file)
     {
@@ -48,7 +53,8 @@ public sealed class PostedFileFormFileCodemod : ICodemod
         }
 
         var edits = new List<(TextSpan Span, string Text)>();
-        foreach (var type in root.DescendantNodes().OfType<TypeSyntax>().Where(IsLegacy))
+        // new HttpPostedFileWrapper(file) wraps System.Web's HttpPostedFile: IFormFile has no constructor, so it is left.
+        foreach (var type in root.DescendantNodes().OfType<TypeSyntax>().Where(t => IsLegacy(t) && t.Parent is not ObjectCreationExpressionSyntax))
         {
             edits.Add((type.Span, "IFormFile"));
         }
@@ -60,10 +66,12 @@ public sealed class PostedFileFormFileCodemod : ICodemod
 
         foreach (var access in root.DescendantNodes().OfType<MemberAccessExpressionSyntax>())
         {
-            if (access.Expression is not IdentifierNameSyntax receiver || !IsPostedFile(receiver))
+            if (access.Expression is not IdentifierNameSyntax receiver || (!IsPostedFile(receiver) && !IsPostedFileProperty(receiver)))
             {
                 continue;
             }
+
+            var property = !IsPostedFile(receiver);
 
             switch (access.Name.Identifier.ValueText)
             {
@@ -75,7 +83,8 @@ public sealed class PostedFileFormFileCodemod : ICodemod
                         : length));
                     break;
                 case "InputStream" when access.Parent is not AssignmentExpressionSyntax { Left: var left } || left != access:
-                    var member = access.FirstAncestorOrSelf<MemberDeclarationSyntax>();
+                    // A property's stream is read once in the whole class; a parameter's or local's, once in its member.
+                    var member = property ? access.FirstAncestorOrSelf<TypeDeclarationSyntax>() : (SyntaxNode?)access.FirstAncestorOrSelf<MemberDeclarationSyntax>();
                     var reads = member?.DescendantNodes().OfType<MemberAccessExpressionSyntax>()
                         .Count(a => a.Name.Identifier.ValueText == "InputStream" && a.Expression is IdentifierNameSyntax r && r.Identifier.ValueText == receiver.Identifier.ValueText);
                     if (reads == 1)
@@ -105,11 +114,22 @@ public sealed class PostedFileFormFileCodemod : ICodemod
     private static bool IsLegacy(SyntaxNode node) => node switch
     {
         // A simple name, unless it is the right part of a qualified one: then the qualified name is the type.
-        IdentifierNameSyntax { Identifier.ValueText: Legacy } => node.Parent is not QualifiedNameSyntax,
-        QualifiedNameSyntax { Right.Identifier.ValueText: Legacy } qualified
+        IdentifierNameSyntax { Identifier.ValueText: Legacy or Wrapper } => node.Parent is not QualifiedNameSyntax,
+        QualifiedNameSyntax { Right.Identifier.ValueText: Legacy or Wrapper } qualified
             => qualified.Left.ToString().Replace("global::", "", StringComparison.Ordinal) == "System.Web",
         _ => false,
     };
+
+    /// <summary>
+    /// A name for a property the enclosing class declares as an uploaded file, not shadowed by a parameter or local of the
+    /// member: <c>PostedFile.InputStream</c> in a model.
+    /// </summary>
+    private static bool IsPostedFileProperty(IdentifierNameSyntax name) =>
+        name.FirstAncestorOrSelf<TypeDeclarationSyntax>()?.Members.OfType<PropertyDeclarationSyntax>()
+            .Any(p => p.Identifier.ValueText == name.Identifier.ValueText && IsLegacy(p.Type)) == true
+        && name.FirstAncestorOrSelf<MemberDeclarationSyntax>()?.DescendantNodes().Any(n =>
+            n is ParameterSyntax p && p.Identifier.ValueText == name.Identifier.ValueText
+            || n is VariableDeclaratorSyntax v && v.Identifier.ValueText == name.Identifier.ValueText) == false;
 
     /// <summary>A name the enclosing member declares as an <c>HttpPostedFileBase</c> parameter, local or foreach variable.</summary>
     private static bool IsPostedFile(IdentifierNameSyntax name) =>

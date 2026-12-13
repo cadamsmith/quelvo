@@ -30,7 +30,8 @@ namespace Quelvo.Codemods;
 /// (<c>Request.IsLocalUrl(url)</c>) → <c>Context.Request.IsLocalUrl(url)</c>. An extension still declared on System.Web's
 /// type fails to compile, as it did.</item>
 /// </list>
-/// <para><c>this.Request</c> is the page's own too.</para>
+/// <para><c>this.Request</c> is the page's own too. <c>Request.RequestContext.RouteData</c>, through the page or
+/// <c>HttpContext.Current</c>, and <c>ViewContext.RequestContext.RouteData</c> → <c>ViewContext.RouteData</c>.</para>
 /// <para>After <c>@</c> (an implicit expression) the replacement is wrapped in parentheses, so Razor reads all of it.
 /// A view that declares its own <c>Request</c> is left, and so is every other member.</para>
 /// </remarks>
@@ -41,7 +42,9 @@ public sealed partial class ViewRequestMembersCodemod : ICodemod
     public string Name => "view-request-members";
 
     public bool CanApply(CodemodFile file) =>
-        file.Path.EndsWith(".cshtml", StringComparison.OrdinalIgnoreCase) && (file.Content.Contains("Request.", StringComparison.Ordinal) || file.Content.Contains("Request[", StringComparison.Ordinal));
+        file.Path.EndsWith(".cshtml", StringComparison.OrdinalIgnoreCase)
+        && (file.Content.Contains("Request.", StringComparison.Ordinal) || file.Content.Contains("Request[", StringComparison.Ordinal)
+            || file.Content.Contains("RequestContext.RouteData", StringComparison.Ordinal));
 
     public CodemodFile Apply(CodemodFile file)
     {
@@ -50,7 +53,8 @@ public sealed partial class ViewRequestMembersCodemod : ICodemod
             return file;
         }
 
-        var content = file.Content;
+        // The request's route data, through the request context: the view's own (ADR 0214).
+        var content = RouteDataHop().Replace(file.Content, "ViewContext.RouteData");
         var edits = new List<(int Start, int Length, string Text)>();
         foreach (Match match in Member().Matches(content))
         {
@@ -176,7 +180,7 @@ public sealed partial class ViewRequestMembersCodemod : ICodemod
 
         if (edits.Count == 0)
         {
-            return file;
+            return content == file.Content ? file : file with { Content = content };
         }
 
         var result = new StringBuilder(content);
@@ -318,6 +322,10 @@ public sealed partial class ViewRequestMembersCodemod : ICodemod
     /// </summary>
     [GeneratedRegex(@"(?<![\w.])(?:this\.)?Request(?:\.(?<member>\w+)|(?<member>)(?=\[))(?![\w])")]
     private static partial Regex Member();
+
+    /// <summary><c>Request.RequestContext.RouteData</c>, from <c>HttpContext.Current</c> or the page, or <c>ViewContext.RequestContext.RouteData</c>.</summary>
+    [GeneratedRegex(@"(?<![\w.])(?:this\.)?(?:(?:HttpContext\.Current\.)?Request|ViewContext)\.RequestContext\.RouteData(?!\w)")]
+    private static partial Regex RouteDataHop();
 
     [GeneratedRegex(@"\G\.(Form|QueryString)(?=\[)")]
     private static partial Regex Unvalidated();

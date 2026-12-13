@@ -230,6 +230,18 @@ public class ViewImportsCodemodTests
     }
 
     [Fact]
+    public void Drops_a_views_own_using_of_a_template_namespace()
+    {
+        var project = Project(("Views/Beds/Index.cshtml", "\uFEFF@using System.Web.Mvc.Html\n@using Quay.Web.Models\n@using System.Web.Optimization;\n<p>@Html.ActionLink(\"x\", \"y\")</p>\n"));
+
+        var changes = _codemod.Apply(project);
+
+        changes.Files["Views/Beds/Index.cshtml"].ShouldBe("\uFEFF@using Quay.Web.Models\n<p>@Html.ActionLink(\"x\", \"y\")</p>\n");
+        changes.Notes.ShouldBeEmpty();
+        _codemod.Apply(Project(("Views/Beds/Index.cshtml", changes.Files["Views/Beds/Index.cshtml"]!))).Files.ShouldBeEmpty();
+    }
+
+    [Fact]
     public void Adds_the_http_using_when_no_imports_file_has_it()
     {
         var project = Project(("Views/Home/Index.cshtml", "<p>@Session[\"Name\"]</p>\r\n"));
@@ -359,7 +371,7 @@ public class ViewImportsCodemodTests
     [InlineData("Views/Shared/Error.cshtml", "<p>Uses @@model HandleErrorInfo in MVC 5.</p>")]
     [InlineData("Views/Shared/Error.cshtml", "<p>@model System.Web.Mvc.HandleErrorInfo</p>")]
     // A view-level using of System.Web.Mvc is a separate error, not this one.
-    [InlineData("Views/Shared/Error.cshtml", "@using System.Web.Mvc\n<h1>Error.</h1>")]
+    [InlineData("Views/Shared/Error.cshtml", "@using Quay.Web.Models\n<h1>Error.</h1>")]
     // Not a view.
     [InlineData("App_Code/Errors.cshtml", "@model System.Web.Mvc.HandleErrorInfo\n<h1>Error.</h1>")]
     [InlineData("Controllers/ErrorController.cs", "@model System.Web.Mvc.HandleErrorInfo")]

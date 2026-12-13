@@ -31,6 +31,7 @@ namespace Quay.Portal.Handlers
         {
             var response = context.Response;
             response.Headers.Append("Cache-Control", "no-cache");
+            response.HttpContext.Features.Get<Microsoft.AspNetCore.Http.Features.IHttpBodyControlFeature>()!.AllowSynchronousIO = true;
             using (var writer = XmlWriter.Create(response.Body))
             {
                 writer.WriteElementString("rss", text);

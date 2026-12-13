@@ -169,6 +169,13 @@ public class SystemWebHostingShimCodemodTests
         await stopping.CancelAsync();
 
         stopped.ShouldBeTrue();
+
+        // The work's token is cancelled at once; the thread pool may run its handler after the 300 ms the shim waits.
+        for (var waited = 0; !log.Contains("work cancelled") && waited < 10_000; waited += 50)
+        {
+            await Task.Delay(50, TestContext.Current.CancellationToken);
+        }
+
         // Stop(false) to every object; the one that stayed registered past the timeout gets Stop(true), after them.
         // The work ended when its token was cancelled, whenever the thread pool ran it: before the timeout or after.
         log.ShouldBe(["quick stop False", "slow stop False", "work cancelled", "slow stop True"], ignoreOrder: true);

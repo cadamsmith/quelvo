@@ -44,9 +44,9 @@ public class ResponseMembersCodemodTests
 
         changes.Notes.Count.ShouldBe(4);
         changes.Notes[0].ShouldStartWith("FeedEndpoint.cs: line 25: Response.Write is left");
-        changes.Notes[1].ShouldStartWith("FeedEndpoint.cs: line 33: Response.OutputStream is now Body. A writer over it");
+        changes.Notes[1].ShouldStartWith("FeedEndpoint.cs: line 33: Response.OutputStream is now Body, passed on to code that may write to it synchronously: the request allows");
         changes.Notes[2].ShouldStartWith("FeedEndpoint.cs: line 38: Response.Write is left");
-        changes.Notes[3].ShouldStartWith("GitController.cs: line 13: Response.AppendToLog is dropped");
+        changes.Notes[3].ShouldStartWith("GitController.cs: line 14: Response.AppendToLog is dropped");
     }
 
     [Fact]
@@ -117,6 +117,31 @@ public class ResponseMembersCodemodTests
         changes.Files["Code.cs"].ShouldBe(Usings + code.Replace("r.AddHeader", "r.Headers.Append", StringComparison.Ordinal)
             .Replace("r.OutputStream", "r.Body", StringComparison.Ordinal));
         changes.Notes.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void Allows_synchronous_io_once_before_a_stream_handed_on()
+    {
+        // Bonobo's git result: a delegate that streams git's output into the response, twice in one method.
+        const string code = "public class C\n{\n    public void P(HttpResponse response, Action<Stream> run)\n    {\n        run(response.OutputStream);\n        run(response.OutputStream);\n    }\n}\n";
+
+        var changes = _codemod.Apply(Project(code));
+
+        changes.Files["Code.cs"].ShouldBe("public class C\n{\n    public void P(HttpResponse response, Action<Stream> run)\n    {\n"
+            + "        response.HttpContext.Features.Get<Microsoft.AspNetCore.Http.Features.IHttpBodyControlFeature>()!.AllowSynchronousIO = true;\n"
+            + "        run(response.Body);\n        run(response.Body);\n    }\n}\n");
+        changes.Notes.ShouldHaveSingleItem().ShouldContain("the request allows synchronous I/O, as IIS did (ADR 0234)");
+    }
+
+    [Fact]
+    public void Notes_a_stream_handed_on_outside_a_block()
+    {
+        const string code = "public class C\n{\n    public XmlWriter P(HttpResponse r) => XmlWriter.Create(r.OutputStream);\n}\n";
+
+        var changes = _codemod.Apply(Project(code));
+
+        changes.Files["Code.cs"].ShouldNotBeNull().ShouldContain("=> XmlWriter.Create(r.Body);");
+        changes.Notes.ShouldHaveSingleItem().ShouldContain("throws at run time unless AllowSynchronousIO is on");
     }
 
     [Theory]

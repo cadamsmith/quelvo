@@ -9,6 +9,8 @@ namespace Quay.Portal
 
         public Stream Upload() => Request.Body;
 
+        public bool Partial() => Request.Headers["X-Requested-With"] == "XMLHttpRequest";
+
         public string Root() => (HttpContext.Request.PathBase.HasValue ? HttpContext.Request.PathBase.Value : "/");
     }
 }

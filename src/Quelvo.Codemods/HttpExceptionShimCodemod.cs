@@ -89,6 +89,12 @@ public sealed partial class HttpExceptionShimCodemod : IProjectCodemod
         ]);
     }
 
+    /// <summary>A web project, or a class library on ASP.NET Core's shared framework, that is not a test project.</summary>
+    internal static bool OnAspNetCore(ProjectSnapshot project) =>
+        (LibrarySdk().IsMatch(project.ProjectText) && project.ProjectText.Contains("\"Microsoft.AspNetCore.App\"", StringComparison.OrdinalIgnoreCase)
+         || WebSdk().IsMatch(project.ProjectText))
+        && !TestPackage().IsMatch(project.ProjectText);
+
     /// <summary><c>HttpException</c> as a name, not as a member after a dot or in a using.</summary>
     private static bool IsTypeUse(IdentifierNameSyntax name) =>
         name.Identifier.ValueText == Type

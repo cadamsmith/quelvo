@@ -68,6 +68,10 @@ namespace Garden.Web.Controllers
             {
                 filterContext.Result = new HttpStatusCodeResult(400);
             }
+            else if (filterContext.ActionParameters["bedId"] == null)
+            {
+                filterContext.Result = new HttpNotFoundResult();
+            }
         }
     }
 }

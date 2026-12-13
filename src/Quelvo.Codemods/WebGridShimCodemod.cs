@@ -121,7 +121,7 @@ public sealed partial class WebGridShimCodemod : IProjectCodemod
     /// The <c>_ViewImports.cshtml</c> nearest the view, in its folder or one above it inside the project; else a new one
     /// in the view's top folder (<c>Views</c>, <c>Areas/X/Views</c>), or its own folder.
     /// </summary>
-    private static string ImportsFor(ProjectSnapshot project, string projectFolder, string view)
+    internal static string ImportsFor(ProjectSnapshot project, string projectFolder, string view)
     {
         var dir = view.Contains('/', StringComparison.Ordinal) ? view[..view.LastIndexOf('/')] : "";
         for (var at = dir; ; at = at.Contains('/', StringComparison.Ordinal) ? at[..at.LastIndexOf('/')] : "")
@@ -144,7 +144,7 @@ public sealed partial class WebGridShimCodemod : IProjectCodemod
     }
 
     /// <summary>The imports with <c>@using {ns}</c> after their last <c>@using</c>, or null when they have it.</summary>
-    private static string? WithUsing(string? text, string ns, string newline)
+    internal static string? WithUsing(string? text, string ns, string newline)
     {
         var line = $"@using {ns}";
         if (text is null)

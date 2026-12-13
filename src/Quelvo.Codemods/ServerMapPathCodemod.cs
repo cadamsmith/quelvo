@@ -178,11 +178,31 @@ public sealed class ServerMapPathCodemod : IProjectCodemod
             }
         }
 
+        // A class the project creates with new has no constructor the container fills: a parameter added to it would break
+        // each new, so it reads the environment from the holder the app sets at startup (ADR 0171, ADR 0231).
+        var created = sources.SelectMany(s => s.Root.DescendantNodes().OfType<ObjectCreationExpressionSyntax>())
+            .Select(c => c.Type switch
+            {
+                QualifiedNameSyntax q => q.Right.Identifier.ValueText,
+                IdentifierNameSyntax i => i.Identifier.ValueText,
+                _ => null,
+            })
+            .OfType<string>().ToHashSet(StringComparer.Ordinal);
+
         foreach (var call in calls.Where(IsResolvable))
         {
             string field;
             ClassDeclarationSyntax type;
-            if (call.Class is not null && PlanFor(call.Class) is { } plan)
+            if (call.Class is { } newed && created.Contains(newed.Identifier.ValueText) && PlanFor(newed) is not null)
+            {
+                field = "CurrentWebHostEnvironment.Value";
+                type = newed;
+                throughRequest.Add(call.Source!.Path);
+                notes.Add($"{call.Source.Path}: line {Line(call.Node)}: `{call.Node}` now reads IWebHostEnvironment from CurrentWebHostEnvironment, "
+                          + $"which the app sets at startup (ADR 0171, ADR 0231): the project creates {newed.Identifier.ValueText} with new, "
+                          + "so a constructor parameter would break those calls.");
+            }
+            else if (call.Class is not null && PlanFor(call.Class) is { } plan)
             {
                 field = plan.Field;
                 type = call.Class;

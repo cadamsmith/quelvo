@@ -16,9 +16,9 @@ namespace Quelvo.Codemods;
 /// calls (<c>@PlatformLayout.Header()</c>) renders the same. Same projects as <c>httpcontext-current-accessor</c>
 /// (ADR 0096): <c>Microsoft.NET.Sdk</c> with <c>Microsoft.AspNetCore.App</c>, where <c>Microsoft.AspNetCore.Html</c> is
 /// available and <c>System.Web</c> has neither type. The file gets <c>using Microsoft.AspNetCore.Html;</c>.</para>
-/// <para>Left to fail to compile: <c>ToHtmlString()</c> (<c>IHtmlContent</c> has none; <c>HtmlString.Value</c> or a
-/// <c>TextWriter</c> is the choice), and a type of the project's own named <c>IHtmlString</c> or <c>HtmlString</c>, for
-/// which the file is left alone.</para>
+/// <para><c>ToHtmlString()</c>, which <c>IHtmlContent</c> lacks, is left to <c>tohtmlstring-shim</c>. Left to fail to
+/// compile: a type of the project's own named <c>IHtmlString</c> or <c>HtmlString</c>, for which the file is left
+/// alone.</para>
 /// </remarks>
 public sealed partial class HtmlStringCodemod : IProjectCodemod
 {

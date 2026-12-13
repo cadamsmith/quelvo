@@ -21,8 +21,11 @@ namespace Quelvo.Codemods;
 /// <item><c>new HttpStatusCodeResult(HttpStatusCode.X)</c> or <c>(n)</c>: in a controller, <c>BadRequest()</c>,
 /// <c>NotFound()</c>, <c>Unauthorized()</c>, <c>NoContent()</c>, <c>Ok()</c>, otherwise <c>StatusCode(...)</c>;
 /// elsewhere (filters, helpers, static methods) <c>new StatusCodeResult(...)</c>.</item>
-/// <item><c>HttpNotFound()</c> → <c>NotFound()</c>.</item>
+/// <item><c>HttpNotFound()</c> → <c>NotFound()</c>; <c>new HttpNotFoundResult()</c> → <c>new NotFoundResult()</c>, anywhere.</item>
 /// <item><c>[Bind(Include = "...")]</c> → <c>[Bind("...")]</c>.</item>
+/// <item><c>routeData.GetRequiredString(key)</c> → <c>((string)routeData.Values[key])</c>, on route data: <c>x.RouteData</c>,
+/// a name declared <c>RouteData</c> or set from <c>x.RouteData</c>, or a name with <c>routeData</c> in it. MVC 5 threw
+/// when the value was missing or empty; this reads null. Left in a file that declares its own <c>GetRequiredString</c>.</item>
 /// <item><c>Request.Url.Scheme</c> → <c>Request.Scheme</c>.</item>
 /// <item><c>Json(data, JsonRequestBehavior.AllowGet)</c> in a controller → <c>Json(data)</c>: ASP.NET Core answers GET
 /// requests with JSON without being asked (ADR 0092). <c>DenyGet</c> is left: MVC 5 refused a GET there, and
@@ -79,7 +82,8 @@ public sealed class MvcApiMovesCodemod : ICodemod
             || file.Content.Contains(".Url.Scheme", StringComparison.Ordinal)
             || file.Content.Contains("JsonRequestBehavior", StringComparison.Ordinal)
             || file.Content.Contains("Server.MachineName", StringComparison.Ordinal)
-            || file.Content.Contains("DependencyResolver.Current", StringComparison.Ordinal));
+            || file.Content.Contains("DependencyResolver.Current", StringComparison.Ordinal)
+            || file.Content.Contains(".GetRequiredString(", StringComparison.Ordinal));
 
     public CodemodFile Apply(CodemodFile file)
     {
@@ -94,6 +98,7 @@ public sealed class MvcApiMovesCodemod : ICodemod
 
         UsingEdits(root, content, edits);
         var ownJson = root.DescendantNodes().OfType<MethodDeclarationSyntax>().Any(m => m.Identifier.ValueText == "Json");
+        var ownRequiredString = root.DescendantNodes().OfType<MethodDeclarationSyntax>().Any(m => m.Identifier.ValueText == "GetRequiredString");
         var serviceExtensions = false;
 
         foreach (var node in root.DescendantNodes())
@@ -106,6 +111,19 @@ public sealed class MvcApiMovesCodemod : ICodemod
                         edits.Add((creation.Span, replacement));
                     }
 
+                    break;
+
+                case ObjectCreationExpressionSyntax { ArgumentList: null or { Arguments.Count: 0 }, Initializer: null } notFound
+                    when SimpleName(notFound.Type) == "HttpNotFoundResult":
+                    edits.Add((notFound.Type.Span, "NotFoundResult"));
+                    break;
+
+                case InvocationExpressionSyntax
+                {
+                    Expression: MemberAccessExpressionSyntax { Name.Identifier.ValueText: "GetRequiredString", Expression: var routeData },
+                    ArgumentList.Arguments: [{ NameColon: null, RefKindKeyword.RawKind: 0 } key],
+                } required when !ownRequiredString && IsRouteData(routeData):
+                    edits.Add((required.Span, $"((string){routeData}.Values[{key}])"));
                     break;
 
                 case InvocationExpressionSyntax { Expression: IdentifierNameSyntax { Identifier.ValueText: "HttpNotFound" } name, ArgumentList.Arguments.Count: 0 }:
@@ -335,6 +353,22 @@ public sealed class MvcApiMovesCodemod : ICodemod
     {
         IdentifierNameSyntax { Identifier.ValueText: "Request" } => true,
         MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Request" } => true,
+        _ => false,
+    };
+
+    /// <summary>Route data by its shape: <c>x.RouteData</c>, a name declared or set as route data, or named for it.</summary>
+    private static bool IsRouteData(ExpressionSyntax expression) => expression switch
+    {
+        MemberAccessExpressionSyntax { Name.Identifier.ValueText: "RouteData" } => true,
+        IdentifierNameSyntax name when name.Identifier.ValueText.Contains("routedata", StringComparison.OrdinalIgnoreCase) => true,
+        IdentifierNameSyntax name => name.FirstAncestorOrSelf<MemberDeclarationSyntax>()?.DescendantNodes().Any(n => n switch
+        {
+            ParameterSyntax p => p.Identifier.ValueText == name.Identifier.ValueText && p.Type is { } t && SimpleName(t) == "RouteData",
+            VariableDeclarationSyntax v => v.Variables.Any(d => d.Identifier.ValueText == name.Identifier.ValueText
+                && (!v.Type.IsVar && SimpleName(v.Type) == "RouteData"
+                    || d.Initializer?.Value is MemberAccessExpressionSyntax { Name.Identifier.ValueText: "RouteData" })),
+            _ => false,
+        }) == true,
         _ => false,
     };
 

@@ -10,6 +10,7 @@ namespace Quay.Portal
             filterContext.HttpContext.Response.StatusDescription = "Broken";
             filterContext.HttpContext.Response.TrySkipIisCustomErrors = true;
             Response.BufferOutput = false;
+            Response.Charset = "";
             Response.AppendToLog("FAILURE");
             Response.AddHeader("WWW-Authenticate", "Basic realm=\"Quay\"");
         }

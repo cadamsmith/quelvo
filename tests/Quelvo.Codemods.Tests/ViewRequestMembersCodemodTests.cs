@@ -24,6 +24,18 @@ public class ViewRequestMembersCodemodTests
     }
 
     [Theory]
+    [InlineData("<body class=\"@HttpContext.Current.Request.RequestContext.RouteData.Values[\"controller\"].ToString()\">", "<body class=\"@ViewContext.RouteData.Values[\"controller\"].ToString()\">")]
+    [InlineData("@{ var action = Request.RequestContext.RouteData.Values[\"action\"]; }", "@{ var action = ViewContext.RouteData.Values[\"action\"]; }")]
+    [InlineData("@ViewContext.RequestContext.RouteData.Values[\"id\"]", "@ViewContext.RouteData.Values[\"id\"]")]
+    public void Reads_the_route_data_from_the_view_context(string view, string expected)
+    {
+        var once = _codemod.Apply(View(view));
+
+        once.Content.ShouldBe(expected);
+        _codemod.Apply(once).ShouldBeSameAs(once);
+    }
+
+    [Theory]
     // Another object's Request, a longer name, and members without an exact match.
     [InlineData("@Model.Request.QueryString[\"x\"]")]
     [InlineData("@MyRequest.RawUrl")]

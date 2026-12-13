@@ -21,7 +21,7 @@ namespace Quelvo.Codemods;
 /// <item><c>IHtmlString</c> → <c>IHtmlContent</c>, as ADR 0098 does in libraries.</item>
 /// </list>
 /// <para>The file gets <c>using Microsoft.AspNetCore.Html;</c>, and <c>using Microsoft.AspNetCore.Mvc.Rendering;</c> when
-/// a receiver changed. Left to fail to compile: <c>ToHtmlString()</c> (<c>HtmlString.Value</c> is the match) and other
+/// a receiver changed. <c>ToHtmlString()</c> is left to <c>tohtmlstring-shim</c>. Left to fail to compile: other
 /// <c>HtmlHelper</c> uses than an extension's receiver. A file that declares its own type of one of these names is left
 /// alone.</para>
 /// </remarks>

@@ -14,16 +14,18 @@ namespace Quelvo.Codemods;
 /// <para>A response is <c>context.Response</c> for an ASP.NET Core context (<see cref="AspNetCoreReceivers"/>), or a
 /// parameter or local declared <c>HttpResponse</c> or set from one.</para>
 /// <list type="bullet">
-/// <item>Everywhere: <c>OutputStream</c> → <c>Body</c>, with a note where it is passed on (a writer over it that writes
-/// synchronously throws at run time); <c>AppendHeader(n, v)</c> and <c>AddHeader(n, v)</c> →
+/// <item>Everywhere: <c>OutputStream</c> → <c>Body</c>. Where it is passed on (to a writer, or a delegate that writes),
+/// a statement in a block gets the request's <c>AllowSynchronousIO</c> turned on before it, once per block and response,
+/// with a note: Kestrel throws on synchronous writes, which IIS allowed (ADR 0234). Elsewhere a note says so (ADR 0170); <c>AppendHeader(n, v)</c> and <c>AddHeader(n, v)</c> →
 /// <c>Headers.Append(n, v)</c>.</item>
 /// <item>Only as a statement in an <c>async</c> function (the innermost method, local function or lambda), outside a
 /// <c>lock</c>: <c>Write(s)</c> → <c>await WriteAsync(s)</c> when <c>s</c> is plainly a string, and <c>BinaryWrite(b)</c>
 /// → <c>await Body.WriteAsync(b)</c>. Elsewhere they are left, with a note: ASP.NET Core refuses synchronous body
 /// writes by default.</item>
 /// <item>Since ADR 0227: <c>Clear()</c> stays (an extension there); <c>StatusDescription</c> → the response feature's
-/// <c>ReasonPhrase</c>; <c>TrySkipIisCustomErrors = x;</c>, <c>BufferOutput = false;</c> and <c>AppendToLog(s);</c> go
-/// (IIS only, or the default), the last with a note.</item>
+/// <c>ReasonPhrase</c>; <c>TrySkipIisCustomErrors = x;</c>, <c>BufferOutput = false;</c>, <c>Charset = "";</c> and
+/// <c>AppendToLog(s);</c> go (IIS only, or the default), the last with a note. <c>Charset = ""</c> kept System.Web from
+/// adding a charset to the content type; ASP.NET Core adds none to one the app sets.</item>
 /// <item>Left: <c>Redirect</c> (same name and meaning), <c>End</c> and <c>Cache</c> (no direct equivalent).</item>
 /// </list>
 /// </remarks>
@@ -50,6 +52,7 @@ public sealed class ResponseMembersCodemod : IProjectCodemod
             var root = CSharpSyntaxTree.ParseText(content).GetRoot();
             var edits = new List<(TextSpan Span, string Text)>();
             var usesExtensions = false;
+            var synchronous = new HashSet<(int Block, string Response)>();
 
             foreach (var access in root.DescendantNodes().OfType<MemberAccessExpressionSyntax>())
             {
@@ -64,7 +67,20 @@ public sealed class ResponseMembersCodemod : IProjectCodemod
                 {
                     case "OutputStream" when call is null:
                         edits.Add((access.Name.Span, "Body"));
-                        if (access.Parent is ArgumentSyntax)
+                        if (access.Parent is ArgumentSyntax && access.FirstAncestorOrSelf<StatementSyntax>() is { Parent: BlockSyntax block } passing)
+                        {
+                            // Passed on to code that may write synchronously, as IIS allowed: this request allows it (ADR 0234).
+                            if (synchronous.Add((block.SpanStart, on)))
+                            {
+                                var newline = ConstructorInjection.NewlineOf(content);
+                                edits.Add((new TextSpan(content.LastIndexOf('\n', Math.Max(passing.SpanStart - 1, 0)) + 1, 0),
+                                    $"{ConstructorInjection.Indent(content, passing)}{on}.HttpContext.Features.Get<Microsoft.AspNetCore.Http.Features.IHttpBodyControlFeature>()!.AllowSynchronousIO = true;{newline}"));
+                                notes.Add($"{path}: line {Line(access)}: Response.OutputStream is now Body, passed on to code that may write to it "
+                                          + "synchronously: the request allows synchronous I/O, as IIS did (ADR 0234). A thread waits while it writes; "
+                                          + "the writer's async methods would free it.");
+                            }
+                        }
+                        else if (access.Parent is ArgumentSyntax)
                         {
                             notes.Add($"{path}: line {Line(access)}: Response.OutputStream is now Body. A writer over it that writes "
                                       + "synchronously (XmlWriter, StreamWriter, ...) throws at run time unless AllowSynchronousIO is on; "
@@ -79,10 +95,13 @@ public sealed class ResponseMembersCodemod : IProjectCodemod
                     case "StatusDescription" when call is null:
                         edits.Add((access.Span, $"{on}.HttpContext.Features.Get<Microsoft.AspNetCore.Http.Features.IHttpResponseFeature>()!.ReasonPhrase"));
                         break;
-                    // IIS's custom error pages and its log have no ASP.NET Core counterpart; output off buffering is the default.
-                    case "TrySkipIisCustomErrors" or "BufferOutput" when call is null
+                    // IIS's custom error pages and its log have no ASP.NET Core counterpart; output off buffering is the default,
+                    // and so is a content type sent as set, with no charset added (Charset = "").
+                    case "TrySkipIisCustomErrors" or "BufferOutput" or "Charset" when call is null
                         && access.Parent is AssignmentExpressionSyntax { Parent: ExpressionStatementSyntax statement } assignment && assignment.Left == access
-                        && (access.Name.Identifier.ValueText == "TrySkipIisCustomErrors" || assignment.Right.IsKind(SyntaxKind.FalseLiteralExpression)):
+                        && (access.Name.Identifier.ValueText == "TrySkipIisCustomErrors"
+                            || access.Name.Identifier.ValueText == "BufferOutput" && assignment.Right.IsKind(SyntaxKind.FalseLiteralExpression)
+                            || access.Name.Identifier.ValueText == "Charset" && assignment.Right is LiteralExpressionSyntax { Token.ValueText: "" }):
                         edits.Add((WholeLine(content, statement), ""));
                         break;
                     case "AppendToLog" when call is { Parent: ExpressionStatementSyntax logged }:

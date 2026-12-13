@@ -9,6 +9,8 @@ namespace Quay.Portal
 
         public Stream Upload() => Request.GetBufferlessInputStream(disableMaxRequestLength: true);
 
+        public bool Partial() => Request.IsAjaxRequest();
+
         public string Root() => HttpContext.Request.ApplicationPath;
     }
 }
