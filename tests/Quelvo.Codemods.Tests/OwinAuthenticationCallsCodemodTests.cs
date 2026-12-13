@@ -99,6 +99,24 @@ public class OwinAuthenticationCallsCodemodTests
     }
 
     [Fact]
+    public void Makes_an_action_async_that_only_other_types_methods_of_its_name_are_called_like()
+    {
+        // repository.Create(x), FileMode.Create and nameof(Create) are not calls of the action.
+        const string controller = "public class TeamController : Controller\n{\n    public ISignOn SignOn { get; set; }\n\n"
+                                  + "    public ActionResult Create(string name)\n    {\n        SignOn.SignOut();\n        Repository.Create(name);\n"
+                                  + "        var mode = FileMode.Create;\n        return RedirectToAction(nameof(Create));\n    }\n}\n";
+        const string signOn = "public class SignOn : ISignOn\n{\n    public void SignOut()\n    {\n        CurrentHttpContext.Value.GetOwinContext().Authentication.SignOut();\n    }\n}\n";
+        const string handler = "public class Handler : AuthenticationHandler<Options>\n{\n    public override async Task<bool> InvokeAsync()\n    {\n"
+                               + "        Context.Authentication.SignOut();\n        return true;\n    }\n}\n";
+
+        var changes = _codemod.Apply(Project(("TeamController.cs", controller), ("SignOn.cs", signOn), ("ISignOn.cs", "public interface ISignOn { void SignOut(); }\n"), ("Handler.cs", handler)));
+
+        changes.Files["TeamController.cs"].ShouldNotBeNull().ShouldContain("public async Task<ActionResult> Create(string name)");
+        changes.Files["TeamController.cs"]!.ShouldContain("        await SignOn.SignOut();\n");
+        changes.Files.ContainsKey("Handler.cs").ShouldBeFalse();
+    }
+
+    [Fact]
     public void Awaits_in_a_method_that_is_already_async_and_reads_the_user()
     {
         const string code = "public class Gate\n{\n    public async Task Go()\n    {\n        var name = CurrentHttpContext.Value.GetOwinContext().Authentication.User.Identity.Name;\n"
