@@ -1,3 +1,8 @@
+using System.Reflection;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+
 namespace Quelvo.Codemods.Tests;
 
 public class ServerMapPathCodemodTests
@@ -301,6 +306,34 @@ public class ServerMapPathCodemodTests
         rewritten.ShouldContain("using System;");
         changes.Notes.ShouldBeEmpty();
         _codemod.Apply(new ProjectSnapshot("App.csproj", Applied(Project(code).Files, changes))).ShouldBeSameAs(ProjectChanges.None);
+    }
+
+    [Theory]
+    // Server.MapPath took "\\" as well as "/": Bonobo's Web.config has "~\\App_Data\\config.xml".
+    [InlineData("~\\App_Data\\config.xml")]
+    [InlineData("~/App_Data/config.xml")]
+    [InlineData("~/App_Data\\config.xml")]
+    public void The_helper_maps_a_path_with_either_separator(string virtualPath)
+    {
+        var rewritten = _codemod.Apply(Project("public class C\n{\n    public string P(string x) => Server.MapPath(x);\n}\n")).Files["Code.cs"]!;
+        var helper = CSharpSyntaxTree.ParseText(rewritten, cancellationToken: TestContext.Current.CancellationToken).GetRoot(TestContext.Current.CancellationToken)
+            .DescendantNodes().OfType<MethodDeclarationSyntax>().Single(m => m.Identifier.Text == "MapVirtualPath");
+        var source = "using System; using System.IO;\n"
+            + "public interface IWebHostEnvironment { string ContentRootPath { get; } string WebRootPath { get; } }\n"
+            + "public sealed class Environment(string root) : IWebHostEnvironment { public string ContentRootPath => root; public string WebRootPath => Path.Combine(root, \"wwwroot\"); }\n"
+            + "public static class Helper {\n" + helper.ToFullString().Replace("private static", "public static", StringComparison.Ordinal) + "}\n";
+        var compilation = CSharpCompilation.Create("Helper", [CSharpSyntaxTree.ParseText(source, cancellationToken: TestContext.Current.CancellationToken)],
+            ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator).Select(a => MetadataReference.CreateFromFile(a)),
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+        using var stream = new MemoryStream();
+        compilation.Emit(stream, cancellationToken: TestContext.Current.CancellationToken).Success.ShouldBeTrue();
+        var assembly = Assembly.Load(stream.ToArray());
+        var root = Path.Combine(Path.GetTempPath(), "quelvo-mappath");
+        var environment = Activator.CreateInstance(assembly.GetType("Environment")!, root);
+
+        var mapped = (string)assembly.GetType("Helper")!.GetMethod("MapVirtualPath")!.Invoke(null, [environment, virtualPath])!;
+
+        Path.GetFullPath(mapped).ShouldBe(Path.GetFullPath(Path.Combine(root, "App_Data", "config.xml")));
     }
 
     [Fact]

@@ -219,7 +219,9 @@ public sealed class Ef6ContextConfigurationCodemod : IProjectCodemod
         !type.Modifiers.Any(SyntaxKind.PartialKeyword)
         && !type.Modifiers.Any(SyntaxKind.StaticKeyword)
         && !type.Modifiers.Any(SyntaxKind.AbstractKeyword)
-        && type.ParameterList is null;
+        && type.ParameterList is null
+        // ef6-context-connection gave it its configured provider (ADR 0238).
+        && !Ef6ContextConnectionCodemod.HasHelper(type);
 
     internal static bool HasAttribute(ClassDeclarationSyntax type, string name) =>
         type.AttributeLists.SelectMany(l => l.Attributes).Select(a => SimpleName(a.Name))

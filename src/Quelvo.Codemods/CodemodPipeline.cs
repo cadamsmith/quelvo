@@ -116,6 +116,7 @@ public static class CodemodPipeline
         CodemodStep.Of(new ConfigurationStaticAccessorCodemod()),
         CodemodStep.Of(new Ef6EdmxProviderCodemod()), // before configuration-package: its holder names IConfiguration (ADR 0188)
         CodemodStep.Of(new SmtpClientSettingsCodemod()), // likewise, and before middleware-holder-setup (ADR 0191)
+        CodemodStep.Of(new Ef6ContextConnectionCodemod()), // before connection-string-settings, which rewrites its read (ADR 0238)
         CodemodStep.Of(new ConnectionStringSettingsCodemod()), // likewise (ADR 0235)
         CodemodStep.Of(new MiddlewareHolderSetupCodemod()), // after every holder is written (ADR 0190)
         CodemodStep.Of(new ConfigurationPackageCodemod()),

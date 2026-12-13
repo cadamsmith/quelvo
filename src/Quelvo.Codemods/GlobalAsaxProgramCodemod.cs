@@ -1342,6 +1342,12 @@ public sealed partial class GlobalAsaxProgramCodemod : IProjectCodemod
 
             var modules = ConfigModules();
 
+            var dataDirectory = UsesDataDirectory();
+            if (dataDirectory)
+            {
+                usings.UnionWith(["System", "System.IO"]);
+            }
+
             var elmah = Elmah();
             if (elmah is not null)
             {
@@ -1523,6 +1529,13 @@ public sealed partial class GlobalAsaxProgramCodemod : IProjectCodemod
             text.AppendLine();
             text.AppendLine("var app = builder.Build();");
             text.AppendLine();
+            if (dataDirectory)
+            {
+                text.AppendLine("// ASP.NET pointed |DataDirectory| in connection strings at App_Data; ASP.NET Core sets nothing.");
+                text.AppendLine("AppDomain.CurrentDomain.SetData(\"DataDirectory\", Path.Combine(app.Environment.ContentRootPath, \"App_Data\"));");
+                text.AppendLine();
+            }
+
             foreach (var accessor in accessors)
             {
                 text.AppendLine($"{accessor}.Configure(app.Services.GetRequiredService<IHttpContextAccessor>());");
