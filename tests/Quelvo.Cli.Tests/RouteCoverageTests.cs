@@ -71,6 +71,22 @@ public sealed class RouteCoverageTests
     }
 
     [Fact]
+    public void The_report_lists_what_is_not_migrated_by_design_in_both_formats()
+    {
+        var replay = new ReplayResult([Exchange("GET", "/")], [], []);
+        var dynamicData = new Finding("QV3008", Severity.High, "ASP.NET Dynamic Data → not migrated", "x", "Shop.csproj", "Shop/Admin/PageTemplates/List.aspx", 9);
+        var other = new Finding("QV3003", Severity.High, "Web Forms pages → rewrite as Razor Pages", "x", "Shop.csproj", "Shop/Default.aspx");
+        var report = new ConfidenceReport("Shop", new DateOnly(2026, 12, 13), replay) { Scan = new ScanResult(new Inventory("x", [], []), [dynamicData, other]) };
+
+        var md = new MarkdownReportGenerator().Generate(report);
+        var html = new HtmlReportGenerator().Generate(report);
+
+        md.ShouldContain("- Not migrated by design: ASP.NET Dynamic Data, at Shop/Admin/PageTemplates/List.aspx.");
+        md.ShouldNotContain("Not migrated by design: Web Forms");
+        html.ShouldContain("Not migrated by design: ASP.NET Dynamic Data");
+    }
+
+    [Fact]
     public void The_report_says_coverage_was_not_measured_without_a_scan()
     {
         var md = new MarkdownReportGenerator().Generate(

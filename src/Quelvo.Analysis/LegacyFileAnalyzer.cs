@@ -1,3 +1,4 @@
+using Quelvo.Codemods;
 using Quelvo.Core;
 
 namespace Quelvo.Analysis;
@@ -5,7 +6,8 @@ namespace Quelvo.Analysis;
 /// <summary>
 /// Flags legacy file types found next to a project: EDMX models, <c>.aspx</c> pages, Web Forms user controls and
 /// master pages, WCF <c>.svc</c> files and ASMX services. A Web Forms file is one with a code-behind file next to it.
-/// File names only; contents are not read.
+/// File names only; contents are not read. An ASP.NET Dynamic Data folder is reported once, as not migrated (QV3008,
+/// ADR 0224), and its pages and controls are left out of the Web Forms counts.
 /// </summary>
 public sealed class LegacyFileAnalyzer : IAnalyzer
 {
@@ -16,6 +18,19 @@ public sealed class LegacyFileAnalyzer : IAnalyzer
         foreach (var project in context.Projects)
         {
             var projectDir = Path.GetDirectoryName(context.Absolute(project.Path))!;
+            var webForms = Files(context, projectDir, "*.aspx").Concat(Files(context, projectDir, "*.ascx")).ToList();
+            var dynamicData = DynamicDataFolders.Find(webForms.Select(f => Path.GetRelativePath(projectDir, f)));
+            bool Migrated(string file) => !DynamicDataFolders.Contains(dynamicData, Path.GetRelativePath(projectDir, file));
+            foreach (var folder in dynamicData)
+            {
+                var inside = webForms.Where(f => !Migrated(f) && DynamicDataFolders.Contains([folder], Path.GetRelativePath(projectDir, f))).ToList();
+                context.Findings.Add(new Finding(
+                    "QV3008", Severity.High, "ASP.NET Dynamic Data → not migrated",
+                    $"An ASP.NET Dynamic Data admin ({inside.Count} .aspx/.ascx template(s)). ASP.NET Core has no Dynamic Data, so Quelvo "
+                    + "does not migrate it: the folder is kept out of the build and its routes no longer exist. Rebuild "
+                    + "what it did with scaffolded Razor Pages (one set per table it exposed) or an admin library (ADR 0224).",
+                    project.Path, context.Relative(inside[0]), inside.Count));
+            }
 
             var edmx = Files(context, projectDir, "*.edmx");
             if (edmx.Count > 0)
@@ -29,7 +44,7 @@ public sealed class LegacyFileAnalyzer : IAnalyzer
 
             // A user control or master page with code-behind is Web Forms. Without one, it is an MVC partial or layout on
             // the Web Forms view engine, which QV3002 already covers.
-            var userControls = Files(context, projectDir, "*.ascx").Where(HasCodeBehind).ToList();
+            var userControls = Files(context, projectDir, "*.ascx").Where(Migrated).Where(HasCodeBehind).ToList();
             if (userControls.Count > 0)
             {
                 context.Findings.Add(new Finding(
@@ -39,7 +54,7 @@ public sealed class LegacyFileAnalyzer : IAnalyzer
                     project.Path, context.Relative(userControls[0]), userControls.Count));
             }
 
-            var masterPages = Files(context, projectDir, "*.master").Where(HasCodeBehind).ToList();
+            var masterPages = Files(context, projectDir, "*.master").Where(Migrated).Where(HasCodeBehind).ToList();
             if (masterPages.Count > 0)
             {
                 context.Findings.Add(new Finding(
@@ -72,7 +87,7 @@ public sealed class LegacyFileAnalyzer : IAnalyzer
                     project.Path, context.Relative(asmx[0]), asmx.Count));
             }
 
-            var aspx = Files(context, projectDir, "*.aspx");
+            var aspx = Files(context, projectDir, "*.aspx").Where(Migrated).ToList();
             if (aspx.Count == 0)
             {
                 continue;

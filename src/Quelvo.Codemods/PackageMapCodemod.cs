@@ -117,6 +117,8 @@ public sealed partial class PackageMapCodemod(IReadOnlyList<PackageMapping>? map
             "BundleTransformer.Core", "BundleTransformer.SassAndScss", "BundleTransformer.Autoprefixer", "BundleTransformer.JsMin",
             "BundleTransformer.NUglify", "BundleTransformer.MicrosoftAjax", "BundleTransformer.Yui", "BundleTransformer.CleanCss",
             "BundleTransformer.Less", "BundleTransformer.UglifyJs", "BundleTransformer.TypeScript", "BundleTransformer.Csso",
+            // ASP.NET Dynamic Data's providers: Dynamic Data is not migrated (ADR 0224).
+            "Microsoft.AspNet.DynamicData.EFProvider", "DynamicData.EFCodeFirstProvider", "NuGet.StrongName.DynamicData.EFCodeFirstProvider",
         ]),
 
         // Dropped: .NET Framework polyfills for what is in the .NET 10 runtime itself.
