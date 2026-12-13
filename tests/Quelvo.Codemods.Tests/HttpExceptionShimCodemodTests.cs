@@ -64,9 +64,17 @@ public class HttpExceptionShimCodemodTests
         changes.Notes.ShouldHaveSingleItem().ShouldContain("already declares");
     }
 
+    [Fact]
+    public void Gives_a_web_project_the_type_too()
+    {
+        // ADR 0231: Application_Error's `as HttpException` and the 404 its middleware raises.
+        var changes = _codemod.Apply(Project("public class C { void P() => throw new HttpException(404, \"x\"); }\n", "<Project Sdk=\"Microsoft.NET.Sdk.Web\" />\n"));
+
+        changes.Files.Keys.ShouldContain("HttpException.cs");
+    }
+
     [Theory]
-    // A web project, a library without ASP.NET Core's framework, a test project.
-    [InlineData("<Project Sdk=\"Microsoft.NET.Sdk.Web\" />\n")]
+    // A library without ASP.NET Core's framework, a test project.
     [InlineData("<Project Sdk=\"Microsoft.NET.Sdk\" />\n")]
     [InlineData("<Project Sdk=\"Microsoft.NET.Sdk\">\n  <ItemGroup>\n    <FrameworkReference Include=\"Microsoft.AspNetCore.App\" />\n    <PackageReference Include=\"xunit.core\" />\n  </ItemGroup>\n</Project>\n")]
     public void Leaves_projects_that_are_not_libraries_on_the_shared_framework(string projectText)

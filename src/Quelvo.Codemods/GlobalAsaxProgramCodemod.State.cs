@@ -210,6 +210,69 @@ public sealed partial class GlobalAsaxProgramCodemod
             return text.ToString();
         }
 
+        /// <summary>
+        /// <c>Application_Error</c> that showed an error page itself, as middleware (ADR 0231): it sees each unhandled exception
+        /// and, when the handler tests for <c>HttpException</c>, the 404 of a URL no endpoint took, which MVC 5 raised as
+        /// <c>HttpException(404)</c>. Its body runs as before, and the error action runs again through the app's pipeline,
+        /// as <c>UseExceptionHandler</c> does. The error ends there, as <c>Server.ClearError()</c> ended it.
+        /// </summary>
+        private string ErrorPageMiddleware(MethodDeclarationSyntax handler, List<StatementSyntax> body, string exception)
+        {
+            var content = globalSource.Content;
+            var newline = content.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
+            var lineStart = content.LastIndexOf('\n', Math.Max(handler.SpanStart - 1, 0)) + 1;
+            var indent = content[lineStart..handler.SpanStart];
+            var leading = handler.GetLeadingTrivia().ToFullString();
+            var step = indent + "    ";
+            var notFound = body.Any(b => b.DescendantNodes().OfType<IdentifierNameSyntax>().Any(i => i.Identifier.ValueText == "HttpException"));
+            var text = new StringBuilder(leading[..(leading.Length - indent.Length)]);
+            text.Append(indent).Append($"// Was Application_Error, which showed an error page itself: it sees every unhandled exception{(notFound ? ", and the 404 of a" : "")}{newline}");
+            if (notFound)
+            {
+                text.Append(indent).Append($"// URL no endpoint took, which MVC 5 raised as HttpException(404); the error action runs through the app again (ADR 0231).{newline}");
+            }
+            else
+            {
+                text.Append(indent).Append($"// and runs the error action through the app again (ADR 0231).{newline}");
+            }
+
+            text.Append(indent).Append($"public static async Task {handler.Identifier.ValueText}(HttpContext context, RequestDelegate next){newline}");
+            text.Append(indent).Append('{').Append(newline);
+            text.Append(step).Append($"Exception {exception};{newline}");
+            text.Append(step).Append($"try{newline}");
+            text.Append(step).Append('{').Append(newline);
+            text.Append(step).Append($"    await next(context);{newline}");
+            if (notFound)
+            {
+                text.Append(step).Append($"    if (context.Response.StatusCode != StatusCodes.Status404NotFound || context.Response.HasStarted || context.GetEndpoint() is not null){newline}");
+                text.Append(step).Append($"    {{{newline}");
+                text.Append(step).Append($"        return;{newline}");
+                text.Append(step).Append($"    }}{newline}{newline}");
+                text.Append(step).Append($"    {exception} = new HttpException(404, $\"The controller for path '{{context.Request.Path}}' was not found or does not implement IController.\");{newline}");
+            }
+            else
+            {
+                text.Append(step).Append($"    return;{newline}");
+            }
+
+            text.Append(step).Append('}').Append(newline);
+            text.Append(step).Append($"catch (Exception caught) when (!context.Response.HasStarted){newline}");
+            text.Append(step).Append('{').Append(newline);
+            text.Append(step).Append($"    {exception} = caught;{newline}");
+            text.Append(step).Append('}').Append(newline).Append(newline);
+            text.Append(Reindented(body, step, newline));
+            text.Append(indent).Append('}').Append(newline).Append(newline);
+            text.Append(indent).Append($"// Was IController.Execute(new RequestContext(..., routeData)): the action runs again through the app's pipeline (ADR 0231).{newline}");
+            text.Append(indent).Append($"private static async Task ReExecute(HttpContext context, RequestDelegate next, RouteData routeData){newline}");
+            text.Append(indent).Append('{').Append(newline);
+            text.Append(step).Append($"context.SetEndpoint(null);{newline}");
+            text.Append(step).Append($"context.Request.RouteValues.Clear();{newline}");
+            text.Append(step).Append($"context.Request.Path = \"/\" + routeData.Values[\"controller\"] + \"/\" + routeData.Values[\"action\"];{newline}");
+            text.Append(step).Append($"await next(context);{newline}");
+            text.Append(indent).Append('}').Append(newline);
+            return text.ToString();
+        }
+
         /// <summary>The <c>HasSession</c> helper the state handlers call, as a member at <paramref name="indent"/>.</summary>
         private static string HasSessionText(string indent, string newline) =>
             $"{newline}{indent}// System.Web gave a session to the handlers that asked for one: here, MVC controllers' actions (ADR 0080, ADR 0231).{newline}"

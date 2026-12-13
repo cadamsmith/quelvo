@@ -36,6 +36,9 @@ internal sealed class RequestEvents
     /// <summary>A handler reads <c>HasSession(context)</c>, written into the class (ADR 0231).</summary>
     public bool HasSession { get; set; }
 
+    /// <summary><c>Application_Error</c> showed an error page itself: its middleware ends the error (ADR 0231).</summary>
+    public bool ErrorPage { get; set; }
+
     /// <summary>Each handler's new text, member indentation and comments included.</summary>
     public Dictionary<MethodDeclarationSyntax, string> Handlers { get; } = [];
 }
@@ -134,7 +137,10 @@ public sealed partial class GlobalAsaxProgramCodemod
 
             if (error is not null && ErrorBody(error, problems) is { } errorBody)
             {
-                events.Handlers[error] = ErrorMiddleware(error, errorBody.Body, errorBody.Exception);
+                events.Handlers[error] = _errorPage
+                    ? ErrorPageMiddleware(error, errorBody.Body, errorBody.Exception)
+                    : ErrorMiddleware(error, errorBody.Body, errorBody.Exception);
+                events.ErrorPage = _errorPage;
             }
 
             if (begin is not null)
@@ -190,12 +196,30 @@ public sealed partial class GlobalAsaxProgramCodemod
             }
 
             var replacements = new Dictionary<SyntaxNode, string>();
+            var page = ErrorPage(handler.Body);
+            var dropped = new HashSet<SyntaxNode>();
+            if (page is not null)
+            {
+                // ADR 0231: the error page it showed runs again through the app's pipeline; the response it cleared is cleared.
+                dropped.UnionWith(page.Dropped);
+                replacements[page.Execute] = $"await ReExecute(context, next, {page.RouteData});";
+            }
+
             foreach (var node in handler.Body.DescendantNodes())
             {
+                if (dropped.Any(d => d.Span.Contains(node.Span)) || page is not null && page.Execute.Span.Contains(node.Span))
+                {
+                    continue;
+                }
+
                 switch (node)
                 {
                     case InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax { Name.Identifier.ValueText: "GetLastError", Expression: IdentifierNameSyntax { Identifier.ValueText: "Server" } }, ArgumentList.Arguments.Count: 0 }:
                         replacements[node] = exception;
+                        break;
+                    case InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Clear", Expression: IdentifierNameSyntax { Identifier.ValueText: "Response" } }, ArgumentList.Arguments.Count: 0 }
+                        when page is not null:
+                        replacements[node] = "context.Response.Clear()";
                         break;
                     case MemberAccessExpressionSyntax { Name.Identifier.ValueText: "RawUrl", Expression: IdentifierNameSyntax { Identifier.ValueText: "Request" } }:
                         replacements[node] = "context.Request.GetEncodedPathAndQuery()";
@@ -211,15 +235,61 @@ public sealed partial class GlobalAsaxProgramCodemod
 
             // The checks of any handler, outside what is replaced: the rest must not reach the application.
             var before = problems.Count;
-            Handler(handler, problems, out _, skipped: [.. replacements.Keys.Select(k => k.Span)]);
+            Handler(handler, problems, out _, skipped: [.. replacements.Keys.Concat(dropped).Select(k => k.Span)]);
             if (problems.Count > before)
             {
                 return null;
             }
 
-            var rewritten = handler.Body.ReplaceNodes(replacements.Keys, (original, _) =>
-                SyntaxFactory.ParseExpression(replacements[original]).WithTriviaFrom(original));
+            var remove = new SyntaxAnnotation("quelvo-dropped");
+            var rewritten = handler.Body.ReplaceNodes(replacements.Keys.Concat(dropped), (original, _) =>
+                dropped.Contains(original) ? original.WithAdditionalAnnotations(remove)
+                : original is StatementSyntax ? SyntaxFactory.ParseStatement(replacements[original]).WithTriviaFrom(original)
+                : SyntaxFactory.ParseExpression(replacements[original]).WithTriviaFrom(original));
+            rewritten = rewritten.RemoveNodes(rewritten.GetAnnotatedNodes(remove), SyntaxRemoveOptions.KeepNoTrivia)!;
+            _errorPage = page is not null;
             return ([.. rewritten.Statements], exception);
+        }
+
+        /// <summary><c>Application_Error</c> showed an error page itself (ADR 0231).</summary>
+        private bool _errorPage;
+
+        /// <summary>The statements of an error page shown by hand, and the route data it ran.</summary>
+        private sealed record ErrorPageShape(StatementSyntax Execute, string RouteData, List<SyntaxNode> Dropped);
+
+        /// <summary>
+        /// <c>IController c = new HomeController(); c.Execute(new RequestContext(..., routeData));</c> with
+        /// <c>Server.ClearError();</c>: the handler showed an error page and ended the error. <c>Server.ClearError()</c>,
+        /// <c>Response.TrySkipIisCustomErrors = ...</c> and the controller go; the call runs the action again. Null for any other shape.
+        /// </summary>
+        private ErrorPageShape? ErrorPage(BlockSyntax body)
+        {
+            var statements = body.DescendantNodes().OfType<ExpressionStatementSyntax>().ToList();
+            var clear = statements.Where(s => s.Expression is InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax { Name.Identifier.ValueText: "ClearError", Expression: IdentifierNameSyntax { Identifier.ValueText: "Server" } }, ArgumentList.Arguments.Count: 0 }).ToList();
+            var execute = statements.Where(s => s.Expression is InvocationExpressionSyntax
+            {
+                Expression: MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Execute", Expression: IdentifierNameSyntax },
+                ArgumentList.Arguments: [{ Expression: ObjectCreationExpressionSyntax { ArgumentList.Arguments: [_, { Expression: IdentifierNameSyntax }] } context }],
+            } && SimpleName(((ObjectCreationExpressionSyntax)((InvocationExpressionSyntax)s.Expression).ArgumentList.Arguments[0].Expression).Type) == "RequestContext").ToList();
+            if (clear.Count == 0 || execute is not [var call] || global.Members.Any(m => MemberNames(m).Contains("ReExecute")))
+            {
+                return null;
+            }
+
+            var invocation = (InvocationExpressionSyntax)call.Expression;
+            var controller = ((IdentifierNameSyntax)((MemberAccessExpressionSyntax)invocation.Expression).Expression).Identifier.ValueText;
+            var routeData = ((ObjectCreationExpressionSyntax)invocation.ArgumentList.Arguments[0].Expression).ArgumentList!.Arguments[1].Expression.ToString();
+            var declarations = body.DescendantNodes().OfType<LocalDeclarationStatementSyntax>()
+                .Where(d => d.Declaration.Variables.Any(v => v.Identifier.ValueText == controller)).ToList();
+            if (declarations is not [{ Declaration.Variables: [{ Initializer.Value: ObjectCreationExpressionSyntax { ArgumentList.Arguments.Count: 0 } creation }] } declaration]
+                || SimpleName(creation.Type)?.EndsWith("Controller", StringComparison.Ordinal) != true
+                || body.DescendantNodes().OfType<IdentifierNameSyntax>().Count(i => i.Identifier.ValueText == controller) != 1)
+            {
+                return null;
+            }
+
+            var skip = statements.Where(s => s.Expression is AssignmentExpressionSyntax { Left: MemberAccessExpressionSyntax { Name.Identifier.ValueText: "TrySkipIisCustomErrors", Expression: IdentifierNameSyntax { Identifier.ValueText: "Response" } } });
+            return new ErrorPageShape(call, routeData, [.. clear, .. skip, declaration]);
         }
 
         /// <summary><c>Application_Error</c> as <c>public static async Task Application_Error(HttpContext context, RequestDelegate next)</c>.</summary>
@@ -503,6 +573,11 @@ public sealed partial class GlobalAsaxProgramCodemod
             if (events.Handlers.Values.Any(h => h.Contains(".Split(',').Select(", StringComparison.Ordinal)))
             {
                 namespaces.AddRange(["System", "System.Linq"]);
+            }
+
+            if (events.ErrorPage)
+            {
+                namespaces.Add("Microsoft.AspNetCore.Routing");
             }
 
             if (events.Error is not null)

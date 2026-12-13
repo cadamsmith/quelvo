@@ -129,7 +129,6 @@ public class GlobalAsaxStartAndStateTests
             using System;
             using System.Security.Claims;
             using System.Web;
-            using System.Web.Helpers;
 
             namespace Harbor.Web
             {
@@ -353,5 +352,92 @@ public class GlobalAsaxStartAndStateTests
         changes.Notes.ShouldContain(n => n.Contains("Application_EndRequest: line", StringComparison.Ordinal)
                                          && (n.Contains("the response", StringComparison.Ordinal) || n.Contains("Response, an HttpApplication member", StringComparison.Ordinal)));
         changes.Files["Program.cs"].ShouldNotBeNull().ShouldNotContain("Application_EndRequest");
+    }
+
+    private const string ErrorPage = """
+
+                protected void Application_Error(object sender, EventArgs e)
+                {
+                    Exception exception = Server.GetLastError();
+                    if (exception != null)
+                    {
+                        Response.Clear();
+                        HttpException httpException = exception as HttpException;
+
+                        RouteData routeData = new RouteData();
+                        routeData.Values.Add("controller", "Home");
+                        routeData.Values.Add("action", httpException != null && httpException.GetHttpCode() == 404 ? "PageNotFound" : "Error");
+                        Log.Write(exception.Message);
+                        Server.ClearError();
+                        Response.TrySkipIisCustomErrors = true;
+                        IController errorController = new HomeController();
+                        errorController.Execute(new RequestContext(Context, routeData));
+                    }
+                }
+        """;
+
+    [Fact]
+    public void Makes_an_Application_Error_that_shows_an_error_page_middleware_that_runs_the_action_again()
+    {
+        var changes = _codemod.Apply(Project(Global("            Log.Write(\"starting\");", ErrorPage)));
+
+        var global = changes.Files["Global.asax.cs"].ShouldNotBeNull();
+        global.ShouldContain("""
+                    // Was Application_Error, which showed an error page itself: it sees every unhandled exception, and the 404 of a
+                    // URL no endpoint took, which MVC 5 raised as HttpException(404); the error action runs through the app again (ADR 0231).
+                    public static async Task Application_Error(HttpContext context, RequestDelegate next)
+                    {
+                        Exception unhandled;
+                        try
+                        {
+                            await next(context);
+                            if (context.Response.StatusCode != StatusCodes.Status404NotFound || context.Response.HasStarted || context.GetEndpoint() is not null)
+                            {
+                                return;
+                            }
+
+                            unhandled = new HttpException(404, $"The controller for path '{context.Request.Path}' was not found or does not implement IController.");
+                        }
+                        catch (Exception caught) when (!context.Response.HasStarted)
+                        {
+                            unhandled = caught;
+                        }
+
+                        Exception exception = unhandled;
+                        if (exception != null)
+                        {
+                            context.Response.Clear();
+                            HttpException httpException = exception as HttpException;
+
+                            RouteData routeData = new RouteData();
+                            routeData.Values.Add("controller", "Home");
+                            routeData.Values.Add("action", httpException != null && httpException.GetHttpCode() == 404 ? "PageNotFound" : "Error");
+                            Log.Write(exception.Message);
+                            await ReExecute(context, next, routeData);
+                        }
+                    }
+
+                    // Was IController.Execute(new RequestContext(..., routeData)): the action runs again through the app's pipeline (ADR 0231).
+                    private static async Task ReExecute(HttpContext context, RequestDelegate next, RouteData routeData)
+                    {
+                        context.SetEndpoint(null);
+                        context.Request.RouteValues.Clear();
+                        context.Request.Path = "/" + routeData.Values["controller"] + "/" + routeData.Values["action"];
+                        await next(context);
+                    }
+            """);
+        global.ShouldContain("using Microsoft.AspNetCore.Routing;\n");
+        var program = changes.Files["Program.cs"].ShouldNotBeNull();
+        program.IndexOf("app.Use(MvcApplication.Application_Error);", StringComparison.Ordinal)
+            .ShouldBeLessThan(program.IndexOf("app.UseRouting();", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Leaves_an_Application_Error_that_writes_the_response_some_other_way()
+    {
+        var changes = _codemod.Apply(Project(Global("            Log.Write(\"starting\");", ErrorPage.Replace("Response.TrySkipIisCustomErrors = true;", "Response.Write(\"oops\");", StringComparison.Ordinal))));
+
+        changes.Notes.ShouldContain(n => n.Contains("Application_Error: line", StringComparison.Ordinal) && n.Contains("uses Response, an HttpApplication member", StringComparison.Ordinal));
+        changes.Files["Program.cs"].ShouldNotBeNull().ShouldNotContain("Application_Error");
     }
 }
