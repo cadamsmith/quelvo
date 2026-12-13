@@ -2,9 +2,11 @@
 
 Open-source legacy apps (and synthetic look-alikes) used for evals and public case studies.
 
-- The corpus lives in the separate **`quelvo-corpus`** repo (imported apps + synthetic apps), private, created
-  2026-11-24. Imported apps are copies with their licence file and an `UPSTREAM.md` naming the source commit, not
-  GitHub forks: a fork of a public repository cannot be private.
+- The corpus lives in the separate, public **[`quelvo-corpus`](https://github.com/cadamsmith/quelvo-corpus)** repo
+  (imported apps + synthetic apps), created 2026-11-24 and restarted in public on 2026-12-13
+  ([ADR 0221](decisions/0221-public-corpus-fresh-repo.md)). Imported apps are copies with their licence file and an
+  `UPSTREAM.md` naming the source commit, not GitHub forks (it was private when they were imported). The synthetic
+  apps, scripts and workflows are MIT.
 - `evals/manifests/` references each app **by commit SHA** (`corpus.json` is the real manifest, `corpus.example.json` shows the format).
 - **Check each license before publishing migrated forks.** GPL forks must stay GPL.
 - **Check every dependency's licence before importing an app** (ADR 0205): the packages it restores and any binaries
@@ -12,22 +14,21 @@ Open-source legacy apps (and synthetic look-alikes) used for evals and public ca
   rules the app out even when the app itself is open source.
 - Facts below are from planning (2026-11-24) and partly from memory. Verify framework versions and licenses when forking.
 
-## Synthetic apps
+## Invented apps
 
-Five invented .NET Framework 4.8 apps live in `quelvo-corpus/synthetic/`, built 2026-11-25
-([ADR 0011](decisions/0011-webforms-in-milestone-1.md), issue #12):
+Two invented .NET Framework 4.8 apps live at the top of `quelvo-corpus`, MIT, next to the imported ones
+([ADR 0222](decisions/0222-two-invented-apps.md); five were built on 2026-11-25, [ADR 0011](decisions/0011-webforms-in-milestone-1.md)):
 
-| App | Shape |
-|---|---|
-| Platform module package | Framework-only HttpModule library: sign-on and role lookup over HTTP during the request, static helpers. Consumed from a stand-in private NuGet feed |
-| Read-only API | Web API 2 under Areas, stored-procedure imports through EDMX, inputs in headers, string-returning actions |
-| Fat-controller app | One MVC 5 project, EF calls and inline role checks in large controllers, ELMAH, six transforms, spreadsheet/PDF/email/file side effects, no tests |
-| Static-context app | Static helpers over `HttpContext.Current`, role filter attributes, two JSON serializers, ordered bundles, a small NUnit 2 project |
-| Web Forms app | Master page, code-behind, ViewState, UpdatePanel, GridView, SqlDataSource, `.ashx`, `.asmx`, ADO.NET. Not modelled on a profiled app: none was Web Forms |
+| Folder | App | Shape |
+|---|---|---|
+| `MarloweFleet/Fleet` | `Marlowe.Fleet.Web` | One MVC 5 project, EF calls and inline role checks in large controllers, ELMAH, six transforms, spreadsheet/PDF/email/file side effects, no tests |
+| `MarloweFleet/Platform` | `Tidewater.Platform` | The internal package Fleet depends on: a Framework-only HttpModule that signs on and looks up roles over HTTP during the request, plus static helpers. Consumed from a stand-in private NuGet feed |
+| `PinecrestBookings` | `Pinecrest.Bookings.Web` | Static helpers over `HttpContext.Current`, role filter attributes, two JSON serializers, ordered bundles, a small NUnit 2 project |
 
-A Windows workflow in `quelvo-corpus` compiles each one, compiles its pages and views, then runs the four web
-apps on IIS Express with LocalDB and sends them real requests. What that does and does not prove is written in
-`quelvo-corpus/synthetic/README.md`. The platform package's request-time behaviour has never run.
+A Windows workflow in `quelvo-corpus` compiles each one, compiles its pages and views, runs the two web apps on IIS
+Express with LocalDB and sends them real requests, and replays both against their migrations. Quelvo's recorder probe
+and safety checks run inside Fleet. What that does and does not prove is in `quelvo-corpus/tools/README.md`. The
+platform package's request-time behaviour runs only against Quelvo's side-effect stubs.
 The same workflow runs the eShopModernizing MVC app the same way, with 22 checks (`quelvo-corpus/eShopModernizing/UPSTREAM.md`).
 IIS Express and LocalDB stand in for full IIS and SQL Server until [ADR 0013](decisions/0013-iis-express-localdb-for-legacy-runs.md) says otherwise.
 

@@ -5,40 +5,32 @@
       "name": "eshop-modernizing-mvc",
       "repo": "quelvo-corpus",
       "path": "eShopModernizing/eShopLegacyMVCSolution",
-      "commit": "8b061cff60bd97059625e7352f9b62c827072df4",
+      "commit": "883a051d4762cf78116fc6fb6d5127f6d53da112",
       "shapes": ["mvc5", "ef6", "autofac"],
       "expected": { "builds": true, "testsPass": false, "replayClean": true }
     },
     {
       "name": "synthetic-platform-module",
       "repo": "quelvo-corpus",
-      "path": "synthetic/platform-module",
-      "commit": "8b061cff60bd97059625e7352f9b62c827072df4",
+      "path": "MarloweFleet/Platform",
+      "commit": "883a051d4762cf78116fc6fb6d5127f6d53da112",
       "shapes": ["class-library", "httpmodule"],
       "expected": { "builds": true, "testsPass": false, "replayClean": false }
     },
     {
-      "name": "synthetic-read-only-api",
-      "repo": "quelvo-corpus",
-      "path": "synthetic/read-only-api",
-      "commit": "8b061cff60bd97059625e7352f9b62c827072df4",
-      "shapes": ["webapi2", "areas", "edmx"],
-      "expected": { "builds": true, "testsPass": false, "replayClean": true }
-    },
-    {
       "name": "synthetic-fat-controller",
       "repo": "quelvo-corpus",
-      "path": "synthetic/fat-controller-app",
-      "commit": "8b061cff60bd97059625e7352f9b62c827072df4",
+      "path": "MarloweFleet/Fleet",
+      "commit": "883a051d4762cf78116fc6fb6d5127f6d53da112",
       "shapes": ["mvc5", "ef6", "private-feed"],
-      "support": ["synthetic/nuget.config", "synthetic/.feed"],
+      "support": ["MarloweFleet/nuget.config", "MarloweFleet/.feed"],
       "ported": [
         {
           "id": "Tidewater.Platform",
           "version": "3.0.0",
-          "path": "synthetic/platform-module",
+          "path": "MarloweFleet/Platform",
           "project": "src/Tidewater.Platform/Tidewater.Platform.csproj",
-          "feed": "synthetic/.feed"
+          "feed": "MarloweFleet/.feed"
         }
       ],
       "expected": { "builds": true, "testsPass": false, "replayClean": true }
@@ -46,77 +38,17 @@
     {
       "name": "synthetic-static-context",
       "repo": "quelvo-corpus",
-      "path": "synthetic/static-context-app",
-      "commit": "8b061cff60bd97059625e7352f9b62c827072df4",
+      "path": "PinecrestBookings",
+      "commit": "883a051d4762cf78116fc6fb6d5127f6d53da112",
       "shapes": ["mvc5", "httpcontext-current", "bundles", "nunit"],
       "expected": { "builds": true, "testsPass": true, "replayClean": true }
-    },
-    {
-      "name": "synthetic-webforms",
-      "repo": "quelvo-corpus",
-      "path": "synthetic/webforms-app",
-      "commit": "8b061cff60bd97059625e7352f9b62c827072df4",
-      "shapes": ["webforms"],
-      "expected": { "builds": true, "testsPass": false, "replayClean": true }
-    },
-    {
-      "name": "synthetic-fenwick-assets",
-      "repo": "quelvo-corpus",
-      "path": "synthetic/template-family/assets",
-      "commit": "8b061cff60bd97059625e7352f9b62c827072df4",
-      "shapes": ["mvc5", "template-family", "private-feed"],
-      "support": ["synthetic/nuget.config", "synthetic/.feed"],
-      "ported": [
-        {
-          "id": "Tidewater.Platform",
-          "version": "3.0.0",
-          "path": "synthetic/platform-module",
-          "project": "src/Tidewater.Platform/Tidewater.Platform.csproj",
-          "feed": "synthetic/.feed"
-        }
-      ],
-      "expected": { "builds": true, "testsPass": false, "replayClean": false }
-    },
-    {
-      "name": "synthetic-fenwick-permits",
-      "repo": "quelvo-corpus",
-      "path": "synthetic/template-family/permits",
-      "commit": "8b061cff60bd97059625e7352f9b62c827072df4",
-      "shapes": ["mvc5", "template-family", "private-feed"],
-      "support": ["synthetic/nuget.config", "synthetic/.feed"],
-      "ported": [
-        {
-          "id": "Tidewater.Platform",
-          "version": "3.0.0",
-          "path": "synthetic/platform-module",
-          "project": "src/Tidewater.Platform/Tidewater.Platform.csproj",
-          "feed": "synthetic/.feed"
-        }
-      ],
-      "expected": { "builds": true, "testsPass": false, "replayClean": false }
-    },
-    {
-      "name": "synthetic-fenwick-training",
-      "repo": "quelvo-corpus",
-      "path": "synthetic/template-family/training",
-      "commit": "8b061cff60bd97059625e7352f9b62c827072df4",
-      "shapes": ["mvc5", "template-family", "autofac"],
-      "expected": { "builds": true, "testsPass": false, "replayClean": false }
-    },
-    {
-      "name": "synthetic-fenwick-visitors",
-      "repo": "quelvo-corpus",
-      "path": "synthetic/template-family/visitors",
-      "commit": "8b061cff60bd97059625e7352f9b62c827072df4",
-      "shapes": ["mvc5", "template-family", "autofac"],
-      "expected": { "builds": true, "testsPass": false, "replayClean": false }
     },
     {
       "name": "nuget-gallery",
       "commonShapes": true,
       "repo": "quelvo-corpus",
       "path": "NuGetGallery",
-      "commit": "bfda50041b859d881f2128b495fab4f0e80f5853",
+      "commit": "883a051d4762cf78116fc6fb6d5127f6d53da112",
       "shapes": ["mvc5", "webapi2", "odata", "ef6", "code-first", "owin", "autofac", "xunit"],
       "expected": { "builds": true, "testsPass": true, "replayClean": false }
     },
@@ -125,7 +57,7 @@
       "commonShapes": true,
       "repo": "quelvo-corpus",
       "path": "Bonobo-Git-Server",
-      "commit": "bfda50041b859d881f2128b495fab4f0e80f5853",
+      "commit": "883a051d4762cf78116fc6fb6d5127f6d53da112",
       "shapes": ["mvc5", "ef6", "owin", "windows-auth", "mstest"],
       "expected": { "builds": true, "testsPass": true, "replayClean": false }
     },
@@ -134,7 +66,7 @@
       "commonShapes": true,
       "repo": "quelvo-corpus",
       "path": "BlogEngine.NET/BlogEngine",
-      "commit": "bfda50041b859d881f2128b495fab4f0e80f5853",
+      "commit": "883a051d4762cf78116fc6fb6d5127f6d53da112",
       "shapes": ["webforms", "razor", "webapi2", "mstest"],
       "support": ["BlogEngine.NET/lib"],
       "expected": { "builds": true, "testsPass": true, "replayClean": false }
@@ -143,7 +75,7 @@
       "name": "yafnet-v2",
       "repo": "quelvo-corpus",
       "path": "YAFNET/yafsrc",
-      "commit": "bfda50041b859d881f2128b495fab4f0e80f5853",
+      "commit": "883a051d4762cf78116fc6fb6d5127f6d53da112",
       "shapes": ["webforms", "ormlite", "autofac", "sdk-style-mixed"],
       "expected": { "builds": true, "testsPass": false, "replayClean": false }
     },
@@ -152,7 +84,7 @@
       "commonShapes": true,
       "repo": "quelvo-corpus",
       "path": "SmartStoreNET/src",
-      "commit": "7e9aaa73608eb262a4547940f4dde037a685f936",
+      "commit": "883a051d4762cf78116fc6fb6d5127f6d53da112",
       "shapes": ["mvc5", "plugins", "ef6", "code-first", "autofac", "odata", "nunit"],
       "support": ["SmartStoreNET/lib"],
       "expected": { "builds": true, "testsPass": true, "replayClean": false }
@@ -161,7 +93,7 @@
       "name": "chiro-gap",
       "repo": "quelvo-corpus",
       "path": "Chiro-Gap/Solution",
-      "commit": "0e078eba7b46770a67849a76243cf1147a1e98fd",
+      "commit": "883a051d4762cf78116fc6fb6d5127f6d53da112",
       "shapes": ["mvc5", "webforms-view-engine", "wcf", "ef6", "edmx", "cas", "unity", "nunit", "mstest"],
       "support": ["Chiro-Gap/tools"],
       "expected": { "builds": true, "testsPass": true, "replayClean": false }
@@ -170,7 +102,7 @@
       "name": "geco",
       "repo": "quelvo-corpus",
       "path": "GeCo/Sources",
-      "commit": "0e078eba7b46770a67849a76243cf1147a1e98fd",
+      "commit": "883a051d4762cf78116fc6fb6d5127f6d53da112",
       "shapes": ["webforms", "web-site-project", "ado-net", "sqldatasource"],
       "expected": { "builds": true, "testsPass": false, "replayClean": false }
     },
@@ -179,7 +111,7 @@
       "commonShapes": true,
       "repo": "quelvo-corpus",
       "path": "Umbraco8/src",
-      "commit": "ea39b1a9de739f6b1eeee150e9e3513d33020991",
+      "commit": "883a051d4762cf78116fc6fb6d5127f6d53da112",
       "shapes": ["mvc5", "webapi2", "owin", "signalr", "lightinject", "npoco", "examine", "packagereference-old-style", "nunit", "sqlce"],
       "expected": { "builds": true, "testsPass": true, "replayClean": false }
     },
@@ -188,7 +120,7 @@
       "commonShapes": true,
       "repo": "quelvo-corpus",
       "path": "Orchard/src",
-      "commit": "ea39b1a9de739f6b1eeee150e9e3513d33020991",
+      "commit": "883a051d4762cf78116fc6fb6d5127f6d53da112",
       "shapes": ["mvc5", "webapi2", "autofac", "nhibernate", "modules", "themes", "lucene", "nunit", "specflow", "sqlce"],
       "support": ["Orchard/lib"],
       "expected": { "builds": true, "testsPass": true, "replayClean": false }

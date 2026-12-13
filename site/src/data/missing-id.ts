@@ -1,6 +1,6 @@
 // The second "compiles but broken" example: a real replay, not an illustration. Approved text lives in the quelvo repo
 // (docs/case-studies/missing-required-parameter.md, quelvo ADR 0050); change it there first.
-// The app is Marlowe Fleet, invented for Quelvo's tests (quelvo-corpus synthetic/fat-controller-app): no client's code.
+// The app is Marlowe Fleet, invented for Quelvo's tests (quelvo-corpus MarloweFleet/Fleet): no client's code.
 // Source: quelvo-corpus CI run 48774100406, job 149949861485 (legacy against Quelvo-migrated, before the fix; the legacy
 // side had custom errors off). After the fix: run 48784063327, job 149985191983, 10 of 10 requests with no meaningful
 // difference (quelvo ADR 0191, 0192).

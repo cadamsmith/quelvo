@@ -122,5 +122,6 @@ separately, as a measurement of what is left ([ADR 0199](docs/decisions/0199-eva
 
 Quelvo was built in a private repo from 2026-11-24 and opened here on 2026-12-12 with a fresh history
 ([ADR 0219](docs/decisions/0219-open-source-fresh-repo.md)). Issue numbers (`#12`) in docs and ADRs written before
-then refer to that private planning archive, not to this repo's issues. The eval corpus (`quelvo-corpus`) stays
-private, so `quelvo eval` can't be run from a clone of this repo alone.
+then refer to that private planning archive, not to this repo's issues. The eval corpus is the public
+[`quelvo-corpus`](https://github.com/cadamsmith/quelvo-corpus), which started fresh the same way on 2026-12-13
+([ADR 0221](docs/decisions/0221-public-corpus-fresh-repo.md)).

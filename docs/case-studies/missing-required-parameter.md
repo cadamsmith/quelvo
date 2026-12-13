@@ -4,7 +4,7 @@
 > quelvo-site's problem section (`src/data/missing-id.ts`). Change the text here first, then copy it there
 > ([ADR 0050](../decisions/0050-case-studies.md)). Every number and response below comes
 > from a real CI run, listed under [Sources](#sources). The app is Marlowe Fleet, one of the synthetic apps invented for
-> Quelvo's tests (quelvo-corpus `synthetic/fat-controller-app`): no customer's or third party's code.
+> Quelvo's tests (quelvo-corpus `MarloweFleet/Fleet`): no customer's or third party's code.
 
 ## The request
 
