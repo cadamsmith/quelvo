@@ -87,6 +87,7 @@ public static class CodemodPipeline
         CodemodStep.Of(new PostedFileFormFileCodemod()),
         CodemodStep.Of(new MvcHtmlHelpersCodemod()),
         CodemodStep.Of(new MvcCheckBoxListShimCodemod()),
+        CodemodStep.Of(new HtmlTextWriterShimCodemod()),
         CodemodStep.Of(new MvcApiMovesCodemod()),
         CodemodStep.Of(new UrlHelperInterfaceCodemod()),
         CodemodStep.Of(new OutputCacheResponseCacheCodemod()),

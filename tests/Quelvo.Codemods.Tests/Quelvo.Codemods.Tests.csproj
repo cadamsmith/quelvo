@@ -4,5 +4,7 @@
     <Compile Remove="Fixtures/**" />
     <EmbeddedResource Remove="Fixtures/**" />
     <None Include="Fixtures/**" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The HtmlTextWriter shim, compiled here so its output can be tested (ADR 0225). -->
+    <Compile Include="../../src/Quelvo.Codemods/Shims/SystemWebUI.txt" Link="Shims/SystemWebUI.cs" />
   </ItemGroup>
 </Project>

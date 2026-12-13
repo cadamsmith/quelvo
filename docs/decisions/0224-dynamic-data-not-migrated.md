@@ -11,8 +11,9 @@ That folder is ASP.NET Dynamic Data (2008): a generic database admin that reads 
 `.aspx` pages, 27 `.ascx` controls (page, entity, field and filter templates) and a `DynamicDataManager` that
 `AdminAreaRegistration` calls when the `AdminPanelDatabaseAccessEnabled` setting is on.
 
-- **No successor.** Microsoft didn't carry Dynamic Data to ASP.NET Core. Its framework source is reference-only, not open
-  source.
+- **No successor.** Microsoft didn't carry Dynamic Data to ASP.NET Core. Its .NET Framework source is MIT licensed
+  ([microsoft/referencesource](https://github.com/microsoft/referencesource)), but it is built on Web Forms' page and
+  control model, which ASP.NET Core does not have, so it cannot be ported on its own.
 - **One community port exists.** `Core.AspNet.Web.DynamicData`, built on a port of Web Forms itself, was checked on
   2026-12-13. It is two weeks old, its source repository returns 404, and it lacks the foreign-key and children
   templates NuGet's admin uses (#51).

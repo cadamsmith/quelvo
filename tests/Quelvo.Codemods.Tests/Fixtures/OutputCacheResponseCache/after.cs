@@ -20,6 +20,9 @@ namespace Harbour.Portal.Web.Controllers
         [ResponseCache(Location = ResponseCacheLocation.None, VaryByHeader = "Accept-Language")]
         public ActionResult Names() => View();
 
+        [ResponseCache(Location = ResponseCacheLocation.None, Order = 2)]
+        public ActionResult Shell() => View();
+
         // A profile from Web.config: left.
         [OutputCache(CacheProfile = "Tides")]
         public ActionResult Profiled() => View();

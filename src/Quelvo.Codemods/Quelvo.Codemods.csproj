@@ -6,4 +6,7 @@
     <ProjectReference Include="../Quelvo.Core/Quelvo.Core.csproj" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
   </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Shims/SystemWebUI.txt" LogicalName="Quelvo.Codemods.Shims.SystemWebUI.txt" />
+  </ItemGroup>
 </Project>

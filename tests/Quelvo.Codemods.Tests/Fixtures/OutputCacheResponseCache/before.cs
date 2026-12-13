@@ -23,6 +23,9 @@ namespace Harbour.Portal.Web.Controllers
         [OutputCache(VaryByHeader = "Accept-Language", Duration = 3600, Location = OutputCacheLocation.Server)]
         public ActionResult Names() => View();
 
+        [OutputCache(Order = 2, VaryByParam = "none", Location = OutputCacheLocation.Server, Duration = 600)]
+        public ActionResult Shell() => View();
+
         // A profile from Web.config: left.
         [OutputCache(CacheProfile = "Tides")]
         public ActionResult Profiled() => View();
