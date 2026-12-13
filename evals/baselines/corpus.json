@@ -1,6 +1,6 @@
 {
-  "total": 19,
-  "passed": 5,
+  "total": 13,
+  "passed": 1,
   "totalCostUsd": 0,
   "scores": [
     {
@@ -38,31 +38,6 @@
         "replayClean": false,
         "costUsd": 0,
         "steps": 15,
-        "failureReason": null,
-        "succeeded": false,
-        "notRun": [
-          "tests",
-          "replay"
-        ],
-        "buildErrors": [],
-        "tests": null,
-        "hidden": null,
-        "buildFixes": [],
-        "frameworkPackages": [],
-        "codemodFailures": 0,
-        "unwrittenFiles": 0
-      }
-    },
-    {
-      "name": "synthetic-read-only-api",
-      "metExpectations": false,
-      "result": {
-        "name": "synthetic-read-only-api",
-        "built": true,
-        "testsPassed": false,
-        "replayClean": false,
-        "costUsd": 0,
-        "steps": 14,
         "failureReason": null,
         "succeeded": false,
         "notRun": [
@@ -128,1301 +103,6 @@
           "failed": 0,
           "failedTests": []
         },
-        "hidden": null,
-        "buildFixes": [],
-        "frameworkPackages": [],
-        "codemodFailures": 0,
-        "unwrittenFiles": 0
-      }
-    },
-    {
-      "name": "synthetic-webforms",
-      "metExpectations": false,
-      "result": {
-        "name": "synthetic-webforms",
-        "built": false,
-        "testsPassed": false,
-        "replayClean": false,
-        "costUsd": 0,
-        "steps": 11,
-        "failureReason": "build failed: 142 distinct error(s) (CS0234 x110, CS0246 x30, CS0103 x2)",
-        "succeeded": false,
-        "notRun": [
-          "tests",
-          "replay"
-        ],
-        "buildErrors": [
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Account/Login.aspx.cs",
-            "line": 3,
-            "message": "The type or namespace name \u0027Security\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Account/Login.aspx.cs",
-            "line": 4,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Account/Login.aspx.cs",
-            "line": 5,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0246",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Account/Login.aspx.cs",
-            "line": 11,
-            "message": "The type or namespace name \u0027Page\u0027 could not be found (are you missing a using directive or an assembly reference?)"
-          },
-          {
-            "code": "CS0246",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Account/Login.aspx.cs",
-            "line": 21,
-            "message": "The type or namespace name \u0027AuthenticateEventArgs\u0027 could not be found (are you missing a using directive or an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Account/Login.aspx.designer.cs",
-            "line": 12,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Admin/Categories.aspx.cs",
-            "line": 2,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0246",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Admin/Categories.aspx.cs",
-            "line": 24,
-            "message": "The type or namespace name \u0027SqlDataSourceStatusEventArgs\u0027 could not be found (are you missing a using directive or an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Admin/Categories.aspx.designer.cs",
-            "line": 12,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Admin/Categories.aspx.designer.cs",
-            "line": 14,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Admin/Categories.aspx.designer.cs",
-            "line": 16,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Admin/Categories.aspx.designer.cs",
-            "line": 18,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Admin/Categories.aspx.designer.cs",
-            "line": 20,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Code/HelpdeskPage.cs",
-            "line": 2,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0246",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Code/HelpdeskPage.cs",
-            "line": 8,
-            "message": "The type or namespace name \u0027Page\u0027 could not be found (are you missing a using directive or an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Controls/TicketSummary.ascx.cs",
-            "line": 2,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0246",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Controls/TicketSummary.ascx.cs",
-            "line": 7,
-            "message": "The type or namespace name \u0027UserControl\u0027 could not be found (are you missing a using directive or an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Controls/TicketSummary.ascx.designer.cs",
-            "line": 12,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Controls/TicketSummary.ascx.designer.cs",
-            "line": 14,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Controls/TicketSummary.ascx.designer.cs",
-            "line": 16,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Controls/TicketSummary.ascx.designer.cs",
-            "line": 18,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Default.aspx.cs",
-            "line": 3,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0246",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Default.aspx.cs",
-            "line": 34,
-            "message": "The type or namespace name \u0027GridViewRowEventArgs\u0027 could not be found (are you missing a using directive or an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Default.aspx.designer.cs",
-            "line": 12,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Default.aspx.designer.cs",
-            "line": 14,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Default.aspx.designer.cs",
-            "line": 16,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Default.aspx.designer.cs",
-            "line": 20,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Default.aspx.designer.cs",
-            "line": 22,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Global.asax.cs",
-            "line": 5,
-            "message": "The type or namespace name \u0027Security\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0246",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Global.asax.cs",
-            "line": 9,
-            "message": "The type or namespace name \u0027HttpApplication\u0027 could not be found (are you missing a using directive or an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Reports/Summary.aspx.designer.cs",
-            "line": 12,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Reports/Summary.aspx.designer.cs",
-            "line": 14,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Reports/Summary.aspx.designer.cs",
-            "line": 16,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Reports/Summary.aspx.designer.cs",
-            "line": 18,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Reports/Summary.aspx.designer.cs",
-            "line": 20,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Reports/Summary.aspx.designer.cs",
-            "line": 22,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Reports/Summary.aspx.designer.cs",
-            "line": 24,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Services/TicketLookup.asmx.cs",
-            "line": 3,
-            "message": "The type or namespace name \u0027Script\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Services/TicketLookup.asmx.cs",
-            "line": 4,
-            "message": "The type or namespace name \u0027Services\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0246",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Services/TicketLookup.asmx.cs",
-            "line": 10,
-            "message": "The type or namespace name \u0027WebService\u0027 could not be found (are you missing a using directive or an assembly reference?)"
-          },
-          {
-            "code": "CS0246",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Services/TicketLookup.asmx.cs",
-            "line": 10,
-            "message": "The type or namespace name \u0027WebServiceAttribute\u0027 could not be found (are you missing a using directive or an assembly reference?)"
-          },
-          {
-            "code": "CS0103",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Services/TicketLookup.asmx.cs",
-            "line": 11,
-            "message": "The name \u0027WsiProfiles\u0027 does not exist in the current context"
-          },
-          {
-            "code": "CS0246",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Services/TicketLookup.asmx.cs",
-            "line": 11,
-            "message": "The type or namespace name \u0027WebServiceBinding\u0027 could not be found (are you missing a using directive or an assembly reference?)"
-          },
-          {
-            "code": "CS0246",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Services/TicketLookup.asmx.cs",
-            "line": 11,
-            "message": "The type or namespace name \u0027WebServiceBindingAttribute\u0027 could not be found (are you missing a using directive or an assembly reference?)"
-          },
-          {
-            "code": "CS0246",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Services/TicketLookup.asmx.cs",
-            "line": 12,
-            "message": "The type or namespace name \u0027ScriptService\u0027 could not be found (are you missing a using directive or an assembly reference?)"
-          },
-          {
-            "code": "CS0246",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Services/TicketLookup.asmx.cs",
-            "line": 12,
-            "message": "The type or namespace name \u0027ScriptServiceAttribute\u0027 could not be found (are you missing a using directive or an assembly reference?)"
-          },
-          {
-            "code": "CS0246",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Services/TicketLookup.asmx.cs",
-            "line": 13,
-            "message": "The type or namespace name \u0027WebService\u0027 could not be found (are you missing a using directive or an assembly reference?)"
-          },
-          {
-            "code": "CS0246",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Services/TicketLookup.asmx.cs",
-            "line": 15,
-            "message": "The type or namespace name \u0027WebMethod\u0027 could not be found (are you missing a using directive or an assembly reference?)"
-          },
-          {
-            "code": "CS0246",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Services/TicketLookup.asmx.cs",
-            "line": 15,
-            "message": "The type or namespace name \u0027WebMethodAttribute\u0027 could not be found (are you missing a using directive or an assembly reference?)"
-          },
-          {
-            "code": "CS0103",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Services/TicketLookup.asmx.cs",
-            "line": 16,
-            "message": "The name \u0027ResponseFormat\u0027 does not exist in the current context"
-          },
-          {
-            "code": "CS0246",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Services/TicketLookup.asmx.cs",
-            "line": 16,
-            "message": "The type or namespace name \u0027ScriptMethod\u0027 could not be found (are you missing a using directive or an assembly reference?)"
-          },
-          {
-            "code": "CS0246",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Services/TicketLookup.asmx.cs",
-            "line": 16,
-            "message": "The type or namespace name \u0027ScriptMethodAttribute\u0027 could not be found (are you missing a using directive or an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Site.Master.cs",
-            "line": 2,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Site.Master.cs",
-            "line": 3,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0246",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Site.Master.cs",
-            "line": 8,
-            "message": "The type or namespace name \u0027MasterPage\u0027 could not be found (are you missing a using directive or an assembly reference?)"
-          },
-          {
-            "code": "CS0246",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Site.Master.cs",
-            "line": 37,
-            "message": "The type or namespace name \u0027LoginCancelEventArgs\u0027 could not be found (are you missing a using directive or an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Site.Master.designer.cs",
-            "line": 12,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Site.Master.designer.cs",
-            "line": 14,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Site.Master.designer.cs",
-            "line": 16,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Site.Master.designer.cs",
-            "line": 18,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Site.Master.designer.cs",
-            "line": 20,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Site.Master.designer.cs",
-            "line": 22,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Site.Master.designer.cs",
-            "line": 24,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Site.Master.designer.cs",
-            "line": 26,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Site.Master.designer.cs",
-            "line": 28,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Site.Master.designer.cs",
-            "line": 30,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Tickets/Browse.aspx.cs",
-            "line": 3,
-            "message": "The type or namespace name \u0027Services\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Tickets/Browse.aspx.cs",
-            "line": 4,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0246",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Tickets/Browse.aspx.cs",
-            "line": 89,
-            "message": "The type or namespace name \u0027GridViewPageEventArgs\u0027 could not be found (are you missing a using directive or an assembly reference?)"
-          },
-          {
-            "code": "CS0246",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Tickets/Browse.aspx.cs",
-            "line": 95,
-            "message": "The type or namespace name \u0027GridViewSortEventArgs\u0027 could not be found (are you missing a using directive or an assembly reference?)"
-          },
-          {
-            "code": "CS0246",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Tickets/Browse.aspx.cs",
-            "line": 110,
-            "message": "The type or namespace name \u0027GridViewCommandEventArgs\u0027 could not be found (are you missing a using directive or an assembly reference?)"
-          },
-          {
-            "code": "CS0246",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Tickets/Browse.aspx.cs",
-            "line": 123,
-            "message": "The type or namespace name \u0027GridViewRowEventArgs\u0027 could not be found (are you missing a using directive or an assembly reference?)"
-          },
-          {
-            "code": "CS0246",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Tickets/Browse.aspx.cs",
-            "line": 142,
-            "message": "The type or namespace name \u0027WebMethod\u0027 could not be found (are you missing a using directive or an assembly reference?)"
-          },
-          {
-            "code": "CS0246",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Tickets/Browse.aspx.cs",
-            "line": 142,
-            "message": "The type or namespace name \u0027WebMethodAttribute\u0027 could not be found (are you missing a using directive or an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Tickets/Browse.aspx.designer.cs",
-            "line": 12,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Tickets/Browse.aspx.designer.cs",
-            "line": 14,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Tickets/Browse.aspx.designer.cs",
-            "line": 16,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Tickets/Browse.aspx.designer.cs",
-            "line": 18,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Tickets/Browse.aspx.designer.cs",
-            "line": 20,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Tickets/Browse.aspx.designer.cs",
-            "line": 22,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Tickets/Browse.aspx.designer.cs",
-            "line": 24,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Tickets/Browse.aspx.designer.cs",
-            "line": 26,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Tickets/Browse.aspx.designer.cs",
-            "line": 28,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Tickets/Create.aspx.cs",
-            "line": 3,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0246",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Tickets/Create.aspx.cs",
-            "line": 123,
-            "message": "The type or namespace name \u0027ServerValidateEventArgs\u0027 could not be found (are you missing a using directive or an assembly reference?)"
-          },
-          {
-            "code": "CS0246",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Tickets/Create.aspx.cs",
-            "line": 129,
-            "message": "The type or namespace name \u0027ServerValidateEventArgs\u0027 could not be found (are you missing a using directive or an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Tickets/Create.aspx.designer.cs",
-            "line": 12,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Tickets/Create.aspx.designer.cs",
-            "line": 14,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Tickets/Create.aspx.designer.cs",
-            "line": 16,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Tickets/Create.aspx.designer.cs",
-            "line": 18,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Tickets/Create.aspx.designer.cs",
-            "line": 20,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Tickets/Create.aspx.designer.cs",
-            "line": 22,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Tickets/Create.aspx.designer.cs",
-            "line": 24,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Tickets/Create.aspx.designer.cs",
-            "line": 26,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Tickets/Create.aspx.designer.cs",
-            "line": 28,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Tickets/Create.aspx.designer.cs",
-            "line": 30,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Tickets/Create.aspx.designer.cs",
-            "line": 32,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Tickets/Create.aspx.designer.cs",
-            "line": 34,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Tickets/Create.aspx.designer.cs",
-            "line": 36,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Tickets/Create.aspx.designer.cs",
-            "line": 38,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Tickets/Create.aspx.designer.cs",
-            "line": 40,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Tickets/Create.aspx.designer.cs",
-            "line": 42,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Tickets/Create.aspx.designer.cs",
-            "line": 44,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Tickets/Create.aspx.designer.cs",
-            "line": 46,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Tickets/Create.aspx.designer.cs",
-            "line": 48,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Tickets/Create.aspx.designer.cs",
-            "line": 50,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Tickets/Create.aspx.designer.cs",
-            "line": 52,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Tickets/Create.aspx.designer.cs",
-            "line": 54,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Tickets/Create.aspx.designer.cs",
-            "line": 56,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Tickets/Create.aspx.designer.cs",
-            "line": 58,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Tickets/Create.aspx.designer.cs",
-            "line": 60,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Tickets/Create.aspx.designer.cs",
-            "line": 62,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Tickets/Create.aspx.designer.cs",
-            "line": 64,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Tickets/Create.aspx.designer.cs",
-            "line": 66,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Tickets/Create.aspx.designer.cs",
-            "line": 68,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Tickets/Create.aspx.designer.cs",
-            "line": 70,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Tickets/Detail.aspx.cs",
-            "line": 3,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0246",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Tickets/Detail.aspx.cs",
-            "line": 119,
-            "message": "The type or namespace name \u0027ServerValidateEventArgs\u0027 could not be found (are you missing a using directive or an assembly reference?)"
-          },
-          {
-            "code": "CS0246",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Tickets/Detail.aspx.cs",
-            "line": 150,
-            "message": "The type or namespace name \u0027ListControl\u0027 could not be found (are you missing a using directive or an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Tickets/Detail.aspx.designer.cs",
-            "line": 12,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Tickets/Detail.aspx.designer.cs",
-            "line": 14,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Tickets/Detail.aspx.designer.cs",
-            "line": 16,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Tickets/Detail.aspx.designer.cs",
-            "line": 18,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Tickets/Detail.aspx.designer.cs",
-            "line": 20,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Tickets/Detail.aspx.designer.cs",
-            "line": 22,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Tickets/Detail.aspx.designer.cs",
-            "line": 24,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Tickets/Detail.aspx.designer.cs",
-            "line": 26,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Tickets/Detail.aspx.designer.cs",
-            "line": 28,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Tickets/Detail.aspx.designer.cs",
-            "line": 30,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Tickets/Detail.aspx.designer.cs",
-            "line": 32,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Tickets/Detail.aspx.designer.cs",
-            "line": 34,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Tickets/Detail.aspx.designer.cs",
-            "line": 36,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Tickets/Detail.aspx.designer.cs",
-            "line": 38,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Tickets/Detail.aspx.designer.cs",
-            "line": 40,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Tickets/Detail.aspx.designer.cs",
-            "line": 42,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Tickets/Detail.aspx.designer.cs",
-            "line": 44,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Tickets/Detail.aspx.designer.cs",
-            "line": 46,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Tickets/Detail.aspx.designer.cs",
-            "line": 48,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Tickets/Detail.aspx.designer.cs",
-            "line": 50,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Tickets/Detail.aspx.designer.cs",
-            "line": 52,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Tickets/Detail.aspx.designer.cs",
-            "line": 54,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          },
-          {
-            "code": "CS0234",
-            "project": "src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj",
-            "file": "src/Larkspur.Helpdesk.Web/Tickets/Detail.aspx.designer.cs",
-            "line": 56,
-            "message": "The type or namespace name \u0027UI\u0027 does not exist in the namespace \u0027System.Web\u0027 (are you missing an assembly reference?)"
-          }
-        ],
-        "tests": null,
-        "hidden": {
-          "projects": 0,
-          "groups": [
-            {
-              "code": "CS0103",
-              "message": "The name \u0027ViewState\u0027 does not exist in the current context",
-              "count": 20,
-              "inTests": 0
-            },
-            {
-              "code": "CS0103",
-              "message": "The name \u0027Session\u0027 does not exist in the current context",
-              "count": 14,
-              "inTests": 0
-            },
-            {
-              "code": "CS0103",
-              "message": "The name \u0027Response\u0027 does not exist in the current context",
-              "count": 12,
-              "inTests": 0
-            },
-            {
-              "code": "CS0103",
-              "message": "The name \u0027FormsAuthentication\u0027 does not exist in the current context",
-              "count": 7,
-              "inTests": 0
-            },
-            {
-              "code": "CS0103",
-              "message": "The name \u0027IsPostBack\u0027 does not exist in the current context",
-              "count": 6,
-              "inTests": 0
-            },
-            {
-              "code": "CS0103",
-              "message": "The name \u0027IsValid\u0027 does not exist in the current context",
-              "count": 5,
-              "inTests": 0
-            },
-            {
-              "code": "CS0103",
-              "message": "The name \u0027Request\u0027 does not exist in the current context",
-              "count": 5,
-              "inTests": 0
-            },
-            {
-              "code": "CS0103",
-              "message": "The name \u0027Server\u0027 does not exist in the current context",
-              "count": 4,
-              "inTests": 0
-            },
-            {
-              "code": "CS0246",
-              "message": "The type or namespace name \u0027ListItem\u0027 could not be found (are you missing a using directive or an assembly reference?)",
-              "count": 4,
-              "inTests": 0
-            },
-            {
-              "code": "CS0103",
-              "message": "The name \u0027User\u0027 does not exist in the current context",
-              "count": 3,
-              "inTests": 0
-            },
-            {
-              "code": "CS0103",
-              "message": "The name \u0027DataControlRowType\u0027 does not exist in the current context",
-              "count": 2,
-              "inTests": 0
-            },
-            {
-              "code": "CS0246",
-              "message": "The type or namespace name \u0027FormsAuthenticationTicket\u0027 could not be found (are you missing a using directive or an assembly reference?)",
-              "count": 2,
-              "inTests": 0
-            },
-            {
-              "code": "CS1061",
-              "message": "\u0027HttpResponse\u0027 does not contain a definition for \u0027AddHeader\u0027 and no accessible extension method \u0027AddHeader\u0027 accepting a first argument of type \u0027HttpResponse\u0027 could be found (are you missing a using directive or an assembly reference?)",
-              "count": 2,
-              "inTests": 0
-            },
-            {
-              "code": "CS0021",
-              "message": "Cannot apply indexing with [] to an expression of type \u0027QueryString\u0027",
-              "count": 1,
-              "inTests": 0
-            },
-            {
-              "code": "CS0103",
-              "message": "The name \u0027Application\u0027 does not exist in the current context",
-              "count": 1,
-              "inTests": 0
-            },
-            {
-              "code": "CS0103",
-              "message": "The name \u0027Context\u0027 does not exist in the current context",
-              "count": 1,
-              "inTests": 0
-            },
-            {
-              "code": "CS0103",
-              "message": "The name \u0027Form\u0027 does not exist in the current context",
-              "count": 1,
-              "inTests": 0
-            },
-            {
-              "code": "CS0103",
-              "message": "The name \u0027Master\u0027 does not exist in the current context",
-              "count": 1,
-              "inTests": 0
-            },
-            {
-              "code": "CS0103",
-              "message": "The name \u0027Page\u0027 does not exist in the current context",
-              "count": 1,
-              "inTests": 0
-            },
-            {
-              "code": "CS0103",
-              "message": "The name \u0027Title\u0027 does not exist in the current context",
-              "count": 1,
-              "inTests": 0
-            },
-            {
-              "code": "CS0246",
-              "message": "The type or namespace name \u0027FormsIdentity\u0027 could not be found (are you missing a using directive or an assembly reference?)",
-              "count": 1,
-              "inTests": 0
-            },
-            {
-              "code": "CS0246",
-              "message": "The type or namespace name \u0027HttpCookie\u0027 could not be found (are you missing a using directive or an assembly reference?)",
-              "count": 1,
-              "inTests": 0
-            },
-            {
-              "code": "CS0246",
-              "message": "The type or namespace name \u0027HyperLink\u0027 could not be found (are you missing a using directive or an assembly reference?)",
-              "count": 1,
-              "inTests": 0
-            },
-            {
-              "code": "CS1061",
-              "message": "\u0027HttpContext\u0027 does not contain a definition for \u0027Server\u0027 and no accessible extension method \u0027Server\u0027 accepting a first argument of type \u0027HttpContext\u0027 could be found (are you missing a using directive or an assembly reference?)",
-              "count": 1,
-              "inTests": 0
-            },
-            {
-              "code": "CS1061",
-              "message": "\u0027HttpResponse\u0027 does not contain a definition for \u0027TransmitFile\u0027 and no accessible extension method \u0027TransmitFile\u0027 accepting a first argument of type \u0027HttpResponse\u0027 could be found (are you missing a using directive or an assembly reference?)",
-              "count": 1,
-              "inTests": 0
-            },
-            {
-              "code": "CS1061",
-              "message": "\u0027IConfiguration\u0027 does not contain a definition for \u0027GetConnectionString\u0027 and no accessible extension method \u0027GetConnectionString\u0027 accepting a first argument of type \u0027IConfiguration\u0027 could be found (are you missing a using directive or an assembly reference?)",
-              "count": 1,
-              "inTests": 0
-            },
-            {
-              "code": "CS5001",
-              "message": "Program does not contain a static \u0027Main\u0027 method suitable for an entry point",
-              "count": 1,
-              "inTests": 0
-            }
-          ],
-          "checkedErrors": 142,
-          "matchedErrors": 142,
-          "extraErrors": 100,
-          "notLoaded": [],
-          "systemWebReferences": [],
-          "unreferencedAssemblyReferences": [],
-          "total": 100
-        },
-        "buildFixes": [
-          "forwarded-type-package src/Larkspur.Helpdesk.Web/Larkspur.Helpdesk.Web.csproj: added System.Data.SqlClient 4.9.1"
-        ],
-        "frameworkPackages": [],
-        "codemodFailures": 0,
-        "unwrittenFiles": 0
-      }
-    },
-    {
-      "name": "synthetic-fenwick-assets",
-      "metExpectations": true,
-      "result": {
-        "name": "synthetic-fenwick-assets",
-        "built": true,
-        "testsPassed": false,
-        "replayClean": false,
-        "costUsd": 0,
-        "steps": 19,
-        "failureReason": null,
-        "succeeded": false,
-        "notRun": [
-          "tests",
-          "replay"
-        ],
-        "buildErrors": [],
-        "tests": null,
-        "hidden": null,
-        "buildFixes": [],
-        "frameworkPackages": [],
-        "codemodFailures": 0,
-        "unwrittenFiles": 0
-      }
-    },
-    {
-      "name": "synthetic-fenwick-permits",
-      "metExpectations": true,
-      "result": {
-        "name": "synthetic-fenwick-permits",
-        "built": true,
-        "testsPassed": false,
-        "replayClean": false,
-        "costUsd": 0,
-        "steps": 16,
-        "failureReason": null,
-        "succeeded": false,
-        "notRun": [
-          "tests",
-          "replay"
-        ],
-        "buildErrors": [],
-        "tests": null,
-        "hidden": null,
-        "buildFixes": [],
-        "frameworkPackages": [],
-        "codemodFailures": 0,
-        "unwrittenFiles": 0
-      }
-    },
-    {
-      "name": "synthetic-fenwick-training",
-      "metExpectations": true,
-      "result": {
-        "name": "synthetic-fenwick-training",
-        "built": true,
-        "testsPassed": false,
-        "replayClean": false,
-        "costUsd": 0,
-        "steps": 16,
-        "failureReason": null,
-        "succeeded": false,
-        "notRun": [
-          "tests",
-          "replay"
-        ],
-        "buildErrors": [],
-        "tests": null,
-        "hidden": null,
-        "buildFixes": [],
-        "frameworkPackages": [],
-        "codemodFailures": 0,
-        "unwrittenFiles": 0
-      }
-    },
-    {
-      "name": "synthetic-fenwick-visitors",
-      "metExpectations": true,
-      "result": {
-        "name": "synthetic-fenwick-visitors",
-        "built": true,
-        "testsPassed": false,
-        "replayClean": false,
-        "costUsd": 0,
-        "steps": 16,
-        "failureReason": null,
-        "succeeded": false,
-        "notRun": [
-          "tests",
-          "replay"
-        ],
-        "buildErrors": [],
-        "tests": null,
         "hidden": null,
         "buildFixes": [],
         "frameworkPackages": [],
@@ -3119,7 +1799,7 @@
             },
             {
               "code": "CS0121",
-              "message": "The call is ambiguous between the following methods or properties: \u0027NuGetGallery.HttpRequestExtensions.DetermineClientCulture(Microsoft.AspNetCore.Http.HttpRequest) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-nuget-gallery-8ed4c428282540aab70d05c0c7ddf6bc/NuGetGallery/src/NuGetGallery/Extensions/HttpRequestExtensions.cs(20)]\u0027 and \u0027NuGetGallery.HttpRequestExtensions.DetermineClientCulture(Microsoft.AspNetCore.Http.HttpRequest) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-nuget-gallery-8ed4c428282540aab70d05c0c7ddf6bc/NuGetGallery/src/NuGetGallery/Extensions/HttpRequestExtensions.cs(30)]\u0027",
+              "message": "The call is ambiguous between the following methods or properties: \u0027NuGetGallery.HttpRequestExtensions.DetermineClientCulture(Microsoft.AspNetCore.Http.HttpRequest) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-nuget-gallery-cddd768fbc6f485c9666b226d0dda10b/NuGetGallery/src/NuGetGallery/Extensions/HttpRequestExtensions.cs(20)]\u0027 and \u0027NuGetGallery.HttpRequestExtensions.DetermineClientCulture(Microsoft.AspNetCore.Http.HttpRequest) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-nuget-gallery-cddd768fbc6f485c9666b226d0dda10b/NuGetGallery/src/NuGetGallery/Extensions/HttpRequestExtensions.cs(30)]\u0027",
               "count": 2,
               "inTests": 0
             },
@@ -9738,7 +8418,7 @@
             },
             {
               "code": "CS0121",
-              "message": "The call is ambiguous between the following methods or properties: \u0027YAF.Utils.Helpers.IPHelper.GetUserRealIPAddress(Microsoft.AspNetCore.Http.HttpRequest) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-yafnet-v2-8be0221b2a6a4c63ad03b99af9339027/YAFNET/yafsrc/YAF.Utils/Helpers/IPHelper.cs(137)]\u0027 and \u0027YAF.Utils.Helpers.IPHelper.GetUserRealIPAddress(Microsoft.AspNetCore.Http.HttpRequest) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-yafnet-v2-8be0221b2a6a4c63ad03b99af9339027/YAFNET/yafsrc/YAF.Utils/Helpers/IPHelper.cs(154)]\u0027",
+              "message": "The call is ambiguous between the following methods or properties: \u0027YAF.Utils.Helpers.IPHelper.GetUserRealIPAddress(Microsoft.AspNetCore.Http.HttpRequest) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-yafnet-v2-6328dd737ba14a20b608d22bf74ff32e/YAFNET/yafsrc/YAF.Utils/Helpers/IPHelper.cs(137)]\u0027 and \u0027YAF.Utils.Helpers.IPHelper.GetUserRealIPAddress(Microsoft.AspNetCore.Http.HttpRequest) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-yafnet-v2-6328dd737ba14a20b608d22bf74ff32e/YAFNET/yafsrc/YAF.Utils/Helpers/IPHelper.cs(154)]\u0027",
               "count": 21,
               "inTests": 0
             },
@@ -16998,7 +15678,7 @@
             },
             {
               "code": "CS0121",
-              "message": "The call is ambiguous between the following methods or properties: \u0027SmartStore.HttpExtensions.SafeGetHttpRequest(Microsoft.AspNetCore.Http.HttpContext) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-smartstore-net-125cc8d4ec014137abb1ea40cc053115/SmartStoreNET/src/Libraries/SmartStore.Core/Extensions/HttpExtensions.cs(40)]\u0027 and \u0027SmartStore.HttpExtensions.SafeGetHttpRequest(Microsoft.AspNetCore.Http.HttpContext) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-smartstore-net-125cc8d4ec014137abb1ea40cc053115/SmartStoreNET/src/Libraries/SmartStore.Core/Extensions/HttpExtensions.cs(55)]\u0027",
+              "message": "The call is ambiguous between the following methods or properties: \u0027SmartStore.HttpExtensions.SafeGetHttpRequest(Microsoft.AspNetCore.Http.HttpContext) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-smartstore-net-59c4f121a8694f25b1e5dec00f0bd317/SmartStoreNET/src/Libraries/SmartStore.Core/Extensions/HttpExtensions.cs(40)]\u0027 and \u0027SmartStore.HttpExtensions.SafeGetHttpRequest(Microsoft.AspNetCore.Http.HttpContext) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-smartstore-net-59c4f121a8694f25b1e5dec00f0bd317/SmartStoreNET/src/Libraries/SmartStore.Core/Extensions/HttpExtensions.cs(55)]\u0027",
               "count": 15,
               "inTests": 0
             },
@@ -17406,7 +16086,7 @@
             },
             {
               "code": "CS0121",
-              "message": "The call is ambiguous between the following methods or properties: \u0027SmartStore.HttpExtensions.IsHttps(Microsoft.AspNetCore.Http.HttpRequest) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-smartstore-net-125cc8d4ec014137abb1ea40cc053115/SmartStoreNET/src/Libraries/SmartStore.Core/Extensions/HttpExtensions.cs(151)]\u0027 and \u0027SmartStore.HttpExtensions.IsHttps(Microsoft.AspNetCore.Http.HttpRequest) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-smartstore-net-125cc8d4ec014137abb1ea40cc053115/SmartStoreNET/src/Libraries/SmartStore.Core/Extensions/HttpExtensions.cs(161)]\u0027",
+              "message": "The call is ambiguous between the following methods or properties: \u0027SmartStore.HttpExtensions.IsHttps(Microsoft.AspNetCore.Http.HttpRequest) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-smartstore-net-59c4f121a8694f25b1e5dec00f0bd317/SmartStoreNET/src/Libraries/SmartStore.Core/Extensions/HttpExtensions.cs(151)]\u0027 and \u0027SmartStore.HttpExtensions.IsHttps(Microsoft.AspNetCore.Http.HttpRequest) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-smartstore-net-59c4f121a8694f25b1e5dec00f0bd317/SmartStoreNET/src/Libraries/SmartStore.Core/Extensions/HttpExtensions.cs(161)]\u0027",
               "count": 8,
               "inTests": 0
             },
@@ -17736,7 +16416,7 @@
             },
             {
               "code": "CS0121",
-              "message": "The call is ambiguous between the following methods or properties: \u0027SmartStore.HttpExtensions.GetItem\u003CT\u003E(Microsoft.AspNetCore.Http.HttpContext, string, System.Func\u003CT\u003E, bool) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-smartstore-net-125cc8d4ec014137abb1ea40cc053115/SmartStoreNET/src/Libraries/SmartStore.Core/Extensions/HttpExtensions.cs(286)]\u0027 and \u0027SmartStore.HttpExtensions.GetItem\u003CT\u003E(Microsoft.AspNetCore.Http.HttpContext, string, System.Func\u003CT\u003E, bool) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-smartstore-net-125cc8d4ec014137abb1ea40cc053115/SmartStoreNET/src/Libraries/SmartStore.Core/Extensions/HttpExtensions.cs(292)]\u0027",
+              "message": "The call is ambiguous between the following methods or properties: \u0027SmartStore.HttpExtensions.GetItem\u003CT\u003E(Microsoft.AspNetCore.Http.HttpContext, string, System.Func\u003CT\u003E, bool) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-smartstore-net-59c4f121a8694f25b1e5dec00f0bd317/SmartStoreNET/src/Libraries/SmartStore.Core/Extensions/HttpExtensions.cs(286)]\u0027 and \u0027SmartStore.HttpExtensions.GetItem\u003CT\u003E(Microsoft.AspNetCore.Http.HttpContext, string, System.Func\u003CT\u003E, bool) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-smartstore-net-59c4f121a8694f25b1e5dec00f0bd317/SmartStoreNET/src/Libraries/SmartStore.Core/Extensions/HttpExtensions.cs(292)]\u0027",
               "count": 6,
               "inTests": 0
             },
@@ -17858,36 +16538,6 @@
               "code": "CS1519",
               "message": "Invalid token \u0027.\u0027 in a member declaration",
               "count": 6,
-              "inTests": 0
-            },
-            {
-              "code": "CS0102",
-              "message": "The type \u0027\u003Cinvalid-global-code\u003E\u0027 already contains a definition for \u0027Component\u0027",
-              "count": 5,
-              "inTests": 0
-            },
-            {
-              "code": "CS0102",
-              "message": "The type \u0027\u003Cinvalid-global-code\u003E\u0027 already contains a definition for \u0027Html\u0027",
-              "count": 5,
-              "inTests": 0
-            },
-            {
-              "code": "CS0102",
-              "message": "The type \u0027\u003Cinvalid-global-code\u003E\u0027 already contains a definition for \u0027Json\u0027",
-              "count": 5,
-              "inTests": 0
-            },
-            {
-              "code": "CS0102",
-              "message": "The type \u0027\u003Cinvalid-global-code\u003E\u0027 already contains a definition for \u0027ModelExpressionProvider\u0027",
-              "count": 5,
-              "inTests": 0
-            },
-            {
-              "code": "CS0102",
-              "message": "The type \u0027\u003Cinvalid-global-code\u003E\u0027 already contains a definition for \u0027Url\u0027",
-              "count": 5,
               "inTests": 0
             },
             {
@@ -18014,6 +16664,36 @@
               "code": "CS1061",
               "message": "\u0027IResponseCookies\u0027 does not contain a definition for \u0027Set\u0027 and no accessible extension method \u0027Set\u0027 accepting a first argument of type \u0027IResponseCookies\u0027 could be found (are you missing a using directive or an assembly reference?)",
               "count": 5,
+              "inTests": 0
+            },
+            {
+              "code": "CS0102",
+              "message": "The type \u0027\u003Cinvalid-global-code\u003E\u0027 already contains a definition for \u0027Component\u0027",
+              "count": 4,
+              "inTests": 0
+            },
+            {
+              "code": "CS0102",
+              "message": "The type \u0027\u003Cinvalid-global-code\u003E\u0027 already contains a definition for \u0027Html\u0027",
+              "count": 4,
+              "inTests": 0
+            },
+            {
+              "code": "CS0102",
+              "message": "The type \u0027\u003Cinvalid-global-code\u003E\u0027 already contains a definition for \u0027Json\u0027",
+              "count": 4,
+              "inTests": 0
+            },
+            {
+              "code": "CS0102",
+              "message": "The type \u0027\u003Cinvalid-global-code\u003E\u0027 already contains a definition for \u0027ModelExpressionProvider\u0027",
+              "count": 4,
+              "inTests": 0
+            },
+            {
+              "code": "CS0102",
+              "message": "The type \u0027\u003Cinvalid-global-code\u003E\u0027 already contains a definition for \u0027Url\u0027",
+              "count": 4,
               "inTests": 0
             },
             {
@@ -18414,7 +17094,7 @@
             },
             {
               "code": "CS0121",
-              "message": "The call is ambiguous between the following methods or properties: \u0027SmartStore.HttpExtensions.IsAdminArea(Microsoft.AspNetCore.Http.HttpRequest) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-smartstore-net-125cc8d4ec014137abb1ea40cc053115/SmartStoreNET/src/Presentation/SmartStore.Web.Framework/Extensions/HttpExtensions.cs(18)]\u0027 and \u0027SmartStore.HttpExtensions.IsAdminArea(Microsoft.AspNetCore.Http.HttpRequest) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-smartstore-net-125cc8d4ec014137abb1ea40cc053115/SmartStoreNET/src/Presentation/SmartStore.Web.Framework/Extensions/HttpExtensions.cs(28)]\u0027",
+              "message": "The call is ambiguous between the following methods or properties: \u0027SmartStore.HttpExtensions.IsAdminArea(Microsoft.AspNetCore.Http.HttpRequest) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-smartstore-net-59c4f121a8694f25b1e5dec00f0bd317/SmartStoreNET/src/Presentation/SmartStore.Web.Framework/Extensions/HttpExtensions.cs(18)]\u0027 and \u0027SmartStore.HttpExtensions.IsAdminArea(Microsoft.AspNetCore.Http.HttpRequest) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-smartstore-net-59c4f121a8694f25b1e5dec00f0bd317/SmartStoreNET/src/Presentation/SmartStore.Web.Framework/Extensions/HttpExtensions.cs(28)]\u0027",
               "count": 3,
               "inTests": 0
             },
@@ -19038,7 +17718,7 @@
             },
             {
               "code": "CS0121",
-              "message": "The call is ambiguous between the following methods or properties: \u0027SmartStore.Core.WebHelper.IsStaticResourceRequested(Microsoft.AspNetCore.Http.HttpRequest) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-smartstore-net-125cc8d4ec014137abb1ea40cc053115/SmartStoreNET/src/Libraries/SmartStore.Core/WebHelper.cs(369)]\u0027 and \u0027SmartStore.Core.WebHelper.IsStaticResourceRequested(Microsoft.AspNetCore.Http.HttpRequest) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-smartstore-net-125cc8d4ec014137abb1ea40cc053115/SmartStoreNET/src/Libraries/SmartStore.Core/WebHelper.cs(375)]\u0027",
+              "message": "The call is ambiguous between the following methods or properties: \u0027SmartStore.Core.WebHelper.IsStaticResourceRequested(Microsoft.AspNetCore.Http.HttpRequest) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-smartstore-net-59c4f121a8694f25b1e5dec00f0bd317/SmartStoreNET/src/Libraries/SmartStore.Core/WebHelper.cs(369)]\u0027 and \u0027SmartStore.Core.WebHelper.IsStaticResourceRequested(Microsoft.AspNetCore.Http.HttpRequest) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-smartstore-net-59c4f121a8694f25b1e5dec00f0bd317/SmartStoreNET/src/Libraries/SmartStore.Core/WebHelper.cs(375)]\u0027",
               "count": 2,
               "inTests": 0
             },
@@ -20946,13 +19626,13 @@
             },
             {
               "code": "CS0121",
-              "message": "The call is ambiguous between the following methods or properties: \u0027SmartStore.HttpExtensions.IsPublicArea(Microsoft.AspNetCore.Http.HttpRequest) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-smartstore-net-125cc8d4ec014137abb1ea40cc053115/SmartStoreNET/src/Presentation/SmartStore.Web.Framework/Extensions/HttpExtensions.cs(50)]\u0027 and \u0027SmartStore.HttpExtensions.IsPublicArea(Microsoft.AspNetCore.Http.HttpRequest) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-smartstore-net-125cc8d4ec014137abb1ea40cc053115/SmartStoreNET/src/Presentation/SmartStore.Web.Framework/Extensions/HttpExtensions.cs(60)]\u0027",
+              "message": "The call is ambiguous between the following methods or properties: \u0027SmartStore.HttpExtensions.IsPublicArea(Microsoft.AspNetCore.Http.HttpRequest) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-smartstore-net-59c4f121a8694f25b1e5dec00f0bd317/SmartStoreNET/src/Presentation/SmartStore.Web.Framework/Extensions/HttpExtensions.cs(50)]\u0027 and \u0027SmartStore.HttpExtensions.IsPublicArea(Microsoft.AspNetCore.Http.HttpRequest) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-smartstore-net-59c4f121a8694f25b1e5dec00f0bd317/SmartStoreNET/src/Presentation/SmartStore.Web.Framework/Extensions/HttpExtensions.cs(60)]\u0027",
               "count": 1,
               "inTests": 0
             },
             {
               "code": "CS0121",
-              "message": "The call is ambiguous between the following methods or properties: \u0027SmartStore.HttpExtensions.IsStaticResourceRequested(Microsoft.AspNetCore.Http.HttpContext) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-smartstore-net-125cc8d4ec014137abb1ea40cc053115/SmartStoreNET/src/Libraries/SmartStore.Core/Extensions/HttpExtensions.cs(183)]\u0027 and \u0027SmartStore.HttpExtensions.IsStaticResourceRequested(Microsoft.AspNetCore.Http.HttpContext) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-smartstore-net-125cc8d4ec014137abb1ea40cc053115/SmartStoreNET/src/Libraries/SmartStore.Core/Extensions/HttpExtensions.cs(192)]\u0027",
+              "message": "The call is ambiguous between the following methods or properties: \u0027SmartStore.HttpExtensions.IsStaticResourceRequested(Microsoft.AspNetCore.Http.HttpContext) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-smartstore-net-59c4f121a8694f25b1e5dec00f0bd317/SmartStoreNET/src/Libraries/SmartStore.Core/Extensions/HttpExtensions.cs(183)]\u0027 and \u0027SmartStore.HttpExtensions.IsStaticResourceRequested(Microsoft.AspNetCore.Http.HttpContext) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-smartstore-net-59c4f121a8694f25b1e5dec00f0bd317/SmartStoreNET/src/Libraries/SmartStore.Core/Extensions/HttpExtensions.cs(192)]\u0027",
               "count": 1,
               "inTests": 0
             },
@@ -23261,7 +21941,7 @@
               "errors": 14
             },
             {
-              "reference": "Telerik.Web.Mvc.dll (package quelvo-eval-smartstore-net-125cc8d4ec014137abb1ea40cc053115)",
+              "reference": "Telerik.Web.Mvc.dll (package quelvo-eval-smartstore-net-59c4f121a8694f25b1e5dec00f0bd317)",
               "errors": 2
             },
             {
@@ -23271,7 +21951,7 @@
           ],
           "unreferencedAssemblyReferences": [
             {
-              "reference": "Telerik.Web.Mvc.dll (package quelvo-eval-smartstore-net-125cc8d4ec014137abb1ea40cc053115)",
+              "reference": "Telerik.Web.Mvc.dll (package quelvo-eval-smartstore-net-59c4f121a8694f25b1e5dec00f0bd317)",
               "errors": 474
             },
             {
@@ -23279,7 +21959,7 @@
               "errors": 156
             }
           ],
-          "total": 12403
+          "total": 12398
         },
         "buildFixes": [
           "package-downgrade Libraries/SmartStore.Core/SmartStore.Core.csproj: Microsoft.Bcl.AsyncInterfaces 1.1.0 -\u003E 8.0.0",
@@ -25294,7 +23974,7 @@
             },
             {
               "code": "CS0121",
-              "message": "The call is ambiguous between the following methods or properties: \u0027Umbraco.Web.HttpCookieExtensions.ExpireCookie(Microsoft.AspNetCore.Http.HttpContext, string) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-1ef0582a7c554bd2880aca325cbf5668/Umbraco8/src/Umbraco.Web/HttpCookieExtensions.cs(61)]\u0027 and \u0027Umbraco.Web.HttpCookieExtensions.ExpireCookie(Microsoft.AspNetCore.Http.HttpContext, string) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-1ef0582a7c554bd2880aca325cbf5668/Umbraco8/src/Umbraco.Web/HttpCookieExtensions.cs(85)]\u0027",
+              "message": "The call is ambiguous between the following methods or properties: \u0027Umbraco.Web.HttpCookieExtensions.ExpireCookie(Microsoft.AspNetCore.Http.HttpContext, string) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-3071509dea01485e981b3de23b9a2e6b/Umbraco8/src/Umbraco.Web/HttpCookieExtensions.cs(61)]\u0027 and \u0027Umbraco.Web.HttpCookieExtensions.ExpireCookie(Microsoft.AspNetCore.Http.HttpContext, string) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-3071509dea01485e981b3de23b9a2e6b/Umbraco8/src/Umbraco.Web/HttpCookieExtensions.cs(85)]\u0027",
               "count": 7,
               "inTests": 0
             },
@@ -25498,7 +24178,7 @@
             },
             {
               "code": "CS0121",
-              "message": "The call is ambiguous between the following methods or properties: \u0027Umbraco.Web.HttpCookieExtensions.GetCookieValue(Microsoft.AspNetCore.Http.HttpRequest, string) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-1ef0582a7c554bd2880aca325cbf5668/Umbraco8/src/Umbraco.Web/HttpCookieExtensions.cs(149)]\u0027 and \u0027Umbraco.Web.HttpCookieExtensions.GetCookieValue(Microsoft.AspNetCore.Http.HttpRequest, string) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-1ef0582a7c554bd2880aca325cbf5668/Umbraco8/src/Umbraco.Web/HttpCookieExtensions.cs(168)]\u0027",
+              "message": "The call is ambiguous between the following methods or properties: \u0027Umbraco.Web.HttpCookieExtensions.GetCookieValue(Microsoft.AspNetCore.Http.HttpRequest, string) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-3071509dea01485e981b3de23b9a2e6b/Umbraco8/src/Umbraco.Web/HttpCookieExtensions.cs(149)]\u0027 and \u0027Umbraco.Web.HttpCookieExtensions.GetCookieValue(Microsoft.AspNetCore.Http.HttpRequest, string) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-3071509dea01485e981b3de23b9a2e6b/Umbraco8/src/Umbraco.Web/HttpCookieExtensions.cs(168)]\u0027",
               "count": 5,
               "inTests": 0
             },
@@ -25606,13 +24286,13 @@
             },
             {
               "code": "CS0121",
-              "message": "The call is ambiguous between the following methods or properties: \u0027Umbraco.Web.Security.AuthenticationExtensions.GetCurrentIdentity(Microsoft.AspNetCore.Http.HttpContext, bool) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-1ef0582a7c554bd2880aca325cbf5668/Umbraco8/src/Umbraco.Web/Security/AuthenticationExtensions.cs(98)]\u0027 and \u0027Umbraco.Web.Security.AuthenticationExtensions.GetCurrentIdentity(Microsoft.AspNetCore.Http.HttpContext, bool) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-1ef0582a7c554bd2880aca325cbf5668/Umbraco8/src/Umbraco.Web/Security/AuthenticationExtensions.cs(140)]\u0027",
+              "message": "The call is ambiguous between the following methods or properties: \u0027Umbraco.Web.Security.AuthenticationExtensions.GetCurrentIdentity(Microsoft.AspNetCore.Http.HttpContext, bool) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-3071509dea01485e981b3de23b9a2e6b/Umbraco8/src/Umbraco.Web/Security/AuthenticationExtensions.cs(98)]\u0027 and \u0027Umbraco.Web.Security.AuthenticationExtensions.GetCurrentIdentity(Microsoft.AspNetCore.Http.HttpContext, bool) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-3071509dea01485e981b3de23b9a2e6b/Umbraco8/src/Umbraco.Web/Security/AuthenticationExtensions.cs(140)]\u0027",
               "count": 4,
               "inTests": 0
             },
             {
               "code": "CS0121",
-              "message": "The call is ambiguous between the following methods or properties: \u0027Umbraco.Web.Security.AuthenticationExtensions.GetUmbracoAuthTicket(Microsoft.AspNetCore.Http.HttpContext) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-1ef0582a7c554bd2880aca325cbf5668/Umbraco8/src/Umbraco.Web/Security/AuthenticationExtensions.cs(216)]\u0027 and \u0027Umbraco.Web.Security.AuthenticationExtensions.GetUmbracoAuthTicket(Microsoft.AspNetCore.Http.HttpContext) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-1ef0582a7c554bd2880aca325cbf5668/Umbraco8/src/Umbraco.Web/Security/AuthenticationExtensions.cs(222)]\u0027",
+              "message": "The call is ambiguous between the following methods or properties: \u0027Umbraco.Web.Security.AuthenticationExtensions.GetUmbracoAuthTicket(Microsoft.AspNetCore.Http.HttpContext) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-3071509dea01485e981b3de23b9a2e6b/Umbraco8/src/Umbraco.Web/Security/AuthenticationExtensions.cs(216)]\u0027 and \u0027Umbraco.Web.Security.AuthenticationExtensions.GetUmbracoAuthTicket(Microsoft.AspNetCore.Http.HttpContext) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-3071509dea01485e981b3de23b9a2e6b/Umbraco8/src/Umbraco.Web/Security/AuthenticationExtensions.cs(222)]\u0027",
               "count": 4,
               "inTests": 0
             },
@@ -25852,13 +24532,13 @@
             },
             {
               "code": "CS0121",
-              "message": "The call is ambiguous between the following methods or properties: \u0027Umbraco.Web.HttpCookieExtensions.GetPreviewCookieValue(Microsoft.AspNetCore.Http.HttpRequest) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-1ef0582a7c554bd2880aca325cbf5668/Umbraco8/src/Umbraco.Web/HttpCookieExtensions.cs(103)]\u0027 and \u0027Umbraco.Web.HttpCookieExtensions.GetPreviewCookieValue(Microsoft.AspNetCore.Http.HttpRequest) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-1ef0582a7c554bd2880aca325cbf5668/Umbraco8/src/Umbraco.Web/HttpCookieExtensions.cs(108)]\u0027",
+              "message": "The call is ambiguous between the following methods or properties: \u0027Umbraco.Web.HttpCookieExtensions.GetPreviewCookieValue(Microsoft.AspNetCore.Http.HttpRequest) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-3071509dea01485e981b3de23b9a2e6b/Umbraco8/src/Umbraco.Web/HttpCookieExtensions.cs(103)]\u0027 and \u0027Umbraco.Web.HttpCookieExtensions.GetPreviewCookieValue(Microsoft.AspNetCore.Http.HttpRequest) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-3071509dea01485e981b3de23b9a2e6b/Umbraco8/src/Umbraco.Web/HttpCookieExtensions.cs(108)]\u0027",
               "count": 3,
               "inTests": 0
             },
             {
               "code": "CS0121",
-              "message": "The call is ambiguous between the following methods or properties: \u0027Umbraco.Web.Security.AuthenticationExtensions.UmbracoLogout(Microsoft.AspNetCore.Http.HttpContext) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-1ef0582a7c554bd2880aca325cbf5668/Umbraco8/src/Umbraco.Web/Security/AuthenticationExtensions.cs(146)]\u0027 and \u0027Umbraco.Web.Security.AuthenticationExtensions.UmbracoLogout(Microsoft.AspNetCore.Http.HttpContext) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-1ef0582a7c554bd2880aca325cbf5668/Umbraco8/src/Umbraco.Web/Security/AuthenticationExtensions.cs(156)]\u0027",
+              "message": "The call is ambiguous between the following methods or properties: \u0027Umbraco.Web.Security.AuthenticationExtensions.UmbracoLogout(Microsoft.AspNetCore.Http.HttpContext) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-3071509dea01485e981b3de23b9a2e6b/Umbraco8/src/Umbraco.Web/Security/AuthenticationExtensions.cs(146)]\u0027 and \u0027Umbraco.Web.Security.AuthenticationExtensions.UmbracoLogout(Microsoft.AspNetCore.Http.HttpContext) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-3071509dea01485e981b3de23b9a2e6b/Umbraco8/src/Umbraco.Web/Security/AuthenticationExtensions.cs(156)]\u0027",
               "count": 3,
               "inTests": 0
             },
@@ -26164,13 +24844,13 @@
             },
             {
               "code": "CS0121",
-              "message": "The call is ambiguous between the following methods or properties: \u0027Umbraco.Web.HttpRequestExtensions.GetItemAsString(Microsoft.AspNetCore.Http.HttpRequest, string, string) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-1ef0582a7c554bd2880aca325cbf5668/Umbraco8/src/Umbraco.Web/HttpRequestExtensions.cs(35)]\u0027 and \u0027Umbraco.Web.HttpRequestExtensions.GetItemAsString(Microsoft.AspNetCore.Http.HttpRequest, string, string) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-1ef0582a7c554bd2880aca325cbf5668/Umbraco8/src/Umbraco.Web/HttpRequestExtensions.cs(47)]\u0027",
+              "message": "The call is ambiguous between the following methods or properties: \u0027Umbraco.Web.HttpRequestExtensions.GetItemAsString(Microsoft.AspNetCore.Http.HttpRequest, string, string) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-3071509dea01485e981b3de23b9a2e6b/Umbraco8/src/Umbraco.Web/HttpRequestExtensions.cs(35)]\u0027 and \u0027Umbraco.Web.HttpRequestExtensions.GetItemAsString(Microsoft.AspNetCore.Http.HttpRequest, string, string) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-3071509dea01485e981b3de23b9a2e6b/Umbraco8/src/Umbraco.Web/HttpRequestExtensions.cs(47)]\u0027",
               "count": 2,
               "inTests": 0
             },
             {
               "code": "CS0121",
-              "message": "The call is ambiguous between the following methods or properties: \u0027Umbraco.Web.Security.AuthenticationExtensions.RenewUmbracoAuthTicket(Microsoft.AspNetCore.Http.HttpContext) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-1ef0582a7c554bd2880aca325cbf5668/Umbraco8/src/Umbraco.Web/Security/AuthenticationExtensions.cs(167)]\u0027 and \u0027Umbraco.Web.Security.AuthenticationExtensions.RenewUmbracoAuthTicket(Microsoft.AspNetCore.Http.HttpContext) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-1ef0582a7c554bd2880aca325cbf5668/Umbraco8/src/Umbraco.Web/Security/AuthenticationExtensions.cs(179)]\u0027",
+              "message": "The call is ambiguous between the following methods or properties: \u0027Umbraco.Web.Security.AuthenticationExtensions.RenewUmbracoAuthTicket(Microsoft.AspNetCore.Http.HttpContext) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-3071509dea01485e981b3de23b9a2e6b/Umbraco8/src/Umbraco.Web/Security/AuthenticationExtensions.cs(167)]\u0027 and \u0027Umbraco.Web.Security.AuthenticationExtensions.RenewUmbracoAuthTicket(Microsoft.AspNetCore.Http.HttpContext) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-3071509dea01485e981b3de23b9a2e6b/Umbraco8/src/Umbraco.Web/Security/AuthenticationExtensions.cs(179)]\u0027",
               "count": 2,
               "inTests": 0
             },
@@ -27298,31 +25978,31 @@
             },
             {
               "code": "CS0121",
-              "message": "The call is ambiguous between the following methods or properties: \u0027Umbraco.Core.HttpContextExtensions.GetContextItem\u003CT\u003E(Microsoft.AspNetCore.Http.HttpContext, string) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-1ef0582a7c554bd2880aca325cbf5668/Umbraco8/src/Umbraco.Core/HttpContextExtensions.cs(8)]\u0027 and \u0027Umbraco.Core.HttpContextExtensions.GetContextItem\u003CT\u003E(Microsoft.AspNetCore.Http.HttpContext, string) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-1ef0582a7c554bd2880aca325cbf5668/Umbraco8/src/Umbraco.Core/HttpContextExtensions.cs(17)]\u0027",
+              "message": "The call is ambiguous between the following methods or properties: \u0027Umbraco.Core.HttpContextExtensions.GetContextItem\u003CT\u003E(Microsoft.AspNetCore.Http.HttpContext, string) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-3071509dea01485e981b3de23b9a2e6b/Umbraco8/src/Umbraco.Core/HttpContextExtensions.cs(8)]\u0027 and \u0027Umbraco.Core.HttpContextExtensions.GetContextItem\u003CT\u003E(Microsoft.AspNetCore.Http.HttpContext, string) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-3071509dea01485e981b3de23b9a2e6b/Umbraco8/src/Umbraco.Core/HttpContextExtensions.cs(17)]\u0027",
               "count": 1,
               "inTests": 0
             },
             {
               "code": "CS0121",
-              "message": "The call is ambiguous between the following methods or properties: \u0027Umbraco.Web.HttpCookieExtensions.HasCookie(Microsoft.AspNetCore.Http.HttpRequest, string) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-1ef0582a7c554bd2880aca325cbf5668/Umbraco8/src/Umbraco.Web/HttpCookieExtensions.cs(179)]\u0027 and \u0027Umbraco.Web.HttpCookieExtensions.HasCookie(Microsoft.AspNetCore.Http.HttpRequest, string) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-1ef0582a7c554bd2880aca325cbf5668/Umbraco8/src/Umbraco.Web/HttpCookieExtensions.cs(190)]\u0027",
+              "message": "The call is ambiguous between the following methods or properties: \u0027Umbraco.Web.HttpCookieExtensions.HasCookie(Microsoft.AspNetCore.Http.HttpRequest, string) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-3071509dea01485e981b3de23b9a2e6b/Umbraco8/src/Umbraco.Web/HttpCookieExtensions.cs(179)]\u0027 and \u0027Umbraco.Web.HttpCookieExtensions.HasCookie(Microsoft.AspNetCore.Http.HttpRequest, string) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-3071509dea01485e981b3de23b9a2e6b/Umbraco8/src/Umbraco.Web/HttpCookieExtensions.cs(190)]\u0027",
               "count": 1,
               "inTests": 0
             },
             {
               "code": "CS0121",
-              "message": "The call is ambiguous between the following methods or properties: \u0027Umbraco.Web.HttpCookieExtensions.HasCookieValue(Microsoft.AspNetCore.Http.HttpRequest, string) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-1ef0582a7c554bd2880aca325cbf5668/Umbraco8/src/Umbraco.Web/HttpCookieExtensions.cs(201)]\u0027 and \u0027Umbraco.Web.HttpCookieExtensions.HasCookieValue(Microsoft.AspNetCore.Http.HttpRequest, string) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-1ef0582a7c554bd2880aca325cbf5668/Umbraco8/src/Umbraco.Web/HttpCookieExtensions.cs(214)]\u0027",
+              "message": "The call is ambiguous between the following methods or properties: \u0027Umbraco.Web.HttpCookieExtensions.HasCookieValue(Microsoft.AspNetCore.Http.HttpRequest, string) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-3071509dea01485e981b3de23b9a2e6b/Umbraco8/src/Umbraco.Web/HttpCookieExtensions.cs(201)]\u0027 and \u0027Umbraco.Web.HttpCookieExtensions.HasCookieValue(Microsoft.AspNetCore.Http.HttpRequest, string) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-3071509dea01485e981b3de23b9a2e6b/Umbraco8/src/Umbraco.Web/HttpCookieExtensions.cs(214)]\u0027",
               "count": 1,
               "inTests": 0
             },
             {
               "code": "CS0121",
-              "message": "The call is ambiguous between the following methods or properties: \u0027Umbraco.Web.HttpCookieExtensions.HasPreviewCookie(Microsoft.AspNetCore.Http.HttpRequest) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-1ef0582a7c554bd2880aca325cbf5668/Umbraco8/src/Umbraco.Web/HttpCookieExtensions.cs(118)]\u0027 and \u0027Umbraco.Web.HttpCookieExtensions.HasPreviewCookie(Microsoft.AspNetCore.Http.HttpRequest) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-1ef0582a7c554bd2880aca325cbf5668/Umbraco8/src/Umbraco.Web/HttpCookieExtensions.cs(128)]\u0027",
+              "message": "The call is ambiguous between the following methods or properties: \u0027Umbraco.Web.HttpCookieExtensions.HasPreviewCookie(Microsoft.AspNetCore.Http.HttpRequest) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-3071509dea01485e981b3de23b9a2e6b/Umbraco8/src/Umbraco.Web/HttpCookieExtensions.cs(118)]\u0027 and \u0027Umbraco.Web.HttpCookieExtensions.HasPreviewCookie(Microsoft.AspNetCore.Http.HttpRequest) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-3071509dea01485e981b3de23b9a2e6b/Umbraco8/src/Umbraco.Web/HttpCookieExtensions.cs(128)]\u0027",
               "count": 1,
               "inTests": 0
             },
             {
               "code": "CS0121",
-              "message": "The call is ambiguous between the following methods or properties: \u0027Umbraco.Web.HttpRequestExtensions.GetItemAs\u003CT\u003E(Microsoft.AspNetCore.Http.HttpRequest, string) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-1ef0582a7c554bd2880aca325cbf5668/Umbraco8/src/Umbraco.Web/HttpRequestExtensions.cs(60)]\u0027 and \u0027Umbraco.Web.HttpRequestExtensions.GetItemAs\u003CT\u003E(Microsoft.AspNetCore.Http.HttpRequest, string) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-1ef0582a7c554bd2880aca325cbf5668/Umbraco8/src/Umbraco.Web/HttpRequestExtensions.cs(79)]\u0027",
+              "message": "The call is ambiguous between the following methods or properties: \u0027Umbraco.Web.HttpRequestExtensions.GetItemAs\u003CT\u003E(Microsoft.AspNetCore.Http.HttpRequest, string) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-3071509dea01485e981b3de23b9a2e6b/Umbraco8/src/Umbraco.Web/HttpRequestExtensions.cs(60)]\u0027 and \u0027Umbraco.Web.HttpRequestExtensions.GetItemAs\u003CT\u003E(Microsoft.AspNetCore.Http.HttpRequest, string) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-umbraco-8-3071509dea01485e981b3de23b9a2e6b/Umbraco8/src/Umbraco.Web/HttpRequestExtensions.cs(79)]\u0027",
               "count": 1,
               "inTests": 0
             },
@@ -36203,7 +34883,7 @@
             },
             {
               "code": "CS0121",
-              "message": "The call is ambiguous between the following methods or properties: \u0027Orchard.Utility.Extensions.HttpRequestExtensions.ToRootUrlString(Microsoft.AspNetCore.Http.HttpRequest) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-orchard-1-10-32c914bfc06b46b2818f25a4b3df6c67/Orchard/src/Orchard/Utility/Extensions/HttpRequestExtensions.cs(13)]\u0027 and \u0027Orchard.Utility.Extensions.HttpRequestExtensions.ToRootUrlString(Microsoft.AspNetCore.Http.HttpRequest) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-orchard-1-10-32c914bfc06b46b2818f25a4b3df6c67/Orchard/src/Orchard/Utility/Extensions/HttpRequestExtensions.cs(22)]\u0027",
+              "message": "The call is ambiguous between the following methods or properties: \u0027Orchard.Utility.Extensions.HttpRequestExtensions.ToRootUrlString(Microsoft.AspNetCore.Http.HttpRequest) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-orchard-1-10-ad0b2e6ec3c440a79a5f3c72da80e1df/Orchard/src/Orchard/Utility/Extensions/HttpRequestExtensions.cs(13)]\u0027 and \u0027Orchard.Utility.Extensions.HttpRequestExtensions.ToRootUrlString(Microsoft.AspNetCore.Http.HttpRequest) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-orchard-1-10-ad0b2e6ec3c440a79a5f3c72da80e1df/Orchard/src/Orchard/Utility/Extensions/HttpRequestExtensions.cs(22)]\u0027",
               "count": 3,
               "inTests": 0
             },
@@ -36881,7 +35561,7 @@
             },
             {
               "code": "CS0121",
-              "message": "The call is ambiguous between the following methods or properties: \u0027Orchard.Utility.Extensions.HttpRequestExtensions.ToApplicationRootUrlString(Microsoft.AspNetCore.Http.HttpRequest) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-orchard-1-10-32c914bfc06b46b2818f25a4b3df6c67/Orchard/src/Orchard/Utility/Extensions/HttpRequestExtensions.cs(31)]\u0027 and \u0027Orchard.Utility.Extensions.HttpRequestExtensions.ToApplicationRootUrlString(Microsoft.AspNetCore.Http.HttpRequest) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-orchard-1-10-32c914bfc06b46b2818f25a4b3df6c67/Orchard/src/Orchard/Utility/Extensions/HttpRequestExtensions.cs(41)]\u0027",
+              "message": "The call is ambiguous between the following methods or properties: \u0027Orchard.Utility.Extensions.HttpRequestExtensions.ToApplicationRootUrlString(Microsoft.AspNetCore.Http.HttpRequest) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-orchard-1-10-ad0b2e6ec3c440a79a5f3c72da80e1df/Orchard/src/Orchard/Utility/Extensions/HttpRequestExtensions.cs(31)]\u0027 and \u0027Orchard.Utility.Extensions.HttpRequestExtensions.ToApplicationRootUrlString(Microsoft.AspNetCore.Http.HttpRequest) [/var/folders/0w/bp1dsgws4p157rh4j_gdkbvc0000gn/T/quelvo-eval-orchard-1-10-ad0b2e6ec3c440a79a5f3c72da80e1df/Orchard/src/Orchard/Utility/Extensions/HttpRequestExtensions.cs(41)]\u0027",
               "count": 2,
               "inTests": 0
             },

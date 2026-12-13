@@ -6,7 +6,7 @@
       "commonShapes": false,
       "repo": "quelvo-corpus",
       "path": "CarrotCakeCMS-MVC",
-      "commit": "3bce1ed938937078874ecd0ad8cc25f861f774e0",
+      "commit": "883a051d4762cf78116fc6fb6d5127f6d53da112",
       "shapes": [
         "mvc5",
         "owin",
@@ -24,7 +24,7 @@
       "commonShapes": false,
       "repo": "quelvo-corpus",
       "path": "joinrpg-net",
-      "commit": "3bce1ed938937078874ecd0ad8cc25f861f774e0",
+      "commit": "883a051d4762cf78116fc6fb6d5127f6d53da112",
       "shapes": [
         "mvc5",
         "webapi2",

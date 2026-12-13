@@ -217,3 +217,4 @@ Most ADRs below record a single codemod or eval detail. These ten carry the desi
 | [0219](0219-open-source-fresh-repo.md) | Quelvo is open source under MIT, in a fresh public repo that also holds the site; business material removed, the legacy-app profile generalised |
 | [0220](0220-fewer-adrs.md) | ADRs only for decisions someone would re-argue or reverse; details go in commits, PRs and docs; the index opens with a "Start here" list |
 | [0221](0221-public-corpus-fresh-repo.md) | quelvo-corpus is public too, from a fresh repo (`3bce1ed`); synthetic apps MIT; manifests re-pinned, both repos read each other without tokens |
+| [0222](0222-two-invented-apps.md) | The corpus keeps two invented apps at its top level, MarloweFleet (Fleet + Tidewater.Platform) and PinecrestBookings; read-only API, Web Forms app and Fenwick family dropped; recorder probe moves to Fleet; entry names keep `synthetic-` |
