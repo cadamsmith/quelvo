@@ -893,6 +893,121 @@ public class GlobalAsaxProgramCodemodTests
         changes.Notes.ShouldHaveSingleItem().ShouldContain(why);
     }
 
+    private const string UnityGlobal = """
+        using System.Linq;
+        using System.Web;
+        using System.Web.Mvc;
+        using Unity;
+        using Unity.AspNet.Mvc;
+
+        namespace Tides
+        {
+            public class MvcApplication : HttpApplication
+            {
+                protected void Application_Start()
+                {
+                    Seed.Run();
+                    RegisterDependencyResolver();
+                    GlobalFilters.Filters.Add((AuditFilter)DependencyResolver.Current.GetService<AuditFilter>());
+                }
+
+                private static void RegisterDependencyResolver()
+                {
+                    var container = new UnityContainer();
+                    container.RegisterType<IClock, SystemClock>();
+
+                    DependencyResolver.SetResolver(new UnityDependencyResolver(container));
+
+                    var oldProvider = FilterProviders.Providers.Single(f => f is FilterAttributeFilterProvider);
+                    FilterProviders.Providers.Remove(oldProvider);
+
+                    var provider = new UnityFilterAttributeFilterProvider(container);
+                    FilterProviders.Providers.Add(provider);
+                }
+            }
+        }
+
+        """;
+
+    private static ProjectSnapshot UnityProject(string registerTypes = "")
+    {
+        var project = Project("",
+            ("Seed.cs", "namespace Tides { public static class Seed { public static void Run() { } } }\n"),
+            ("AuditFilter.cs", "namespace Tides.Filters { public class AuditFilter : ActionFilterAttribute { [Dependency] public IClock Clock { get; set; } } }\n"),
+            ("App_Start/UnityConfig.cs", "using System;\nusing Unity;\n\nnamespace Tides\n{\n    public static class UnityConfig\n    {\n"
+                                         + "        public static IUnityContainer Container => new UnityContainer();\n\n"
+                                         + $"        public static void RegisterTypes(IUnityContainer container)\n        {{\n{registerTypes}        }}\n    }}\n}}\n"),
+            ("App_Start/UnityMvcActivator.cs", "using Unity.AspNet.Mvc;\n\n[assembly: WebActivatorEx.PreApplicationStartMethod(typeof(Tides.UnityMvcActivator), nameof(Tides.UnityMvcActivator.Start))]\n\n"
+                                               + "namespace Tides\n{\n    public static class UnityMvcActivator\n    {\n        public static void Start()\n        {\n"
+                                               + "            DependencyResolver.SetResolver(new UnityDependencyResolver(UnityConfig.Container));\n        }\n    }\n}\n"),
+            ("Filters/UnityFilterAttributeFilterProvider.cs", "public class UnityFilterAttributeFilterProvider : FilterAttributeFilterProvider\n{\n"
+                                                              + "    private readonly IUnityContainer _container;\n\n    public UnityFilterAttributeFilterProvider(IUnityContainer container) { _container = container; }\n\n"
+                                                              + "    protected override IEnumerable<FilterAttribute> GetActionAttributes(ControllerContext c, ActionDescriptor a)\n    {\n"
+                                                              + "        var attributes = base.GetActionAttributes(c, a).ToList();\n        foreach (var attribute in attributes) { _container.BuildUp(attribute.GetType(), attribute); }\n"
+                                                              + "        return attributes;\n    }\n}\n"));
+        var files = project.Files.ToDictionary();
+        files["Global.asax.cs"] = UnityGlobal;
+        files[ProjectFile] = "<Project Sdk=\"Microsoft.NET.Sdk.Web\">\n  <ItemGroup>\n    <PackageReference Include=\"Unity\" Version=\"5.11.7\" />\n"
+                             + "    <PackageReference Include=\"Unity.Abstractions\" Version=\"5.11.1\" />\n    <PackageReference Include=\"Unity.Container\" Version=\"5.11.1\" />\n  </ItemGroup>\n</Project>\n";
+        return new ProjectSnapshot(ProjectFile, files);
+    }
+
+    [Fact]
+    public void Keeps_a_Unity_container_set_as_the_resolver_and_fills_it_after_Build()
+    {
+        var changes = _codemod.Apply(UnityProject());
+
+        var program = changes.Files["Program.cs"].ShouldNotBeNull();
+        program.ShouldContain("var unityContainer = new UnityContainer();\nbuilder.Host.UseUnityServiceProvider(unityContainer);\n");
+        program.ShouldContain("    .AddControllersAsServices();");
+        program.ShouldContain("builder.Services.AddSingleton<IFilterProvider>(new UnityFilterBuildUp(unityContainer));");
+        program.ShouldContain("    options.Filters.Add(new AuditFilter());");
+        program.ShouldContain("using Tides.Filters;\n");
+        program.ShouldContain("Seed.Run();\nMvcApplication.RegisterDependencyResolver(unityContainer);\n");
+        program.IndexOf("UseUnityServiceProvider", StringComparison.Ordinal).ShouldBeLessThan(program.IndexOf("builder.Build()", StringComparison.Ordinal));
+        program.IndexOf("RegisterDependencyResolver(unityContainer)", StringComparison.Ordinal).ShouldBeGreaterThan(program.IndexOf("builder.Build()", StringComparison.Ordinal));
+
+        changes.Files["Global.asax.cs"].ShouldBe("""
+            using System.Linq;
+            using System.Web;
+            using System.Web.Mvc;
+            using Unity;
+
+            namespace Tides
+            {
+                public class MvcApplication : HttpApplication
+                {
+                    protected void Application_Start()
+                    {
+                    }
+
+                    internal static void RegisterDependencyResolver(IUnityContainer container)
+                    {
+                        container.RegisterType<IClock, SystemClock>();
+                    }
+                }
+            }
+
+            """);
+        changes.Files["UnityFilterBuildUp.cs"].ShouldNotBeNull().ShouldContain("namespace Tides\n{\n    /// <summary>");
+        changes.Files["App_Start/UnityMvcActivator.cs"].ShouldBeNull();
+        changes.Files["App_Start/UnityConfig.cs"].ShouldBeNull();
+        changes.Files["Filters/UnityFilterAttributeFilterProvider.cs"].ShouldBeNull();
+        changes.Files[ProjectFile].ShouldBe("<Project Sdk=\"Microsoft.NET.Sdk.Web\">\n  <ItemGroup>\n"
+                                            + "    <PackageReference Include=\"Unity.Abstractions\" Version=\"5.11.7\" />\n    <PackageReference Include=\"Unity.Container\" Version=\"5.11.11\" />\n"
+                                            + "    <PackageReference Include=\"Unity.Microsoft.DependencyInjection\" Version=\"5.11.5\" />\n  </ItemGroup>\n</Project>\n");
+    }
+
+    [Fact]
+    public void Keeps_Unity_template_files_whose_RegisterTypes_registers_types()
+    {
+        var changes = _codemod.Apply(UnityProject("            container.RegisterType<IClock, SystemClock>();\n"));
+
+        changes.Files.ContainsKey("App_Start/UnityMvcActivator.cs").ShouldBeFalse();
+        changes.Files.ContainsKey("App_Start/UnityConfig.cs").ShouldBeFalse();
+        changes.Notes.ShouldContain(n => n.Contains("UnityConfig.RegisterTypes registers types", StringComparison.Ordinal));
+    }
+
     [Fact]
     public void Drops_the_using_of_a_namespace_whose_files_it_deleted()
     {

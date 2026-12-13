@@ -441,12 +441,38 @@ public sealed partial class GlobalAsaxProgramCodemod : IProjectCodemod
             var webApi = false;
             var bundlesLeft = false;
             var container = Container(statements);
+            _unity = container is null ? Unity(statements) : null;
             AreaSetup? areas = null;
 
             foreach (var statement in statements)
             {
                 if (container is not null && container.StartStatements.Contains(statement))
                 {
+                    removed.Add(statement);
+                    continue;
+                }
+
+                // ADR 0229: the Unity setup fills the container Program.cs gave the host, after Build(), in this order.
+                if (_unity is not null && statement == _unity.Call)
+                {
+                    program.Startup.Add($"{global.Identifier.ValueText}.{_unity.Method.Identifier.ValueText}(unityContainer);");
+                    if (global.Ancestors().OfType<BaseNamespaceDeclarationSyntax>().FirstOrDefault() is { } unityNamespace)
+                    {
+                        program.Usings.Add(unityNamespace.Name.ToString());
+                    }
+
+                    removed.Add(statement);
+                    continue;
+                }
+
+                if (_unity?.GlobalFilters.FirstOrDefault(f => f.Statement == statement) is { Filter: { } unityFilter } globalFilter)
+                {
+                    program.Filters.Add(unityFilter);
+                    if (globalFilter.Namespace is { } filterNamespace)
+                    {
+                        program.Usings.Add(filterNamespace);
+                    }
+
                     removed.Add(statement);
                     continue;
                 }
@@ -585,6 +611,11 @@ public sealed partial class GlobalAsaxProgramCodemod : IProjectCodemod
                 ExternalContainer(container);
             }
 
+            if (_unity is not null)
+            {
+                UnityFiles();
+            }
+
             DropUsingsOfDeletedNamespaces();
             return new ProjectChanges(_files, _notes);
         }
@@ -595,6 +626,7 @@ public sealed partial class GlobalAsaxProgramCodemod : IProjectCodemod
             {
                 var edits = removed.Select(s => (WholeLine(globalSource.Content, s), ""))
                     .Concat(moved.Select(m => (MemberSpan(globalSource.Content, m), "")))
+                    .Concat(_unity?.GlobalEdits ?? [])
                     .ToList();
                 _files[globalSource.Path] = StaticClass(events, start, edits);
                 return;
@@ -619,10 +651,11 @@ public sealed partial class GlobalAsaxProgramCodemod : IProjectCodemod
             {
                 var content = globalSource.Content;
                 var builder = new StringBuilder(content);
-                var spans = removed.Select(s => WholeLine(content, s)).Concat(moved.Select(m => MemberSpan(content, m)));
-                foreach (var span in spans.OrderByDescending(s => s.Start))
+                var spans = removed.Select(s => (Span: WholeLine(content, s), Text: "")).Concat(moved.Select(m => (Span: MemberSpan(content, m), Text: "")))
+                    .Concat(_unity?.GlobalEdits ?? []);
+                foreach (var (span, text) in spans.OrderByDescending(s => s.Span.Start))
                 {
-                    builder.Remove(span.Start, span.Length);
+                    builder.Remove(span.Start, span.Length).Insert(span.Start, text);
                 }
 
                 _files[globalSource.Path] = WithoutDeadUsings(builder.ToString());
@@ -1240,6 +1273,15 @@ public sealed partial class GlobalAsaxProgramCodemod : IProjectCodemod
                 usings.Add("Microsoft.AspNetCore.Mvc.Authorization");
             }
 
+            if (_unity is not null)
+            {
+                usings.UnionWith(["Unity", "Unity.Microsoft.DependencyInjection", "Microsoft.AspNetCore.Mvc.Filters", "Microsoft.Extensions.DependencyInjection"]);
+                if (global.Ancestors().OfType<BaseNamespaceDeclarationSyntax>().FirstOrDefault() is { } unityNs)
+                {
+                    usings.Add(unityNs.Name.ToString());
+                }
+            }
+
             if (views)
             {
                 usings.Add("Microsoft.AspNetCore.Mvc.Rendering");
@@ -1316,6 +1358,15 @@ public sealed partial class GlobalAsaxProgramCodemod : IProjectCodemod
                 text.AppendLine(ContainerRegistration(container, globalSource.Path));
             }
 
+            if (_unity is not null)
+            {
+                text.AppendLine("// Unity stays the app's container (ADR 0229). Its registrations are added after Build(), by the setup");
+                text.AppendLine("// Application_Start ran; Unity reads registrations made after the provider is built.");
+                text.AppendLine("var unityContainer = new UnityContainer();");
+                text.AppendLine("builder.Host.UseUnityServiceProvider(unityContainer);");
+                text.AppendLine();
+            }
+
             // ADR 0115: Web API had no plain-text formatter (a string went out as JSON) and wrote null as a 200 "null".
             // Only without MVC, whose string actions wrote text.
             var webApiFormatters = webApi && !mvc;
@@ -1367,7 +1418,21 @@ public sealed partial class GlobalAsaxProgramCodemod : IProjectCodemod
                 text.Append(ViewOptions(clientValidationOff));
             }
 
+            if (_unity is not null)
+            {
+                // Unity creates the controllers, so their [Dependency] properties are set; ASP.NET Core's activator sets none.
+                text.AppendLine();
+                text.Append("    .AddControllersAsServices()");
+            }
+
             text.AppendLine(";");
+            if (_unity is not null)
+            {
+                text.AppendLine();
+                text.AppendLine("// Filter attributes' [Dependency] properties, as Unity.Mvc's filter provider set them (ADR 0229).");
+                text.AppendLine("builder.Services.AddSingleton<IFilterProvider>(new UnityFilterBuildUp(unityContainer));");
+            }
+
             if (antiforgeryFrames)
             {
                 text.AppendLine();

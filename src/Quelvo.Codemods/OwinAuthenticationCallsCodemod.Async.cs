@@ -62,9 +62,9 @@ public sealed partial class OwinAuthenticationCallsCodemod
             var calls = Calls(method).ToList();
             var named = Named(method).ToList();
 
-            // An action MVC finds by name (ADR 0124).
+            // An action MVC finds by name (ADR 0124), that no code of the project calls on its controller.
             if (AspNetCoreReceivers.InController(method) && method.Modifiers.Any(SyntaxKind.PublicKeyword)
-                && !method.Modifiers.Any(SyntaxKind.StaticKeyword) && calls.Count == 0 && named.Count == 0
+                && !method.Modifiers.Any(SyntaxKind.StaticKeyword) && !calls.Any(c => CallsAction(c, method)) && named.Count == 0
                 && method.ReturnType is not GenericNameSyntax { Identifier.ValueText: "Task" } and not IdentifierNameSyntax { Identifier.ValueText: "Task" })
             {
                 changed[method] = method.ReturnType is PredefinedTypeSyntax { Keyword.RawKind: (int)SyntaxKind.VoidKeyword }
@@ -137,19 +137,50 @@ public sealed partial class OwinAuthenticationCallsCodemod
             return _calls.Select(c => c.Call).Where(c => c.ArgumentList.Arguments.Count <= parameters && c.Expression switch
             {
                 IdentifierNameSyntax id => id.Identifier.ValueText == name,
-                MemberAccessExpressionSyntax access => access.Name.Identifier.ValueText == name && Manager(access.Expression) is null,
+                // Not a call on an OWIN authentication manager itself (Context.Authentication.SignIn in a handler).
+                MemberAccessExpressionSyntax access => access.Name.Identifier.ValueText == name && Manager(access.Expression) is null
+                                                       && access.Expression is not MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Authentication" },
                 MemberBindingExpressionSyntax binding => binding.Name.Identifier.ValueText == name,
                 _ => false,
             });
         }
 
-        /// <summary>The method's name used other than as a call target or a declaration (a method group, <c>nameof</c>).</summary>
+        /// <summary>
+        /// A call that can reach the action: bare or through <c>this</c>/<c>base</c> in its class, or on an instance of its
+        /// controller (<c>new HomeController().Index()</c>, or a name declared as one). <c>repository.Create(x)</c> is not.
+        /// </summary>
+        private static bool CallsAction(InvocationExpressionSyntax call, MethodDeclarationSyntax action)
+        {
+            var controller = action.FirstAncestorOrSelf<ClassDeclarationSyntax>()!.Identifier.ValueText;
+            return call.Expression switch
+            {
+                IdentifierNameSyntax or MemberAccessExpressionSyntax { Expression: ThisExpressionSyntax or BaseExpressionSyntax } =>
+                    call.FirstAncestorOrSelf<ClassDeclarationSyntax>() is { } caller
+                    && (caller.Identifier.ValueText == controller || caller.BaseList?.Types.Any(t => t.Type.ToString().EndsWith(controller, StringComparison.Ordinal)) == true),
+                MemberAccessExpressionSyntax { Expression: ObjectCreationExpressionSyntax created } => created.Type.ToString().EndsWith(controller, StringComparison.Ordinal),
+                MemberAccessExpressionSyntax { Expression: IdentifierNameSyntax receiver } =>
+                    call.FirstAncestorOrSelf<MemberDeclarationSyntax>()?.DescendantNodes().Any(n => n switch
+                    {
+                        VariableDeclarationSyntax v => v.Variables.Any(d => d.Identifier.ValueText == receiver.Identifier.ValueText)
+                                                       && (v.Type.ToString().EndsWith(controller, StringComparison.Ordinal)
+                                                           || v.Variables.Any(d => d.Initializer?.Value is ObjectCreationExpressionSyntax o && o.Type.ToString().EndsWith(controller, StringComparison.Ordinal))),
+                        ParameterSyntax p => p.Identifier.ValueText == receiver.Identifier.ValueText && p.Type?.ToString().EndsWith(controller, StringComparison.Ordinal) == true,
+                        _ => false,
+                    }) == true,
+                _ => true,
+            };
+        }
+
+        /// <summary>The method's name used other than as a call target or a declaration (a method group); <c>nameof</c> does not count.</summary>
         private IEnumerable<SimpleNameSyntax> Named(MethodDeclarationSyntax method) =>
             sources.SelectMany(s => s.Root.DescendantNodes().OfType<IdentifierNameSyntax>())
                 .Where(i => i.Identifier.ValueText == method.Identifier.ValueText
                             && !(i.Parent is InvocationExpressionSyntax inv && inv.Expression == i)
-                            && !(i.Parent is MemberAccessExpressionSyntax ma && ma.Name == i && ma.Parent is InvocationExpressionSyntax inv2 && inv2.Expression == ma)
-                            && !(i.Parent is MemberAccessExpressionSyntax owner && owner.Expression == i));
+                            && !(i.Parent is MemberAccessExpressionSyntax ma && ma.Name == i
+                                 && (ma.Parent is InvocationExpressionSyntax inv2 && inv2.Expression == ma || ma.Expression is not (ThisExpressionSyntax or BaseExpressionSyntax)))
+                            && i.Parent is not MemberBindingExpressionSyntax
+                            && !(i.Parent is MemberAccessExpressionSyntax owner && owner.Expression == i)
+                            && !i.Ancestors().OfType<InvocationExpressionSyntax>().Any(n => n.Expression is IdentifierNameSyntax { Identifier.ValueText: "nameof" }));
 
         public bool UsesTask(Source source) => _changed.Any(c => c.Value is not null && c.Key.SyntaxTree == source.Root.SyntaxTree);
 
