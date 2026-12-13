@@ -18,7 +18,8 @@ namespace Quelvo.Codemods;
 /// <item><c>Client</c> or <c>ServerAndClient</c>: <c>private, max-age=N</c> → <c>Location = ResponseCacheLocation.Client</c>.</item>
 /// <item><c>Server</c> or <c>None</c>: <c>no-cache</c> → <c>Location = ResponseCacheLocation.None</c>.</item>
 /// </list>
-/// <para><c>NoStore</c> and <c>VaryByHeader</c> keep their names (both set response headers). <c>VaryByParam</c> keyed
+/// <para><c>NoStore</c> and <c>VaryByHeader</c> keep their names (both set response headers), and so does <c>Order</c>,
+/// the filter's order. <c>VaryByParam</c> keyed
 /// the server's copy only, and goes. Left: <c>CacheProfile</c>, <c>SqlDependency</c>, <c>VaryByCustom</c>,
 /// <c>VaryByContentEncoding</c>, positional arguments, and a cacheable one with no <c>Duration</c> (ASP.NET Core refuses
 /// it at startup). <c>using System.Web.UI;</c> goes when the file names no other type of that namespace.</para>
@@ -91,7 +92,7 @@ public sealed partial class OutputCacheResponseCacheCodemod : ICodemod
             arguments[name] = argument.Expression;
         }
 
-        if (arguments.Keys.Any(k => k is not ("Duration" or "Location" or "NoStore" or "VaryByParam" or "VaryByHeader")))
+        if (arguments.Keys.Any(k => k is not ("Duration" or "Location" or "NoStore" or "VaryByParam" or "VaryByHeader" or "Order")))
         {
             return null;
         }
@@ -145,6 +146,11 @@ public sealed partial class OutputCacheResponseCacheCodemod : ICodemod
         if (arguments.TryGetValue("VaryByHeader", out var header))
         {
             parts.Add($"VaryByHeader = {header}");
+        }
+
+        if (arguments.TryGetValue("Order", out var order))
+        {
+            parts.Add($"Order = {order}");
         }
 
         return $"ResponseCache({string.Join(", ", parts)})";
