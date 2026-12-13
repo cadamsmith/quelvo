@@ -47,14 +47,14 @@ public sealed class PostedFileFormFileCodemod : ICodemod
 
         var root = CSharpSyntaxTree.ParseText(file.Content).GetRoot();
         if (root.DescendantNodes().OfType<BaseTypeSyntax>().Any(b => IsLegacy(b.Type))
-            || root.DescendantNodes().OfType<GenericNameSyntax>().Any(g => g.Identifier.ValueText == "Mock" && g.TypeArgumentList.Arguments.Any(IsLegacy))
-            || root.DescendantNodes().OfType<ObjectCreationExpressionSyntax>().Any(c => IsLegacy(c.Type)))
+            || root.DescendantNodes().OfType<GenericNameSyntax>().Any(g => g.Identifier.ValueText == "Mock" && g.TypeArgumentList.Arguments.Any(IsLegacy)))
         {
             return file;
         }
 
         var edits = new List<(TextSpan Span, string Text)>();
-        foreach (var type in root.DescendantNodes().OfType<TypeSyntax>().Where(IsLegacy))
+        // new HttpPostedFileWrapper(file) wraps System.Web's HttpPostedFile: IFormFile has no constructor, so it is left.
+        foreach (var type in root.DescendantNodes().OfType<TypeSyntax>().Where(t => IsLegacy(t) && t.Parent is not ObjectCreationExpressionSyntax))
         {
             edits.Add((type.Span, "IFormFile"));
         }

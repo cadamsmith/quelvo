@@ -59,6 +59,15 @@ public class PostedFileFormFileCodemodTests
     }
 
     [Fact]
+    public void Leaves_a_wrapper_made_in_place_and_renames_the_rest()
+    {
+        // SmartStore: a wrapper around System.Web's HttpPostedFile, which IFormFile has no constructor for.
+        var once = _codemod.Apply(new CodemodFile("Extensions/Files.cs", "class T { HttpPostedFileBase M(HttpPostedFile f) => new HttpPostedFileWrapper(f); }\n"));
+
+        once.Content.ShouldEndWith("class T { IFormFile M(HttpPostedFile f) => new HttpPostedFileWrapper(f); }\n");
+    }
+
+    [Fact]
     public void Leaves_a_property_stream_the_class_reads_twice()
     {
         var once = _codemod.Apply(new CodemodFile("Models/Logo.cs",
@@ -80,8 +89,6 @@ public class PostedFileFormFileCodemodTests
     [Theory]
     // A test double: a person decides what it becomes.
     [InlineData("class StubFile : HttpPostedFileBase { }\n")]
-    // A wrapper made in place around System.Web's HttpPostedFile: IFormFile has no constructor.
-    [InlineData("class T { HttpPostedFileBase M(HttpPostedFile f) => new HttpPostedFileWrapper(f); }\n")]
     [InlineData("class T { void M() { var f = new Mock<HttpPostedFileBase>(); f.Setup(x => x.InputStream); } }\n")]
     // Only a comment or a string names it.
     [InlineData("class T { // HttpPostedFileBase\n string N = \"HttpPostedFileBase\"; }\n")]

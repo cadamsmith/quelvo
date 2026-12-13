@@ -100,6 +100,7 @@ public static class CodemodPipeline
         CodemodStep.Of(new AuthorizeAttributeFilterCodemod()),
         CodemodStep.Of(new FilterAttributeFilterCodemod()),
         CodemodStep.Of(new FilterContextMembersCodemod()), // after the filters' context types are ASP.NET Core's
+        CodemodStep.Of(new ControllerOnExceptionCodemod()),
         CodemodStep.Of(new UrlHelperFactoryCodemod()), // after request-context-httpcontext makes its argument an HttpContext
         CodemodStep.Of(new ClientValidationCodemod()),
         CodemodStep.Of(new WebApi2ControllerCodemod()),
