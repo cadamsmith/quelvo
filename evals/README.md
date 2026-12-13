@@ -49,3 +49,14 @@ committed version of `baselines/corpus.json`, read from git, as one page that lo
 gets per version, error counts beside that, the codes and shared failures now, and a log of what each version moved.
 `quelvo eval` refreshes it after a full run, with that run drawn as "not committed". `.githooks/post-merge` refreshes it
 after a pull once a clone opts in with `git config core.hooksPath .githooks`. The page is gitignored.
+
+## Nightly, on the site
+
+`.github/workflows/eval-nightly.yml` runs the eval every night and publishes `progress.json` to the `eval-data` branch;
+<https://quelvo.dev/evals/> draws it ([ADR 0223](../docs/decisions/0223-nightly-eval-on-the-site.md)).
+`quelvo eval-progress` writes that file: numbers only, for the current manifest's entries. The site's build-time copy is
+`site/src/data/eval-progress.json`; to refresh it from the published file:
+
+```sh
+curl -sL https://raw.githubusercontent.com/cadamsmith/quelvo/eval-data/progress.json -o site/src/data/eval-progress.json
+```

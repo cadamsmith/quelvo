@@ -12,7 +12,7 @@ namespace Quelvo.Evals;
 public static partial class EvalDashboard
 {
     /// <summary>The stages, in order, as <see cref="EvalComparison.Stage"/> ranks them.</summary>
-    private static readonly string[] StageNames = ["setup", "restore", "compile", "clean build", "tests pass"];
+    internal static readonly string[] StageNames = ["setup", "restore", "compile", "clean build", "tests pass"];
 
     private const int TopCodes = 6;
 
@@ -118,7 +118,7 @@ public static partial class EvalDashboard
     }
 
     /// <summary>Synthetic apps are the ones this repo invented (their names say so); the rest are real apps.</summary>
-    private static string Kind(string name) => name.StartsWith("synthetic-", StringComparison.Ordinal) ? "synthetic" : "real";
+    internal static string Kind(string name) => name.StartsWith("synthetic-", StringComparison.Ordinal) ? "synthetic" : "real";
 
     [GeneratedRegex(@"ADRs?\s+(?<n>\d{4})(?:(?:,\s*|\s+and\s+)(?<n>\d{4}))*")]
     private static partial Regex AdrNumber();
