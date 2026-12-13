@@ -145,6 +145,14 @@ public class EvalComparisonTests
     }
 
     [Fact]
+    public void Tests_that_run_for_the_first_time_are_better_even_when_some_fail()
+    {
+        // Bonobo Git Server: its test project built for the first time, and 270 of 327 tests failed.
+        Single(Result("a", false, Error("CS0246")), Tested("a", 327, 270)).Change.ShouldBe(EntryChange.Better);
+        Single(Result("a", true), Tested("a", 327, 270)).Change.ShouldBe(EntryChange.Same);
+    }
+
+    [Fact]
     public void Tests_that_no_longer_run_after_a_clean_build_are_a_regression()
     {
         var comparison = Single(Tested("a", 3, 1), Result("a", true));

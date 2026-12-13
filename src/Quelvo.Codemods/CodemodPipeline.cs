@@ -127,6 +127,7 @@ public static class CodemodPipeline
         CodemodStep.Of(new WebGridShimCodemod()), // after the views get their _ViewImports.cshtml (ADR 0230)
         CodemodStep.Of(new ToHtmlStringShimCodemod()), // likewise
         CodemodStep.Of(new EnumDropDownListShimCodemod()), // likewise
+        CodemodStep.Of(new HtmlHelperFactoryCodemod()), // ADR 0236
         CodemodStep.Of(new PartialAsyncCodemod()),
         CodemodStep.Of(new ConditionalBooleanAttributeCodemod()),
         CodemodStep.Of(new RazorHelperLocalFunctionCodemod()),

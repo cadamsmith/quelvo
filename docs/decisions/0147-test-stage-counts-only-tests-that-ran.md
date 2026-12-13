@@ -34,6 +34,10 @@ counters matched the run: 3 total, 2 executed, 1 passed, 1 failed, 1 not execute
   - no tests running after a clean build when some ran before.
 
   Fewer failed tests is not a regression, but it isn't counted as better either: only reaching a higher stage is.
+
+  Amended 2026-12-13 (owner's choice): failed tests are compared only when the baseline ran tests. An entry whose tests
+  run for the first time has reached a later stage and counts as better, whatever fails; its failures are the new
+  baseline. Bonobo Git Server's test project first built with 270 of 327 tests failing.
 - **eShop MVC's `testsPass` expectation becomes false**, per ADR 0082's rule. Its result is unchanged: it still fails
   on replay.
 - **No fixing of tests here.** Making static-context's NUnit 2 tests runnable is a separate step. It belongs in a

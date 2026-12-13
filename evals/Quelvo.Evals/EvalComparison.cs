@@ -97,7 +97,9 @@ public static class EvalComparison
             reasons.Add($"{now.CodemodFailures} codemod failure(s), was {old.CodemodFailures}");
         }
 
-        if ((now.Tests?.Failed ?? 0) > (old.Tests?.Failed ?? 0))
+        // Only against tests that ran before: an entry whose tests run for the first time has reached a later stage, and
+        // its failures are the new baseline (ADR 0147).
+        if ((old.Tests?.Executed ?? 0) > 0 && (now.Tests?.Failed ?? 0) > (old.Tests?.Failed ?? 0))
         {
             reasons.Add($"{now.Tests!.Failed} failed test(s), was {old.Tests?.Failed ?? 0}");
         }
