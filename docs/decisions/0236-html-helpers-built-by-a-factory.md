@@ -41,4 +41,8 @@ included.
   such a test then fails on that difference, which is the migration's to look at.
 - Left: `new HtmlHelper<T>(...)`, a container whose type has no `ViewData` (a mocked `IViewDataContainer` in Orchard's
   and NuGet's tests), and helpers built only for `AntiForgeryToken()`, which `IAntiforgery` replaces.
-- Eval: EVAL_RESULTS
+- `quelvo eval --baseline`, with MSTest's test SDK from the same PR: Bonobo Git Server builds clean for the first time,
+  test project included, and its tests run: 57 of 327 pass. The rest need a SQL Server (99), EF6's SQLite provider
+  registered without app.config (98), or the configuration holder set up in tests (73). Under ADR 0147 as amended, a
+  first test run is better, not a regression. Umbraco, Orchard, NuGet Gallery and SmartStore lose 45 errors between them;
+  SmartStore's `RenderAction` on the helper (1) is now reached. Totals 1,253 → 1,251 visible, 42,926 → 42,881 hidden.
