@@ -49,8 +49,9 @@ The owner chose the first.
 
 - Bonobo's startup check, and BlogEngine's provider choice, read the values from web.config again, per environment.
 - `Name` is the name the code asked for. Configuration keys ignore case, so it can differ in case from web.config's.
-- Each project that converts gets its own class. An entry passed to another project of the solution that has not
-  converted does not match that project's type, and fails to compile.
-- Left as they were: the collection itself (`foreach` over it, `Count`), and the connection strings of a
-  `Configuration` opened from a file.
+- A project uses the class of a project it references directly that has or writes one, so an entry handed from one
+  project to another matches (Umbraco's web project and Core, YAFNET, NuGet Gallery's tests). Two projects that do not
+  reference each other each get their own.
+- Left as they were: the collection itself (`foreach` over it, `Count`), the connection strings of a `Configuration`
+  opened from a file, and a `new ConnectionStringSettings(...)` added to them (YAFNET's installer writes web.config).
 - Eval: EVAL_RESULTS

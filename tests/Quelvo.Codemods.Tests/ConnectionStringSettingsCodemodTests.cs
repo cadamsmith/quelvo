@@ -84,6 +84,25 @@ public class ConnectionStringSettingsCodemodTests
     }
 
     [Fact]
+    public void Uses_the_class_of_a_referenced_project_that_writes_one()
+    {
+        // Umbraco's shape: the web project hands the entry to Core's code, which takes the type.
+        var core = new ProjectSnapshot("Quay.Core.csproj", new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["Quay.Core.csproj"] = "<Project Sdk=\"Microsoft.NET.Sdk\" />",
+            ["Database.cs"] = "namespace Quay.Core { public static class Database { public static object Of() => System.Configuration.ConfigurationManager.ConnectionStrings[\"A\"]; } }\n",
+        });
+        const string use = "using System.Configuration;\n\nnamespace Quay.Web\n{\n    public static class Install\n    {\n        public static void Run(ConnectionStringSettings settings) { }\n    }\n}\n";
+        var web = Project(("Install.cs", use)) with { References = [core] };
+
+        var changes = _codemod.Apply(web);
+
+        changes.Files.Keys.ShouldBe(["Install.cs"]);
+        changes.Files["Install.cs"].ShouldBe(use.Replace("Run(ConnectionStringSettings", "Run(global::Quay.Core.ConfiguredConnectionString", StringComparison.Ordinal));
+        _codemod.Apply(Project(("Install.cs", changes.Files["Install.cs"]!)) with { References = [core] }).ShouldBeSameAs(ProjectChanges.None);
+    }
+
+    [Fact]
     public void Leaves_a_project_with_its_own_type_of_that_name_with_a_note()
     {
         var changes = _codemod.Apply(Project(
@@ -95,10 +114,12 @@ public class ConnectionStringSettingsCodemodTests
     }
 
     [Theory]
-    // A project that is not SDK-style yet; a read of an opened Configuration's collection; the collection itself.
+    // A project that is not SDK-style yet; a read of an opened Configuration's collection; the collection itself; an entry
+    // added to an opened Configuration, which writes the file and takes System.Configuration's type.
     [InlineData("<Project ToolsVersion=\"15.0\" />", "public static class C { public static object Of() => ConfigurationManager.ConnectionStrings[\"A\"]; }\n")]
     [InlineData("<Project Sdk=\"Microsoft.NET.Sdk\" />", "public static class C { public static object Of(System.Configuration.Configuration c) => c.ConnectionStrings.ConnectionStrings[\"A\"]; }\n")]
     [InlineData("<Project Sdk=\"Microsoft.NET.Sdk\" />", "public static class C { public static int Of() => ConfigurationManager.ConnectionStrings.Count; }\n")]
+    [InlineData("<Project Sdk=\"Microsoft.NET.Sdk\" />", "public static class C { public static void Of(System.Configuration.Configuration c) => c.ConnectionStrings.ConnectionStrings.Add(new ConnectionStringSettings(\"A\", \"a\", \"p\")); }\n")]
     public void Leaves_other_code_alone(string projectText, string code)
     {
         _codemod.Apply(new ProjectSnapshot(ProjectFile, new Dictionary<string, string>(StringComparer.Ordinal)

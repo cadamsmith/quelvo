@@ -25,9 +25,10 @@ namespace Quelvo.Codemods;
 /// A file that no longer names <c>WebConfigurationManager</c> loses its <c>using System.Web.Configuration;</c>, a
 /// namespace .NET 10 does not have.</para>
 /// <para>Left: the collection itself (<c>foreach</c> over it, <c>Count</c>), connection strings of a
-/// <c>Configuration</c> opened from a file, and a project with another type named <c>ConfiguredConnectionString</c> or
-/// <c>CurrentConfiguration</c>, with a note. A project that passes the entry to another project of the solution gets its
-/// own type, which that project's does not convert to.</para>
+/// <c>Configuration</c> opened from a file, a <c>new ConnectionStringSettings(...)</c> added to one, and a project with another type named <c>ConfiguredConnectionString</c> or
+/// <c>CurrentConfiguration</c>, with a note.</para>
+/// <para>A project uses the class of a project it references directly that has or writes one, so an entry handed from
+/// one to the other matches.</para>
 /// </remarks>
 public sealed partial class ConnectionStringSettingsCodemod : IProjectCodemod
 {
@@ -54,7 +55,9 @@ public sealed partial class ConnectionStringSettingsCodemod : IProjectCodemod
             .Select(f => (Path: f.Key, Content: f.Value, Root: CSharpSyntaxTree.ParseText(f.Value).GetRoot()))
             .ToList();
         var rootNamespace = ConfigurationStaticAccessorCodemod.RootNamespace(project);
-        var qualified = $"global::{rootNamespace}.{TypeName}";
+        // A referenced project's class, where one has or writes it, so the entries one project hands another match.
+        var shared = project.References.OrderBy(r => r.ProjectFile, StringComparer.Ordinal).FirstOrDefault(WritesType);
+        var qualified = $"global::{(shared is null ? rootNamespace : ConfigurationStaticAccessorCodemod.RootNamespace(shared))}.{TypeName}";
         var sites = sources.Select(s => (s.Path, s.Content, s.Root, Edits: Edits(s.Root, qualified).ToList()))
             .Where(s => s.Edits.Count > 0)
             .ToList();
@@ -73,6 +76,17 @@ public sealed partial class ConnectionStringSettingsCodemod : IProjectCodemod
         }
 
         var newline = ConstructorInjection.NewlineOf(sites[0].Content);
+        var files = new Dictionary<string, string?>(StringComparer.Ordinal);
+        if (shared is not null)
+        {
+            foreach (var (path, content, root, edits) in sites)
+            {
+                files[path] = Rewritten(content, root, edits);
+            }
+
+            return new ProjectChanges(files, notes);
+        }
+
         var (holder, newHolder, problem) = ConfigurationStaticAccessorCodemod.EnsureHolder(project, sources.Select(s => s.Root), newline,
             "Connection strings and static code read configuration through it (ADR 0165, ADR 0235)");
         if (holder is null)
@@ -82,7 +96,6 @@ public sealed partial class ConnectionStringSettingsCodemod : IProjectCodemod
             return new ProjectChanges(new Dictionary<string, string?>(), notes);
         }
 
-        var files = new Dictionary<string, string?>(StringComparer.Ordinal);
         if (newHolder is { } file)
         {
             files[file.Key] = file.Value;
@@ -95,18 +108,29 @@ public sealed partial class ConnectionStringSettingsCodemod : IProjectCodemod
 
         foreach (var (path, content, root, edits) in sites)
         {
-            var all = edits.ToList();
-            if (WebConfigurationUsing().Match(content) is { Success: true } line
-                && !root.DescendantNodes().OfType<IdentifierNameSyntax>().Any(n => n.Identifier.ValueText == "WebConfigurationManager"
-                                                                                  && !edits.Any(e => e.Span.Contains(n.Span))))
-            {
-                all.Add((new TextSpan(line.Index, line.Length), ""));
-            }
-
-            files[path] = ConstructorInjection.ApplyEdits(content, all);
+            files[path] = Rewritten(content, root, edits);
         }
 
         return new ProjectChanges(files, notes);
+    }
+
+    /// <summary>A referenced project that has the class, or will write it when this codemod visits it.</summary>
+    private bool WritesType(ProjectSnapshot reference) =>
+        reference.Files.ContainsKey(ConfigurationStaticAccessorCodemod.Folder(reference) + TypeName + ".cs")
+        || (CanApply(reference) && reference.Files.Any(f => IsSource(f.Key) && f.Value.Length > 0
+                                                            && Edits(CSharpSyntaxTree.ParseText(f.Value).GetRoot(), "").Any()));
+
+    private static string Rewritten(string content, SyntaxNode root, List<(TextSpan Span, string Text)> edits)
+    {
+        var all = edits.ToList();
+        if (WebConfigurationUsing().Match(content) is { Success: true } line
+            && !root.DescendantNodes().OfType<IdentifierNameSyntax>().Any(n => n.Identifier.ValueText == "WebConfigurationManager"
+                                                                              && !edits.Any(e => e.Span.Contains(n.Span))))
+        {
+            all.Add((new TextSpan(line.Index, line.Length), ""));
+        }
+
+        return ConstructorInjection.ApplyEdits(content, all);
     }
 
     private static IEnumerable<(TextSpan Span, string Text)> Edits(SyntaxNode root, string qualified)
@@ -145,7 +169,8 @@ public sealed partial class ConnectionStringSettingsCodemod : IProjectCodemod
         PropertyDeclarationSyntax property => property.Type == type,
         MethodDeclarationSyntax method => method.ReturnType == type,
         CastExpressionSyntax cast => cast.Type == type,
-        ObjectCreationExpressionSyntax creation => creation.Type == type,
+        // Not one added to a collection of connection strings, which takes System.Configuration's (a config file written).
+        ObjectCreationExpressionSyntax creation => creation.Type == type && !AddedToConnectionStrings(creation),
         TypeArgumentListSyntax => true,
         ArrayTypeSyntax array => array.ElementType == type,
         NullableTypeSyntax => true,
@@ -153,6 +178,16 @@ public sealed partial class ConnectionStringSettingsCodemod : IProjectCodemod
         BinaryExpressionSyntax binary => binary.Right == type && binary.Kind() is SyntaxKind.AsExpression or SyntaxKind.IsExpression,
         _ => false,
     };
+
+    private static bool AddedToConnectionStrings(ObjectCreationExpressionSyntax creation) =>
+        creation.Parent is ArgumentSyntax { Parent.Parent: InvocationExpressionSyntax
+        {
+            Expression: MemberAccessExpressionSyntax
+            {
+                Name.Identifier.ValueText: "Add",
+                Expression: MemberAccessExpressionSyntax { Name.Identifier.ValueText: "ConnectionStrings" },
+            },
+        } };
 
     private static bool IsSource(string path) => path.EndsWith(".cs", StringComparison.OrdinalIgnoreCase);
 
