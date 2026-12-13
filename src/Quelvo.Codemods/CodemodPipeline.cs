@@ -75,6 +75,7 @@ public static class CodemodPipeline
         CodemodStep.Of(new AzureStorageApmCodemod()),
         CodemodStep.Of(new AzureStorageSyncShimCodemod()),
         CodemodStep.Of(new FormsSignInCodemod()),
+        CodemodStep.Of(new OwinAuthenticationCallsCodemod()),
         CodemodStep.Of(new JavaScriptSerializerCodemod()),
         CodemodStep.Of(new HttpRuntimeCacheCodemod()),
         CodemodStep.Of(new SystemWebCachingShimCodemod()),

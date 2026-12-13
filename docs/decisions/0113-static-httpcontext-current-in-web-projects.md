@@ -69,3 +69,4 @@ The same shape is in `synthetic-static-context`: static `CurrentUser`, `Flash` a
   - **static-context:** `CurrentUser` and `Flash` now read `CurrentHttpContext.Value.Session[...]`, which
     `session-typed-access` does not match yet.
 - Since ADR 0227 (2026-12-13), `aspnetcore-request-members` runs on the whole web project, not only on files that read `CurrentHttpContext.Value`.
+- Since ADR 0228 (2026-12-13), `httpcontext-current-accessor` also rewrites a web project's instance code, except in controllers and the application class.

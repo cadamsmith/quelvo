@@ -21,10 +21,10 @@ namespace Quelvo.Codemods;
 /// <c>HttpRequest</c> or <c>HttpResponse</c> get <c>using Microsoft.AspNetCore.Http;</c>. Members of the request and
 /// response that moved (<c>Url</c>, <c>RawUrl</c>, <c>UserHostAddress</c>, <c>ApplicationPath</c>, ...) are not
 /// rewritten here and fail to compile. Left alone: a project that already has a type or file named
-/// <c>CurrentHttpContext</c> (with a note), instance code in web projects (it can inject), and code reaching <c>HttpContext</c> through
+/// <c>CurrentHttpContext</c> (with a note), instance code of a web project's controllers and application class, and code reaching <c>HttpContext</c> through
 /// a using alias used other than as <c>X.Current</c>, and assignments to <c>HttpContext.Current</c> (a test installing a fake context).</para>
-/// <para>In a web project only reads in static code are rewritten (static members, members of static classes): there is no
-/// instance to inject into. A web project that references a library with a holder (or one this codemod gives it) uses that
+/// <para>In a web project, reads in static code are rewritten (ADR 0113), and since ADR 0228 reads in instance code too,
+/// except in controllers and the application class, which have the request already. A web project that references a library with a holder (or one this codemod gives it) uses that
 /// holder rather than writing a second of the same name. <c>global-asax-program</c> then adds the setup to the
 /// <c>Program.cs</c> it writes (ADR 0113).</para>
 /// </remarks>
@@ -50,7 +50,7 @@ public sealed partial class HttpContextCurrentAccessorCodemod : IProjectCodemod
             return ProjectChanges.None;
         }
 
-        // A web project can inject into its instances; only its static code has no other way to the request (ADR 0113).
+        // In a web project, controllers and the application class keep their own context (ADR 0113, ADR 0228).
         var web = WebSdk().IsMatch(project.ProjectText);
         var folder = project.ProjectFile.Contains('/', StringComparison.Ordinal) ? project.ProjectFile[..(project.ProjectFile.LastIndexOf('/') + 1)] : "";
         var holderPath = folder + HolderFile;
@@ -58,10 +58,10 @@ public sealed partial class HttpContextCurrentAccessorCodemod : IProjectCodemod
         var parsed = sources.Where(f => MentionsCurrent(f.Value))
             .Select(f => (Path: f.Key, Content: f.Value, Root: CSharpSyntaxTree.ParseText(f.Value).GetRoot()))
             .Select(f => (f.Path, f.Content, f.Root, Aliases: Aliases(f.Root)))
-            .Select(f => (f.Path, f.Content, f.Root, f.Aliases, Reads: Reads(f.Root, f.Aliases.Names, web)
+            .Select(f => (f.Path, f.Content, f.Root, f.Aliases, Reads: Reads(f.Root, f.Aliases.Names, web, IsGlobalAsax(f.Path))
                 // ADR 0126: what only a Debug build compiles, read as it sees it.
                 .Concat(DebugOnly(f.Content, f.Root) is { } debug
-                    ? Reads(debug.Root, f.Aliases.Names, web).Where(r => debug.Inactive.Any(i => i.Contains(r.Span)))
+                    ? Reads(debug.Root, f.Aliases.Names, web, IsGlobalAsax(f.Path)).Where(r => debug.Inactive.Any(i => i.Contains(r.Span)))
                     : [])
                 .ToList()))
             .Where(f => f.Reads.Count > 0)
@@ -81,19 +81,24 @@ public sealed partial class HttpContextCurrentAccessorCodemod : IProjectCodemod
         // A library this project references has, or gets, a holder: share it, so the app configures one, not two of one name.
         var shared = web ? project.References.Select(SharedHolderNamespace).OfType<string>().FirstOrDefault() : null;
         var rootNamespace = shared ?? RootNamespace(project);
+        var holders = web ? project.References.Select(SharedHolderNamespace).OfType<string>().Append(rootNamespace).ToHashSet(StringComparer.Ordinal) : [rootNamespace];
         var files = new Dictionary<string, string?>(StringComparer.Ordinal);
         var notes = new List<string>();
         foreach (var (path, content, root, aliases, reads) in parsed)
         {
             var edits = new List<(TextSpan Span, string Text)>();
             var environment = false;
+
+            // A file that sees another library's holder too (a using, or its own namespace) names this one in full.
+            var qualified = Visible(root, holders).Any(h => h != rootNamespace);
+            var holderName = qualified ? $"global::{rootNamespace}.{Holder}" : Holder;
             foreach (var read in reads)
             {
                 if (DebuggingRead(read) is not { } debugging)
                 {
-                    edits.Add((read.Span, $"{Holder}.Value"));
+                    edits.Add((read.Span, $"{holderName}.Value"));
                 }
-                else if (DebuggingEnabled(project, $"{Holder}.Value") is { Expression: { } expression })
+                else if (DebuggingEnabled(project, $"{holderName}.Value") is { Expression: { } expression })
                 {
                     // ADR 0126: <compilation debug> per environment; ASP.NET Core has no IsDebuggingEnabled.
                     edits.Add((debugging.Span, expression));
@@ -103,7 +108,7 @@ public sealed partial class HttpContextCurrentAccessorCodemod : IProjectCodemod
                 {
                     notes.Add($"{path}: line {read.GetLocation().GetLineSpan().StartLinePosition.Line + 1}: HttpContext.Current.IsDebuggingEnabled "
                               + $"is left: {DebuggingEnabled(project, Holder).Problem}. Read the environment (IWebHostEnvironment) instead.");
-                    edits.Add((read.Span, $"{Holder}.Value"));
+                    edits.Add((read.Span, $"{holderName}.Value"));
                 }
             }
 
@@ -118,8 +123,9 @@ public sealed partial class HttpContextCurrentAccessorCodemod : IProjectCodemod
                 .Where(m => m.Expression is IdentifierNameSyntax name && aliases.Names.Contains(name.Identifier.ValueText) && !reads.Contains(m))
                 .Select(m => (m.Expression.Span, "HttpContext")));
             var namespaces = new List<string>();
-            if (root.DescendantNodes().OfType<BaseNamespaceDeclarationSyntax>().FirstOrDefault()?.Name.ToString() is not { } ns
-                || (ns != rootNamespace && !ns.StartsWith(rootNamespace + ".", StringComparison.Ordinal)))
+            if (!qualified
+                && (root.DescendantNodes().OfType<BaseNamespaceDeclarationSyntax>().FirstOrDefault()?.Name.ToString() is not { } ns
+                    || (ns != rootNamespace && !ns.StartsWith(rootNamespace + ".", StringComparison.Ordinal))))
             {
                 namespaces.Add(rootNamespace);
             }
@@ -154,7 +160,7 @@ public sealed partial class HttpContextCurrentAccessorCodemod : IProjectCodemod
             return new ProjectChanges(files,
             [
                 .. notes,
-                $"{project.ProjectFile}: HttpContext.Current in static code ({string.Join(", ", parsed.Select(f => f.Path))}) now reads "
+                $"{project.ProjectFile}: HttpContext.Current outside controllers ({string.Join(", ", parsed.Select(f => f.Path))}) now reads "
                 + $"{rootNamespace}.{Holder}.Value, which throws until Program.cs calls builder.Services.AddHttpContextAccessor(); and, after "
                 + $"builder.Build(), {rootNamespace}.{Holder}.Configure(app.Services.GetRequiredService<IHttpContextAccessor>());. "
                 + "global-asax-program adds both when it writes Program.cs (ADR 0113).",
@@ -212,9 +218,32 @@ public sealed partial class HttpContextCurrentAccessorCodemod : IProjectCodemod
         _ => null,
     };
 
-    private static IEnumerable<MemberAccessExpressionSyntax> Reads(SyntaxNode root, IReadOnlySet<string> aliases, bool web) =>
+    /// <summary>The holder namespaces a file sees by short name: its usings, and the namespaces it is declared in.</summary>
+    private static IEnumerable<string> Visible(SyntaxNode root, IReadOnlySet<string> holders)
+    {
+        var usings = root.DescendantNodes().OfType<UsingDirectiveSyntax>()
+            .Where(u => u.Alias is null && u.StaticKeyword.IsKind(SyntaxKind.None)).Select(u => u.Name?.ToString() ?? "");
+        var enclosing = root.DescendantNodes().OfType<BaseNamespaceDeclarationSyntax>().Select(n => n.Name.ToString())
+            .SelectMany(n => holders.Where(h => n == h || n.StartsWith(h + ".", StringComparison.Ordinal)));
+        return usings.Where(holders.Contains).Concat(enclosing).Distinct(StringComparer.Ordinal);
+    }
+
+    /// <summary><c>Global.asax.cs</c>: <c>global-asax-program</c> translates its instance code, helper classes included.</summary>
+    private static bool IsGlobalAsax(string path) => path.EndsWith("Global.asax.cs", StringComparison.OrdinalIgnoreCase);
+
+    private static IEnumerable<MemberAccessExpressionSyntax> Reads(SyntaxNode root, IReadOnlySet<string> aliases, bool web, bool globalAsax) =>
         root.DescendantNodes().OfType<MemberAccessExpressionSyntax>()
-            .Where(r => IsCurrent(r, aliases) && !IsAssigned(r) && (!web || InStaticCode(r) && !LaterCodemodsRead(r)));
+            .Where(r => IsCurrent(r, aliases) && !IsAssigned(r) && (!web || (InStaticCode(r) || !globalAsax && !HasOwnContext(r)) && !LaterCodemodsRead(r)));
+
+    /// <summary>
+    /// Instance code of a class that has the request without the holder: a controller (its <c>HttpContext</c>) or the
+    /// application class (<c>global-asax-program</c> translates its events). Other instance code reads the holder too
+    /// (ADR 0228): nothing injects an accessor into it.
+    /// </summary>
+    private static bool HasOwnContext(SyntaxNode node) =>
+        node.FirstAncestorOrSelf<ClassDeclarationSyntax>()?.BaseList?.Types.FirstOrDefault()?.Type is { } baseType
+        && (baseType is QualifiedNameSyntax q ? q.Right.Identifier.ValueText : baseType is SimpleNameSyntax n ? n.Identifier.ValueText : "") is var name
+        && (name.EndsWith("Controller", StringComparison.Ordinal) || name.EndsWith("ControllerBase", StringComparison.Ordinal) || name == "HttpApplication");
 
     /// <summary>In a static member, or anywhere in a static class: code no instance of the app's services reaches.</summary>
     private static bool InStaticCode(SyntaxNode node) =>

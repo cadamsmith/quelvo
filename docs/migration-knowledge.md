@@ -13,7 +13,8 @@ analysis rules; add to it after every real migration.
 - **Auth.**
   - Forms auth → cookie auth. Recipe: [forms-auth-to-cookie-auth](../recipes/forms-auth-to-cookie-auth.md)
   - Membership/Role providers → ASP.NET Core Identity. Recipe: [membership-to-identity](../recipes/membership-to-identity.md)
-  - OWIN; Windows auth; machine-key-dependent cookies and encryption.
+  - OWIN authentication → ASP.NET Core authentication. Recipe: [owin-auth-to-aspnetcore-auth](../recipes/owin-auth-to-aspnetcore-auth.md)
+  - Windows auth; machine-key-dependent cookies and encryption.
 - **DI containers** (Unity, Ninject, Autofac) → built-in DI. Unity.Mvc5 has no modern version.
   Recipe: [di-container-to-builtin](../recipes/di-container-to-builtin.md)
 - **Data.**
