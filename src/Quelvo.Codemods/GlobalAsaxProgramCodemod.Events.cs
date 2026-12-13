@@ -24,6 +24,21 @@ internal sealed class RequestEvents
     /// <summary><c>Application_Error</c>: a middleware that sees every unhandled exception and rethrows it (ADR 0116).</summary>
     public MethodDeclarationSyntax? Error { get; init; }
 
+    /// <summary><c>Application_AcquireRequestState</c>: a middleware after session (ADR 0231).</summary>
+    public MethodDeclarationSyntax? AcquireRequestState { get; init; }
+
+    /// <summary><c>Application_EndRequest</c>: a middleware that runs it after the rest of the request, in a finally (ADR 0231).</summary>
+    public MethodDeclarationSyntax? EndRequest { get; init; }
+
+    /// <summary>What <c>Application_Start</c> still does, as a static method Program.cs calls (ADR 0231).</summary>
+    public StartLift? Start { get; init; }
+
+    /// <summary>A handler reads <c>HasSession(context)</c>, written into the class (ADR 0231).</summary>
+    public bool HasSession { get; set; }
+
+    /// <summary><c>Application_Error</c> showed an error page itself: its middleware ends the error (ADR 0231).</summary>
+    public bool ErrorPage { get; set; }
+
     /// <summary>Each handler's new text, member indentation and comments included.</summary>
     public Dictionary<MethodDeclarationSyntax, string> Handlers { get; } = [];
 }
@@ -81,30 +96,51 @@ public sealed partial class GlobalAsaxProgramCodemod
         /// handler this translates, and <c>Application_Start</c> has nothing left. Otherwise null, with a note per handler
         /// that stopped it (the "still holds" note lists the rest).
         /// </summary>
-        private RequestEvents? Events(MethodDeclarationSyntax? start, List<StatementSyntax> leftStatements, List<MemberDeclarationSyntax> moved, bool session)
+        private RequestEvents? Events(MethodDeclarationSyntax? start, List<StatementSyntax> leftStatements, List<MemberDeclarationSyntax> moved, bool session, StartLift? lift)
         {
             var left = global.Members.Where(m => m != start && !moved.Contains(m)).ToList();
             var methods = left.OfType<MethodDeclarationSyntax>().ToList();
             var begin = methods.FirstOrDefault(m => m.Identifier.ValueText == "Application_BeginRequest");
             var sessionStart = methods.FirstOrDefault(m => m.Identifier.ValueText == "Session_Start");
             var error = methods.FirstOrDefault(m => m.Identifier.ValueText == "Application_Error");
-            if (leftStatements.Count > 0 || begin is null && sessionStart is null && error is null
+            var acquire = methods.FirstOrDefault(m => m.Identifier.ValueText == "Application_AcquireRequestState");
+            var end = methods.FirstOrDefault(m => m.Identifier.ValueText == "Application_EndRequest");
+            if (leftStatements.Count > 0 || begin is null && sessionStart is null && error is null && acquire is null && end is null && lift is null
                 || global.Modifiers.Any(SyntaxKind.PartialKeyword) || global.Modifiers.Any(SyntaxKind.AbstractKeyword)
                 || global.BaseList!.Types.Count > 1 || global.TypeParameterList is not null)
             {
                 return null;
             }
 
-            if (left.Any(m => m != begin && m != sessionStart && m != error && !IsStatic(m)))
+            _madeStatic = lift?.MadeStatic ?? [];
+            if (left.Any(m => m != begin && m != sessionStart && m != error && m != acquire && m != end && !IsStatic(m) && !_madeStatic.Contains(m)))
             {
                 return null;
             }
 
-            var events = new RequestEvents { BeginRequest = begin, SessionStart = sessionStart, Error = error };
+            var events = new RequestEvents { BeginRequest = begin, SessionStart = sessionStart, Error = error, AcquireRequestState = acquire, EndRequest = end, Start = lift };
             var problems = new List<string>();
+            foreach (var state in new[] { acquire, end }.OfType<MethodDeclarationSyntax>())
+            {
+                if (StateBody(state, session, problems, out var usesSession) is { } stateBody)
+                {
+                    events.Handlers[state] = StateMiddleware(state, stateBody, usesSession && session);
+                    events.HasSession |= stateBody.DescendantNodes().OfType<InvocationExpressionSyntax>().Any(i => i.Expression is IdentifierNameSyntax { Identifier.ValueText: "HasSession" })
+                                         || usesSession && session && state == acquire;
+                }
+            }
+
+            if (events.HasSession && global.Members.Any(m => MemberNames(m).Contains("HasSession")))
+            {
+                problems.Add("the class has a member named HasSession, which the middleware would add");
+            }
+
             if (error is not null && ErrorBody(error, problems) is { } errorBody)
             {
-                events.Handlers[error] = ErrorMiddleware(error, errorBody.Body, errorBody.Exception);
+                events.Handlers[error] = _errorPage
+                    ? ErrorPageMiddleware(error, errorBody.Body, errorBody.Exception)
+                    : ErrorMiddleware(error, errorBody.Body, errorBody.Exception);
+                events.ErrorPage = _errorPage;
             }
 
             if (begin is not null)
@@ -160,12 +196,30 @@ public sealed partial class GlobalAsaxProgramCodemod
             }
 
             var replacements = new Dictionary<SyntaxNode, string>();
+            var page = ErrorPage(handler.Body);
+            var dropped = new HashSet<SyntaxNode>();
+            if (page is not null)
+            {
+                // ADR 0231: the error page it showed runs again through the app's pipeline; the response it cleared is cleared.
+                dropped.UnionWith(page.Dropped);
+                replacements[page.Execute] = $"await ReExecute(context, next, {page.RouteData});";
+            }
+
             foreach (var node in handler.Body.DescendantNodes())
             {
+                if (dropped.Any(d => d.Span.Contains(node.Span)) || page is not null && page.Execute.Span.Contains(node.Span))
+                {
+                    continue;
+                }
+
                 switch (node)
                 {
                     case InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax { Name.Identifier.ValueText: "GetLastError", Expression: IdentifierNameSyntax { Identifier.ValueText: "Server" } }, ArgumentList.Arguments.Count: 0 }:
                         replacements[node] = exception;
+                        break;
+                    case InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Clear", Expression: IdentifierNameSyntax { Identifier.ValueText: "Response" } }, ArgumentList.Arguments.Count: 0 }
+                        when page is not null:
+                        replacements[node] = "context.Response.Clear()";
                         break;
                     case MemberAccessExpressionSyntax { Name.Identifier.ValueText: "RawUrl", Expression: IdentifierNameSyntax { Identifier.ValueText: "Request" } }:
                         replacements[node] = "context.Request.GetEncodedPathAndQuery()";
@@ -181,15 +235,61 @@ public sealed partial class GlobalAsaxProgramCodemod
 
             // The checks of any handler, outside what is replaced: the rest must not reach the application.
             var before = problems.Count;
-            Handler(handler, problems, out _, skipped: [.. replacements.Keys.Select(k => k.Span)]);
+            Handler(handler, problems, out _, skipped: [.. replacements.Keys.Concat(dropped).Select(k => k.Span)]);
             if (problems.Count > before)
             {
                 return null;
             }
 
-            var rewritten = handler.Body.ReplaceNodes(replacements.Keys, (original, _) =>
-                SyntaxFactory.ParseExpression(replacements[original]).WithTriviaFrom(original));
+            var remove = new SyntaxAnnotation("quelvo-dropped");
+            var rewritten = handler.Body.ReplaceNodes(replacements.Keys.Concat(dropped), (original, _) =>
+                dropped.Contains(original) ? original.WithAdditionalAnnotations(remove)
+                : original is StatementSyntax ? SyntaxFactory.ParseStatement(replacements[original]).WithTriviaFrom(original)
+                : SyntaxFactory.ParseExpression(replacements[original]).WithTriviaFrom(original));
+            rewritten = rewritten.RemoveNodes(rewritten.GetAnnotatedNodes(remove), SyntaxRemoveOptions.KeepNoTrivia)!;
+            _errorPage = page is not null;
             return ([.. rewritten.Statements], exception);
+        }
+
+        /// <summary><c>Application_Error</c> showed an error page itself (ADR 0231).</summary>
+        private bool _errorPage;
+
+        /// <summary>The statements of an error page shown by hand, and the route data it ran.</summary>
+        private sealed record ErrorPageShape(StatementSyntax Execute, string RouteData, List<SyntaxNode> Dropped);
+
+        /// <summary>
+        /// <c>IController c = new HomeController(); c.Execute(new RequestContext(..., routeData));</c> with
+        /// <c>Server.ClearError();</c>: the handler showed an error page and ended the error. <c>Server.ClearError()</c>,
+        /// <c>Response.TrySkipIisCustomErrors = ...</c> and the controller go; the call runs the action again. Null for any other shape.
+        /// </summary>
+        private ErrorPageShape? ErrorPage(BlockSyntax body)
+        {
+            var statements = body.DescendantNodes().OfType<ExpressionStatementSyntax>().ToList();
+            var clear = statements.Where(s => s.Expression is InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax { Name.Identifier.ValueText: "ClearError", Expression: IdentifierNameSyntax { Identifier.ValueText: "Server" } }, ArgumentList.Arguments.Count: 0 }).ToList();
+            var execute = statements.Where(s => s.Expression is InvocationExpressionSyntax
+            {
+                Expression: MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Execute", Expression: IdentifierNameSyntax },
+                ArgumentList.Arguments: [{ Expression: ObjectCreationExpressionSyntax { ArgumentList.Arguments: [_, { Expression: IdentifierNameSyntax }] } context }],
+            } && SimpleName(((ObjectCreationExpressionSyntax)((InvocationExpressionSyntax)s.Expression).ArgumentList.Arguments[0].Expression).Type) == "RequestContext").ToList();
+            if (clear.Count == 0 || execute is not [var call] || global.Members.Any(m => MemberNames(m).Contains("ReExecute")))
+            {
+                return null;
+            }
+
+            var invocation = (InvocationExpressionSyntax)call.Expression;
+            var controller = ((IdentifierNameSyntax)((MemberAccessExpressionSyntax)invocation.Expression).Expression).Identifier.ValueText;
+            var routeData = ((ObjectCreationExpressionSyntax)invocation.ArgumentList.Arguments[0].Expression).ArgumentList!.Arguments[1].Expression.ToString();
+            var declarations = body.DescendantNodes().OfType<LocalDeclarationStatementSyntax>()
+                .Where(d => d.Declaration.Variables.Any(v => v.Identifier.ValueText == controller)).ToList();
+            if (declarations is not [{ Declaration.Variables: [{ Initializer.Value: ObjectCreationExpressionSyntax { ArgumentList.Arguments.Count: 0 } creation }] } declaration]
+                || SimpleName(creation.Type)?.EndsWith("Controller", StringComparison.Ordinal) != true
+                || body.DescendantNodes().OfType<IdentifierNameSyntax>().Count(i => i.Identifier.ValueText == controller) != 1)
+            {
+                return null;
+            }
+
+            var skip = statements.Where(s => s.Expression is AssignmentExpressionSyntax { Left: MemberAccessExpressionSyntax { Name.Identifier.ValueText: "TrySkipIisCustomErrors", Expression: IdentifierNameSyntax { Identifier.ValueText: "Response" } } });
+            return new ErrorPageShape(call, routeData, [.. clear, .. skip, declaration]);
         }
 
         /// <summary><c>Application_Error</c> as <c>public static async Task Application_Error(HttpContext context, RequestDelegate next)</c>.</summary>
@@ -249,7 +349,7 @@ public sealed partial class GlobalAsaxProgramCodemod
             }
 
             var parameters = handler.ParameterList.Parameters.Select(p => p.Identifier.ValueText).ToHashSet(StringComparer.Ordinal);
-            var instance = global.Members.Where(m => !IsStatic(m)).SelectMany(MemberNames).ToHashSet(StringComparer.Ordinal);
+            var instance = global.Members.Where(m => !IsStatic(m) && !_madeStatic.Contains(m)).SelectMany(MemberNames).ToHashSet(StringComparer.Ordinal);
             foreach (var node in handler.Body.DescendantNodes())
             {
                 if (skipped is not null && skipped.Any(span => span.Contains(node.Span)))
@@ -420,10 +520,26 @@ public sealed partial class GlobalAsaxProgramCodemod
             var content = globalSource.Content;
             if (start is not null)
             {
-                // Application_Start goes whole, with the statements already taken out of it.
+                // Application_Start goes whole, with the statements already taken out of it; or what it still does stays,
+                // static, for Program.cs to call (ADR 0231).
                 var whole = MemberSpan(content, start);
                 edits.RemoveAll(e => whole.Contains(e.Span));
-                edits.Add((whole, ""));
+                edits.Add((whole, events.Start?.Text ?? ""));
+            }
+
+            foreach (var helper in events.Start?.MadeStatic ?? [])
+            {
+                edits.Add(MakeStatic(helper));
+            }
+
+            if (events.HasSession)
+            {
+                // After the last handler, so the members keep their order.
+                var last = events.Handlers.Keys.Max(h => h.FullSpan.End);
+                var newlineText = content.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
+                var anyHandler = events.Handlers.Keys.First();
+                var handlerLine = content.LastIndexOf('\n', Math.Max(anyHandler.SpanStart - 1, 0)) + 1;
+                edits.Add((new TextSpan(last, 0), HasSessionText(content[handlerLine..anyHandler.SpanStart], newlineText)));
             }
 
             foreach (var (handler, text) in events.Handlers)
@@ -443,10 +559,25 @@ public sealed partial class GlobalAsaxProgramCodemod
                 builder.Remove(span.Start, span.Length).Insert(span.Start, text);
             }
 
-            var namespaces = new List<string> { "System.Threading.Tasks", "Microsoft.AspNetCore.Http" };
+            var namespaces = events.Handlers.Count > 0 ? new List<string> { "System.Threading.Tasks", "Microsoft.AspNetCore.Http" } : [];
             if (events.SessionStart is not null)
             {
                 namespaces.AddRange(["System", "System.Globalization", "System.Linq", "Microsoft.AspNetCore.Mvc", "Microsoft.AspNetCore.Mvc.Controllers"]);
+            }
+
+            if (events.HasSession)
+            {
+                namespaces.AddRange(["Microsoft.AspNetCore.Mvc", "Microsoft.AspNetCore.Mvc.Controllers"]);
+            }
+
+            if (events.Handlers.Values.Any(h => h.Contains(".Split(',').Select(", StringComparison.Ordinal)))
+            {
+                namespaces.AddRange(["System", "System.Linq"]);
+            }
+
+            if (events.ErrorPage)
+            {
+                namespaces.Add("Microsoft.AspNetCore.Routing");
             }
 
             if (events.Error is not null)

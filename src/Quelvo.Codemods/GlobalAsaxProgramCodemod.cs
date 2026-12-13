@@ -382,6 +382,12 @@ public sealed partial class GlobalAsaxProgramCodemod : IProjectCodemod
         /// </summary>
         public List<string> Startup { get; } = [];
 
+        /// <summary>The <c>Application_Start</c> statements that <see cref="Startup"/> came from.</summary>
+        public HashSet<StatementSyntax> StartupStatements { get; } = [];
+
+        /// <summary>What <c>Application_Start</c> still did is one static method that Program.cs calls (ADR 0231).</summary>
+        public bool StartLifted { get; set; }
+
         public List<BundleRegistration> Bundles { get; } = [];
 
         /// <summary>The bundle method set <c>UseCdn = true</c>: bundles with a CDN path render it (ADR 0111).</summary>
@@ -456,6 +462,7 @@ public sealed partial class GlobalAsaxProgramCodemod : IProjectCodemod
                 if (_unity is not null && statement == _unity.Call)
                 {
                     program.Startup.Add($"{global.Identifier.ValueText}.{_unity.Method.Identifier.ValueText}(unityContainer);");
+                    program.StartupStatements.Add(statement);
                     if (global.Ancestors().OfType<BaseNamespaceDeclarationSyntax>().FirstOrDefault() is { } unityNamespace)
                     {
                         program.Usings.Add(unityNamespace.Name.ToString());
@@ -491,12 +498,21 @@ public sealed partial class GlobalAsaxProgramCodemod : IProjectCodemod
                     continue;
                 }
 
+                // ADR 0231: ASP.NET Core's antiforgery prefers the NameIdentifier claim already.
+                if (IsNameIdentifierClaimUid(statement))
+                {
+                    _notes.Add(ClaimUidNote(statement));
+                    removed.Add(statement);
+                    continue;
+                }
+
                 // ADR 0178: a ServicePointManager setting stays as it was, in Program.cs. It still applies to WebRequest and
                 // WebClient (with SYSLIB0014), and dropping it would change which TLS versions those use.
                 if (statement is ExpressionStatementSyntax { Expression: AssignmentExpressionSyntax { Left: MemberAccessExpressionSyntax spm } }
                     && SimpleName(spm.Expression) == "ServicePointManager")
                 {
                     program.Startup.Add(statement.ToString().Trim());
+                    program.StartupStatements.Add(statement);
                     program.Usings.Add("System.Net");
                     removed.Add(statement);
                     continue;
@@ -537,6 +553,7 @@ public sealed partial class GlobalAsaxProgramCodemod : IProjectCodemod
                     if (StartupCall(call) is { } ns)
                     {
                         program.Startup.Add(statement.ToString().Trim());
+                        program.StartupStatements.Add(statement);
                         if (ns.Length > 0)
                         {
                             program.Usings.Add(ns);
@@ -596,7 +613,21 @@ public sealed partial class GlobalAsaxProgramCodemod : IProjectCodemod
 
             var moved = container?.Members ?? [];
             var session = UsesSession() ? Session() : null;
-            var events = Events(start, statements.Except(removed).ToList(), moved, session is not null);
+            var lift = container is null ? Lift(start, statements, removed, program) : null;
+            var events = Events(start, lift is null ? statements.Except(removed).ToList() : [], moved, session is not null, lift);
+            if (events is not null && lift is not null)
+            {
+                // ADR 0231: the startup calls stay where they were in Application_Start, which Program.cs calls once.
+                program.Startup.Clear();
+                program.Startup.Add($"{global.Identifier.ValueText}.{start!.Identifier.ValueText}({(lift.Unity ? "unityContainer" : "")});");
+                program.StartLifted = true;
+                _notes.Add(lift.Note);
+                if (global.Ancestors().OfType<BaseNamespaceDeclarationSyntax>().FirstOrDefault() is { } startNamespace)
+                {
+                    program.Usings.Add(startNamespace.Name.ToString());
+                }
+            }
+
             _files["Program.cs"] = Program(program, webApi, container, session, events, Forms());
             Views(program.Bundles, bundlesLeft);
             if (areas is not null)
@@ -1509,7 +1540,9 @@ public sealed partial class GlobalAsaxProgramCodemod : IProjectCodemod
 
             if (translated.Startup.Count > 0)
             {
-                text.AppendLine("// Application_Start's own setup, in its order (ADR 0178).");
+                text.AppendLine(translated.StartLifted
+                    ? "// The rest of Application_Start, once the app is built (ADR 0178, ADR 0231)."
+                    : "// Application_Start's own setup, in its order (ADR 0178).");
                 foreach (var statement in translated.Startup)
                 {
                     text.AppendLine(statement);
@@ -1525,6 +1558,16 @@ public sealed partial class GlobalAsaxProgramCodemod : IProjectCodemod
                 text.AppendLine("// error page: ASP.NET Core's developer page shows the exception the same way (ADR 0192).");
                 text.AppendLine("app.UseWhen(context => !MvcCustomErrors.Enabled(context), detailed => detailed.UseDeveloperExceptionPage());");
                 text.AppendLine();
+            }
+
+            // EndRequest ran last for every request, after Application_Error too: outermost (ADR 0231).
+            if (events?.EndRequest is not null)
+            {
+                text.AppendLine($"app.Use({global.Identifier.ValueText}.{events.EndRequest.Identifier.ValueText});");
+                if (events.Error is null && events.BeginRequest is null)
+                {
+                    text.AppendLine();
+                }
             }
 
             // Application_Error saw what Application_BeginRequest threw, so it goes first (ADR 0116).
@@ -1610,6 +1653,12 @@ public sealed partial class GlobalAsaxProgramCodemod : IProjectCodemod
                 {
                     text.AppendLine($"app.Use({global.Identifier.ValueText}.{events.SessionStart.Identifier.ValueText});");
                 }
+            }
+
+            // AcquireRequestState ran once the handler was chosen and its session there (ADR 0231).
+            if (events?.AcquireRequestState is not null)
+            {
+                text.AppendLine($"app.Use({global.Identifier.ValueText}.{events.AcquireRequestState.Identifier.ValueText});");
             }
 
             foreach (var route in translated.Routes)

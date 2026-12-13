@@ -32,6 +32,7 @@ public class GoneNamespaceUsingsCodemodTests
     [InlineData("using System.Web.Configuration;\nclass C { object P => UserConfiguration.Current; }\n", "class C { object P => UserConfiguration.Current; }\n")]
     [InlineData("using System;\nusing System.Runtime.Remoting.Channels;\nclass C { }\n", "using System;\nclass C { }\n")]
     [InlineData("using System.Web.SessionState;\nclass C { }\n", "class C { }\n")]
+    [InlineData("using System.Security.Claims;\nusing System.Web.Helpers;\nclass C { string P => ClaimTypes.Name; }\n", "using System.Security.Claims;\nclass C { string P => ClaimTypes.Name; }\n")]
     public void Drops_the_whole_line(string before, string after)
     {
         _codemod.Apply(Code(before)).Content.ShouldBe(after);
@@ -43,6 +44,7 @@ public class GoneNamespaceUsingsCodemodTests
     [InlineData("using System.Web.Routing;\nclass C { void P(RouteCollection routes) { } }\n")]
     [InlineData("using System.Runtime.Remoting.Channels;\nclass C { void P() => ChannelServices.RegisterChannel(null, false); }\n")]
     [InlineData("using System.Web.Security;\nclass C { void P() => FormsAuthentication.SignOut(); }\n")]
+    [InlineData("using System.Web.Helpers;\nclass C { void P() => AntiForgery.Validate(); }\n")]
     // Aliases, static and global usings, and namespaces that still exist.
     [InlineData("using Hosting = System.Web.Hosting;\nclass C { }\n")]
     [InlineData("global using System.Web.Optimization;\n")]

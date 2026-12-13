@@ -41,6 +41,13 @@ public sealed class GoneNamespaceUsingsCodemod : ICodemod
             "AutofacWebApiDependencyResolver", "AutofacWebApiFilterProvider", "RegisterApiControllers", "RegisterWebApiFilterProvider",
             "RegisterWebApiModelBinders", "RegisterWebApiModelBinderProvider", "InstancePerApiRequest", "AutofacControllerConfigurationAttribute",
         ],
+        // ASP.NET Web Pages' helpers: a file whose AntiForgeryConfig setting was dropped (ADR 0231) no longer needs it.
+        ["System.Web.Helpers"] =
+        [
+            "AntiForgery", "AntiForgeryConfig", "IAntiForgeryAdditionalDataProvider", "Chart", "ChartTheme", "Crypto", "Json",
+            "DynamicJsonArray", "DynamicJsonObject", "ObjectInfo", "ServerInfo", "SortDirection", "Validation", "WebCache",
+            "WebGrid", "WebGridColumn", "WebGridPagerModes", "WebGridRow", "WebImage", "WebMail", "UnvalidatedRequestValues",
+        ],
         ["System.Web.Hosting"] =
         [
             "HostingEnvironment", "VirtualPathProvider", "VirtualFile", "VirtualDirectory", "VirtualFileBase", "IRegisteredObject",

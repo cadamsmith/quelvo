@@ -23,7 +23,11 @@ done too when every handler translates ([ADR 0080](../docs/decisions/0080-reques
    The app's own parameterless static setup calls (`AutomapperConfig.Configure();`) and `ServicePointManager` settings
    move as written, in order, after `Build()`
    ([ADR 0178](../docs/decisions/0178-application-start-setup-calls-route-clear-image-ignoreroutes.md)); one that sets
-   MVC's own registries (`DependencyResolver`, `ViewEngines`) is left to translate.
+   MVC's own registries (`DependencyResolver`, `ViewEngines`) is left to translate. Whatever else `Application_Start`
+   still does stays in it, made `internal static`, and `Program.cs` calls it once after `Build()`, with those setup
+   calls left in place among it; private helpers it calls become static
+   ([ADR 0231](../docs/decisions/0231-application-start-lift-state-events-error-page.md)). Check each step it still
+   does on ASP.NET Core.
    Filter classes keep their base types: `ActionFilterAttribute` and the action, result and exception filter contexts
    are in `Microsoft.AspNetCore.Mvc.Filters`, a using `mvc-api-moves` adds
    ([ADR 0117](../docs/decisions/0117-mvc-filter-types-using.md)). What their contexts lost (`ActionDescriptor.ActionName`,
@@ -35,13 +39,18 @@ done too when every handler translates ([ADR 0080](../docs/decisions/0080-reques
    A controller's `OnResultExecuting`/`OnResultExecuted` overrides have no base method on ASP.NET Core: implement
    `IResultFilter` on the controller, which ASP.NET Core runs around its own results (checked on .NET 10, ADR 0183).
 2. Turn per-request events (`Application_BeginRequest`, `Application_EndRequest`, `Application_AuthenticateRequest`) into middleware.
+   The codemod does `Application_AcquireRequestState` (after `UseSession`; a `Session == null` test is
+   `HasSession(context)`) and `Application_EndRequest` (outermost, in a `finally`) as well (ADR 0231).
 3. Replace `Application_Error` with `UseExceptionHandler` (and status code pages if the app had custom errors).
    An `Application_Error` that only logs (reading `Server.GetLastError()`, `Request.RawUrl`/`Url`,
    `HttpContext.Current`) is made a middleware by the codemod: first in `Program.cs`, it catches, runs the body with
    the caught exception, and rethrows, so the response is what it was
-   ([ADR 0116](../docs/decisions/0116-application-error-as-rethrowing-middleware.md)). One that calls
-   `Server.ClearError()` or writes the response stays for a hand port.
-4. Replace `Session_Start`/`Session_End` logic; there is no direct equivalent.
+   ([ADR 0116](../docs/decisions/0116-application-error-as-rethrowing-middleware.md)). One that clears the error and
+   renders an error action with `new XController().Execute(new RequestContext(..., routeData))` runs that action again
+   through the pipeline, with a 404 no endpoint answered raised as `HttpException(404)` as MVC 5 did (ADR 0231). Any
+   other that calls `Server.ClearError()` or writes the response stays for a hand port.
+4. Replace `Session_Start`/`Session_End` logic; there is no direct equivalent. Session values that are objects go
+   through a generated in-process `SessionObjects` store ([ADR 0232](../docs/decisions/0232-session-objects-in-process-store.md)).
 5. Delete `Global.asax` once every event handler has a new home.
 
 ## Gotchas

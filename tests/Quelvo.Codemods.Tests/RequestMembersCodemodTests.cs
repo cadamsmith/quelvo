@@ -57,6 +57,38 @@ public class RequestMembersCodemodTests
     }
 
     [Theory]
+    // ADR 0231: System.Web split Accept-Language at commas, skipped one space, kept the weights; null when missing or empty.
+    [InlineData(null, null)]
+    [InlineData("", null)]
+    [InlineData("de-CH", new[] { "de-CH" })]
+    [InlineData("fr-CH, fr;q=0.9,en;q=0.8", new[] { "fr-CH", "fr;q=0.9", "en;q=0.8" })]
+    [InlineData("en,  de", new[] { "en", " de" })]
+    public void Reads_user_languages_as_System_Web_split_them(string? header, string[]? expected)
+    {
+        var changes = _codemod.Apply(Project("using Microsoft.AspNetCore.Http;\npublic static class C { public static string[] P(HttpRequest r) => r.UserLanguages; }\n"));
+
+        var code = changes.Files["Code.cs"].ShouldNotBeNull();
+        code.ShouldContain("using System.Linq;");
+        var references = AppDomain.CurrentDomain.GetAssemblies()
+            .Where(a => !a.IsDynamic && a.Location.Length > 0)
+            .Select(a => Microsoft.CodeAnalysis.MetadataReference.CreateFromFile(a.Location));
+        var compilation = Microsoft.CodeAnalysis.CSharp.CSharpCompilation.Create(
+            "UserLanguages", [Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree.ParseText(code, cancellationToken: TestContext.Current.CancellationToken)], references,
+            new Microsoft.CodeAnalysis.CSharp.CSharpCompilationOptions(Microsoft.CodeAnalysis.OutputKind.DynamicallyLinkedLibrary));
+        using var stream = new MemoryStream();
+        var emitted = compilation.Emit(stream, cancellationToken: TestContext.Current.CancellationToken);
+        emitted.Success.ShouldBeTrue(string.Join("\n", emitted.Diagnostics));
+        var method = System.Reflection.Assembly.Load(stream.ToArray()).GetType("C")!.GetMethod("P")!;
+        var context = new Microsoft.AspNetCore.Http.DefaultHttpContext();
+        if (header is not null)
+        {
+            context.Request.Headers.AcceptLanguage = header;
+        }
+
+        ((string[]?)method.Invoke(null, [context.Request])).ShouldBe(expected);
+    }
+
+    [Theory]
     // ADR 0118: UserAgent and HTTP_ server variables are header reads, null when missing as before.
     [InlineData("public string P(HttpRequest r) => r.UserAgent ?? \"\";", "public string P(HttpRequest r) => (string)r.Headers[\"User-Agent\"] ?? \"\";")]
     [InlineData("public int P(HttpRequest r) => r.UserAgent.Length;", "public int P(HttpRequest r) => ((string)r.Headers[\"User-Agent\"]).Length;")]

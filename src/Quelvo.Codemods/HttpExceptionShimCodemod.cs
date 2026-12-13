@@ -6,7 +6,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Quelvo.Codemods;
 
 /// <summary>
-/// In a class library on ASP.NET Core's shared framework, gives the project its own <c>HttpException</c>, with
+/// In a class library on ASP.NET Core's shared framework, or a web project (ADR 0231), gives the project its own <c>HttpException</c>, with
 /// System.Web's constructors and <c>GetHttpCode()</c>, so throw and catch sites keep compiling (ADR 0099).
 /// </summary>
 /// <remarks>
@@ -29,8 +29,9 @@ public sealed partial class HttpExceptionShimCodemod : IProjectCodemod
     public string Name => "httpexception-shim";
 
     public bool CanApply(ProjectSnapshot project) =>
-        LibrarySdk().IsMatch(project.ProjectText)
-        && project.ProjectText.Contains("\"Microsoft.AspNetCore.App\"", StringComparison.OrdinalIgnoreCase)
+        (LibrarySdk().IsMatch(project.ProjectText) && project.ProjectText.Contains("\"Microsoft.AspNetCore.App\"", StringComparison.OrdinalIgnoreCase)
+         // A web project uses a referenced project's HttpException, ours or its own: a second one would conflict (ADR 0231).
+         || WebSdk().IsMatch(project.ProjectText) && !project.References.Any(r => r.Files.Any(f => IsSource(f.Key) && f.Value.Contains(Type, StringComparison.Ordinal))))
         && !TestPackage().IsMatch(project.ProjectText)
         && project.Files.Any(f => IsSource(f.Key) && f.Value.Contains(Type, StringComparison.Ordinal));
 
@@ -160,6 +161,9 @@ public sealed partial class HttpExceptionShimCodemod : IProjectCodemod
 
     [GeneratedRegex(@"<Project\s+Sdk\s*=\s*""Microsoft\.NET\.Sdk""", RegexOptions.IgnoreCase)]
     private static partial Regex LibrarySdk();
+
+    [GeneratedRegex(@"<Project\s+Sdk\s*=\s*""Microsoft\.NET\.Sdk\.Web""", RegexOptions.IgnoreCase)]
+    private static partial Regex WebSdk();
 
     [GeneratedRegex(@"<PackageReference\s+Include\s*=\s*""(Microsoft\.NET\.Test\.Sdk|xunit[^""]*|NUnit[^""]*|MSTest[^""]*)""", RegexOptions.IgnoreCase)]
     private static partial Regex TestPackage();
