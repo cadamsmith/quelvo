@@ -30,7 +30,8 @@ public sealed partial class HttpExceptionShimCodemod : IProjectCodemod
 
     public bool CanApply(ProjectSnapshot project) =>
         (LibrarySdk().IsMatch(project.ProjectText) && project.ProjectText.Contains("\"Microsoft.AspNetCore.App\"", StringComparison.OrdinalIgnoreCase)
-         || WebSdk().IsMatch(project.ProjectText))
+         // A web project uses a referenced project's HttpException, ours or its own: a second one would conflict (ADR 0231).
+         || WebSdk().IsMatch(project.ProjectText) && !project.References.Any(r => r.Files.Any(f => IsSource(f.Key) && f.Value.Contains(Type, StringComparison.Ordinal))))
         && !TestPackage().IsMatch(project.ProjectText)
         && project.Files.Any(f => IsSource(f.Key) && f.Value.Contains(Type, StringComparison.Ordinal));
 

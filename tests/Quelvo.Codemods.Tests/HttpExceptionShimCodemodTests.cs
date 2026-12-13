@@ -73,6 +73,20 @@ public class HttpExceptionShimCodemodTests
         changes.Files.Keys.ShouldContain("HttpException.cs");
     }
 
+    [Fact]
+    public void Leaves_a_web_project_whose_referenced_library_has_the_type()
+    {
+        // NuGet Gallery: NuGetGallery.Core gets the type, and a second NuGetGallery.HttpException in the web app would conflict.
+        var library = new ProjectSnapshot("Core/Core.csproj", new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["Core/Core.csproj"] = Library,
+            ["Core/Store.cs"] = "public class Store { void P() => throw new HttpException(500, \"x\"); }\n",
+        });
+        var web = Project("public class C { void P() => throw new HttpException(404, \"x\"); }\n", "<Project Sdk=\"Microsoft.NET.Sdk.Web\" />\n") with { References = [library] };
+
+        _codemod.Apply(web).ShouldBeSameAs(ProjectChanges.None);
+    }
+
     [Theory]
     // A library without ASP.NET Core's framework, a test project.
     [InlineData("<Project Sdk=\"Microsoft.NET.Sdk\" />\n")]
