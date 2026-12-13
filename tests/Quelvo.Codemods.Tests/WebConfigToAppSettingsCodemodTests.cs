@@ -357,6 +357,30 @@ public class WebConfigToAppSettingsCodemodTests
             "{\n  \"ConnectionStringProviders\": {\n    \"Git\": \"System.Data.SqlClient\"\n  }\n}\n");
     }
 
+    [Theory]
+    [InlineData("<Project Sdk=\"Microsoft.NET.Sdk\"><ItemGroup><PackageReference Include=\"MSTest.TestFramework\" Version=\"3.11.1\" /></ItemGroup></Project>", true)]
+    [InlineData("<Project Sdk=\"Microsoft.NET.Sdk\" />", false)]
+    public void Moves_a_test_projects_app_config_settings_and_no_other_projects(string projectText, bool moved)
+    {
+        var project = new ProjectSnapshot("App.Tests.csproj", new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["App.Tests.csproj"] = projectText,
+            ["app.config"] = Config("  <appSettings><add key=\"Berths:Limit\" value=\"12\" /></appSettings>"),
+        });
+
+        var changes = _codemod.Apply(project);
+
+        if (moved)
+        {
+            changes.Files["appsettings.json"].ShouldBe("{\n  \"Berths:Limit\": \"12\"\n}\n");
+            changes.Files["app.config"].ShouldNotBeNull().ShouldNotContain("appSettings");
+        }
+        else
+        {
+            changes.ShouldBeSameAs(ProjectChanges.None);
+        }
+    }
+
     [Fact]
     public void Cuts_a_transform_whose_overrides_change_nothing_without_writing_an_environment_file()
     {

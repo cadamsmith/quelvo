@@ -96,7 +96,7 @@ with `--solution Quelvo.slnx`, not as a bare argument.
 - Write an ADR in `docs/decisions/` (`NNNN-short-title.md`, **Context / Decision / Consequences / Date**) only for a
   decision someone would otherwise re-argue or reverse: scope, architecture, a policy later work must follow (privacy,
   noise, what counts as passing), or a choice between real alternatives ([ADR 0220](docs/decisions/0220-fewer-adrs.md)).
-  Next free number: 0237.
+  Next free number: 0238.
 - Everything else goes in the commit message or PR description, or in the doc it belongs to: what a codemod now
   handles, package versions, corpus and eval additions, one-off fixes. When unsure, no ADR.
 - If something is ambiguous, take the simplest interpretation, record the assumption, and move on.

@@ -132,6 +132,25 @@ public class PackageMapCodemodTests
                 """<PackageReference Include="MSTest.TestFramework" Version="3.11.1" />""", TestSdk).Content);
     }
 
+    [Theory]
+    // Bonobo Git Server's four, in its order and with Core first.
+    [InlineData("System.Data.SQLite", "System.Data.SQLite.Core")]
+    [InlineData("System.Data.SQLite.Core", "System.Data.SQLite")]
+    public void Moves_SQLite_to_2_with_its_native_library(string first, string second)
+    {
+        var project = Project($"""<PackageReference Include="{first}" Version="1.0.104.0" />""",
+            $"""<PackageReference Include="{second}" Version="1.0.104.0" />""",
+            """<PackageReference Include="System.Data.SQLite.EF6" Version="1.0.104.0" />""",
+            """<PackageReference Include="System.Data.SQLite.Linq" Version="1.0.104.0" />""");
+
+        var once = _codemod.Apply(project);
+
+        once.Content.ShouldBe(Project("""<PackageReference Include="System.Data.SQLite" Version="2.0.3" />""",
+            """<PackageReference Include="SQLitePCLRaw.lib.e_sqlite3" Version="3.53.3" />""",
+            """<PackageReference Include="System.Data.SQLite.EF6" Version="2.0.3" />""").Content);
+        _codemod.Apply(once).ShouldBeSameAs(once);
+    }
+
     [Fact]
     public void Raising_NUnit_is_idempotent()
     {

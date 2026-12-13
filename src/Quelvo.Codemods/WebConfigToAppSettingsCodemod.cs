@@ -13,7 +13,8 @@ namespace Quelvo.Codemods;
 /// (#2 "web.config → appsettings.json"; eShop MVC log entries 16 and 17; ADR 0047).
 /// </summary>
 /// <remarks>
-/// <para>Only the <c>Web.config</c> next to the project file, and only when the project has no <c>appsettings.json</c>
+/// <para>Only the <c>Web.config</c> next to the project file, or a test project's <c>App.config</c> (ADR 0237;
+/// <c>test-configuration</c> copies the file to the test output), and only when the project has no <c>appsettings.json</c>
 /// yet: merging into one is a judgment call, so that case gets a note.</para>
 /// <list type="bullet">
 /// <item>Connection strings go under <c>ConnectionStrings</c> (<c>GetConnectionString("X")</c>), and the
@@ -401,7 +402,14 @@ public sealed partial class WebConfigToAppSettingsCodemod : IProjectCodemod
     }
 
     private static string? RootConfig(ProjectSnapshot project) =>
-        project.Files.Keys.FirstOrDefault(k => k.Equals("web.config", StringComparison.OrdinalIgnoreCase));
+        project.Files.Keys.FirstOrDefault(k => k.Equals("web.config", StringComparison.OrdinalIgnoreCase))
+        // A test project's App.config, which the code under test read on .NET Framework (ADR 0237).
+        ?? (TestPackage().IsMatch(project.ProjectText)
+            ? project.Files.Keys.FirstOrDefault(k => k.Equals("app.config", StringComparison.OrdinalIgnoreCase))
+            : null);
+
+    [GeneratedRegex(@"<PackageReference\s+Include\s*=\s*""(Microsoft\.NET\.Test\.Sdk|xunit[^""]*|NUnit[^""]*|MSTest[^""]*)""", RegexOptions.IgnoreCase)]
+    private static partial Regex TestPackage();
 
     /// <summary>Top-level settings sections whose entries are in this file (not in a <c>configSource</c> or <c>file</c>).</summary>
     private static IEnumerable<XElement> MovableSections(XElement root) =>
