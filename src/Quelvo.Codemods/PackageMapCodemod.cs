@@ -64,6 +64,10 @@ public sealed partial class PackageMapCodemod(IReadOnlyList<PackageMapping>? map
         // classic asserts (Assert.AreEqual) that NUnit 4 moved to ClassicAssert, with the test SDK and the adapter that
         // let dotnet test find them. The static-context app's 22 tests pass on .NET 10 with these versions (ADR 0148).
         new(["NUnit"], "NUnit", "3.14.0", Adds: [("Microsoft.NET.Test.Sdk", "17.14.1"), ("NUnit3TestAdapter", "5.0.0")]),
+        // MSTest likewise: without the test SDK dotnet test runs nothing on .NET 10 (Bonobo Git Server). Raised to the last
+        // 3.x, which still has [ExpectedException]; MSTest 4 removed it.
+        new(["MSTest.TestFramework"], "MSTest.TestFramework", "3.11.1", Adds: [("Microsoft.NET.Test.Sdk", "17.14.1")]),
+        new(["MSTest.TestAdapter"], "MSTest.TestAdapter", "3.11.1"),
 
         // Replaced.
         new(["Autofac.Mvc5", "Autofac.WebApi2", "Autofac.Web"], "Autofac.Extensions.DependencyInjection", "11.0.2",

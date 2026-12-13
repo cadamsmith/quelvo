@@ -124,6 +124,15 @@ public class PackageMapCodemodTests
     }
 
     [Fact]
+    public void Raises_MSTest_to_its_last_3x_and_adds_the_test_sdk()
+    {
+        _codemod.Apply(Project("""<PackageReference Include="MSTest.TestAdapter" Version="2.1.2" />""",
+                """<PackageReference Include="MSTest.TestFramework" Version="2.1.2" />""")).Content
+            .ShouldBe(Project("""<PackageReference Include="MSTest.TestAdapter" Version="3.11.1" />""",
+                """<PackageReference Include="MSTest.TestFramework" Version="3.11.1" />""", TestSdk).Content);
+    }
+
+    [Fact]
     public void Raising_NUnit_is_idempotent()
     {
         var once = _codemod.Apply(Project(Nunit2));
