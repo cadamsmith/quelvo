@@ -37,6 +37,9 @@ connection strings or app settings (`src/lib/blocker-scan.ts`, tested in `test/`
 
 Cloudflare Workers (static assets only, no Worker script), connected to this repo with Workers Builds, root directory `site`. Build command
 `npm run build`, deploy command `npx wrangler deploy`; `wrangler.jsonc` points it at `dist/`. Node comes from `.nvmrc`. Live at <https://quelvo.dev>.
+Build watch paths include only `site/*`, so a merge to `main` that does not touch the site does not redeploy it; the build
+reads nothing outside `site/`, and the `/evals` numbers load at run time (ADR 0223). This setting lives in the Cloudflare
+dashboard, not in this repo.
 
 ## Licence
 
