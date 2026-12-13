@@ -198,31 +198,20 @@ jobs:
 
   # Records the eShop MVC smoke session with this pull request's recorder and replays it with this pull request's
   # quelvo, against the legacy app on IIS Express and the hand-migrated app on Kestrel (ADR 0195). quelvo-corpus pins
-  # quelvo per job, so without this a change that breaks its replay is only seen when a pin moves. The corpus is read
-  # at main, through a GitHub App that can read only that repository. Skipped, not failed, until the app is set up
-  # (variable CORPUS_APP_ID, secret CORPUS_APP_PRIVATE_KEY) and on Dependabot's pull requests, which get no secrets.
+  # quelvo per job, so without this a change that breaks its replay is only seen when a pin moves. The corpus is
+  # public and read at main (ADR 0221).
   corpus-replay:
     name: eShop MVC replay (corpus, windows)
     needs: checks
     if: >-
-      ${{ !cancelled() && needs.checks.outputs.replay == 'true' && vars.CORPUS_APP_ID != ''
-      && github.actor != 'dependabot[bot]' }}
+      ${{ !cancelled() && needs.checks.outputs.replay == 'true' }}
     runs-on: windows-latest
     steps:
-      - name: A token that reads quelvo-corpus
-        id: corpus-token
-        uses: actions/create-github-app-token@v3
-        with:
-          app-id: ${{ vars.CORPUS_APP_ID }}
-          private-key: ${{ secrets.CORPUS_APP_PRIVATE_KEY }}
-          owner: cadamsmith
-          repositories: quelvo-corpus
       - name: Check out quelvo-corpus
         uses: actions/checkout@v7
         with:
           repository: cadamsmith/quelvo-corpus
           ref: main
-          token: ${{ steps.corpus-token.outputs.token }}
           path: corpus
       # The corpus scripts expect quelvo at corpus/quelvo, as its own workflow checks it out.
       - name: Check out this pull request's quelvo

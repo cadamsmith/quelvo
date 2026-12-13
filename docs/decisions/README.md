@@ -216,3 +216,4 @@ Most ADRs below record a single codemod or eval detail. These ten carry the desi
 | [0218](0218-scouting-run-2-modernworkplaceconcierge-and-joinrpg.md) | Scouting run 2: ModernWorkplaceConcierge is the second tuning app, joinrpg-net the second holdout (owner); bundled noncommercial client libraries and personal data in code stop a candidate; Application Insights keys are kept and named |
 | [0219](0219-open-source-fresh-repo.md) | Quelvo is open source under MIT, in a fresh public repo that also holds the site; business material removed, the legacy-app profile generalised |
 | [0220](0220-fewer-adrs.md) | ADRs only for decisions someone would re-argue or reverse; details go in commits, PRs and docs; the index opens with a "Start here" list |
+| [0221](0221-public-corpus-fresh-repo.md) | quelvo-corpus is public too, from a fresh repo (`3bce1ed`); synthetic apps MIT; manifests re-pinned, both repos read each other without tokens |

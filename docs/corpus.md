@@ -2,9 +2,11 @@
 
 Open-source legacy apps (and synthetic look-alikes) used for evals and public case studies.
 
-- The corpus lives in the separate **`quelvo-corpus`** repo (imported apps + synthetic apps), private, created
-  2026-11-24. Imported apps are copies with their licence file and an `UPSTREAM.md` naming the source commit, not
-  GitHub forks: a fork of a public repository cannot be private.
+- The corpus lives in the separate, public **[`quelvo-corpus`](https://github.com/cadamsmith/quelvo-corpus)** repo
+  (imported apps + synthetic apps), created 2026-11-24 and restarted in public on 2026-12-13
+  ([ADR 0221](decisions/0221-public-corpus-fresh-repo.md)). Imported apps are copies with their licence file and an
+  `UPSTREAM.md` naming the source commit, not GitHub forks (it was private when they were imported). The synthetic
+  apps, scripts and workflows are MIT.
 - `evals/manifests/` references each app **by commit SHA** (`corpus.json` is the real manifest, `corpus.example.json` shows the format).
 - **Check each license before publishing migrated forks.** GPL forks must stay GPL.
 - **Check every dependency's licence before importing an app** (ADR 0205): the packages it restores and any binaries

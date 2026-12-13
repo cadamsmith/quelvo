@@ -31,7 +31,7 @@ their shape, business setup), draft client agreements and pricing. Flipping it t
 
 - No consulting offer, prices or engagement terms anywhere in this repo. Product wording still says what a migration
   produces; it does not sell one.
-- `quelvo-corpus` stays private: the eval can't be run from a clone of this repo alone. Making the synthetic apps
+- `quelvo-corpus` stays private: the eval can't be run from a clone of this repo alone (superseded by ADR 0221). Making the synthetic apps
   public is possible later (their code is invented); the imported apps keep their own licences.
 - The corpus jobs in `ci.yml` need the corpus GitHub App's secret in this repo before they can run.
 - Cloudflare Workers Builds has to be pointed at this repo with root directory `site` before `quelvo-site` is archived.
