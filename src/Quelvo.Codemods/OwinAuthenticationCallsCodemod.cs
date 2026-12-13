@@ -132,12 +132,41 @@ public sealed partial class OwinAuthenticationCallsCodemod : IProjectCodemod
         return files.Count == 0 && notes.Count == 0 ? ProjectChanges.None : new ProjectChanges(files, notes);
     }
 
-    /// <summary>OWIN's security usings become ASP.NET Core's; the cookie constant follows.</summary>
+    /// <summary>
+    /// OWIN's security usings become ASP.NET Core's; the cookie constant follows. A file that still registers OWIN
+    /// middleware (an <c>IAppBuilder</c>, <c>Use…Authentication</c>, <c>SetDefaultSignInAsAuthenticationType</c>) keeps
+    /// OWIN's usings for that code, gets ASP.NET Core's beside them for the extension methods, and aliases the names both
+    /// have that the file uses, so they mean ASP.NET Core's.
+    /// </summary>
     private static void SwapUsings(Source source, List<(TextSpan Span, string Text)> edits, List<string> namespaces)
     {
         var usings = source.Root.DescendantNodes().OfType<UsingDirectiveSyntax>()
             .Where(u => u.Alias is null && u.StaticKeyword.IsKind(SyntaxKind.None)).ToList();
         var names = usings.Select(u => u.Name?.ToString()).ToHashSet(StringComparer.Ordinal);
+        if (RegistersOwinMiddleware(source.Root) && names.Any(n => n is "Microsoft.Owin.Security" or "Microsoft.Owin.Security.Cookies"))
+        {
+            namespaces.Add(Authentication);
+            var identifiers = source.Root.DescendantTokens().Where(t => t.IsKind(SyntaxKind.IdentifierToken)).Select(t => t.ValueText).ToHashSet(StringComparer.Ordinal);
+            var aliases = new (string Name, string Type)[]
+            {
+                ("AuthenticationProperties", Authentication + ".AuthenticationProperties"),
+                ("CookieAuthenticationDefaults", Authentication + ".Cookies.CookieAuthenticationDefaults"),
+            };
+            var last = usings.Last();
+            var newline = ConstructorInjection.NewlineOf(source.Content);
+            var added = string.Concat(aliases
+                .Where(a => identifiers.Contains(a.Name)
+                            && !source.Root.DescendantNodes().OfType<UsingDirectiveSyntax>().Any(u => u.Alias?.Name.Identifier.ValueText == a.Name))
+                .Select(a => $"{newline}using {a.Name} = {a.Type};"));
+            if (added.Length > 0)
+            {
+                edits.Add((new TextSpan(last.Span.End, 0), added));
+            }
+
+            RenameCookieConstant(source, edits);
+            return;
+        }
+
         foreach (var u in usings)
         {
             var replacement = u.Name?.ToString() switch
@@ -153,6 +182,15 @@ public sealed partial class OwinAuthenticationCallsCodemod : IProjectCodemod
             }
         }
 
+        RenameCookieConstant(source, edits);
+        if (!names.Contains(Authentication))
+        {
+            namespaces.Add(Authentication);
+        }
+    }
+
+    private static void RenameCookieConstant(Source source, List<(TextSpan Span, string Text)> edits)
+    {
         foreach (var access in source.Root.DescendantNodes().OfType<MemberAccessExpressionSyntax>())
         {
             if (access is { Name.Identifier.ValueText: "AuthenticationType", Expression: IdentifierNameSyntax { Identifier.ValueText: "CookieAuthenticationDefaults" } }
@@ -161,12 +199,18 @@ public sealed partial class OwinAuthenticationCallsCodemod : IProjectCodemod
                 edits.Add((access.Name.Span, "AuthenticationScheme"));
             }
         }
-
-        if (!names.Contains(Authentication))
-        {
-            namespaces.Add(Authentication);
-        }
     }
+
+    /// <summary>The file registers OWIN middleware: it names <c>IAppBuilder</c> or calls a <c>Use…Authentication</c> or <c>SetDefaultSignInAsAuthenticationType</c>.</summary>
+    private static bool RegistersOwinMiddleware(SyntaxNode root) =>
+        root.DescendantNodes().Any(n => n switch
+        {
+            IdentifierNameSyntax { Identifier.ValueText: "IAppBuilder" } => true,
+            InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax m } =>
+                m.Name.Identifier.ValueText is "SetDefaultSignInAsAuthenticationType"
+                || m.Name.Identifier.ValueText.StartsWith("Use", StringComparison.Ordinal) && m.Name.Identifier.ValueText.EndsWith("Authentication", StringComparison.Ordinal),
+            _ => false,
+        });
 
     /// <summary>The rewritable uses of the authentication manager in <paramref name="source"/>.</summary>
     private static IEnumerable<Site> Sites(Source source, List<string> notes)

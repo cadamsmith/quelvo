@@ -99,6 +99,63 @@ public class OwinAuthenticationCallsCodemodTests
     }
 
     [Fact]
+    public void Keeps_OWINs_usings_where_the_file_still_registers_OWIN_middleware()
+    {
+        // The provider's Configure(IAppBuilder) stays OWIN code; its SignIn moves to ASP.NET Core beside it.
+        const string code = """
+            using Microsoft.Owin;
+            using Microsoft.Owin.Security;
+            using Microsoft.Owin.Security.Cookies;
+            using Owin;
+
+            public class CookieSignOn
+            {
+                public void Configure(IAppBuilder app)
+                {
+                    app.SetDefaultSignInAsAuthenticationType(CookieAuthenticationDefaults.AuthenticationType);
+                    app.UseCookieAuthentication(new CookieAuthenticationOptions { LoginPath = new PathString("/Home/LogOn") });
+                }
+
+                public async Task SignIn(ClaimsIdentity identity)
+                {
+                    var props = new AuthenticationProperties { IsPersistent = true };
+                    CurrentHttpContext.Value.GetOwinContext().Authentication.SignIn(props, identity);
+                }
+            }
+
+            """;
+
+        var changes = _codemod.Apply(Project(("CookieSignOn.cs", code)));
+
+        changes.Files["CookieSignOn.cs"].ShouldBe("""
+            using Microsoft.Owin;
+            using Microsoft.Owin.Security;
+            using Microsoft.Owin.Security.Cookies;
+            using Owin;
+            using Microsoft.AspNetCore.Authentication;
+            using System.Security.Claims;
+            using AuthenticationProperties = Microsoft.AspNetCore.Authentication.AuthenticationProperties;
+            using CookieAuthenticationDefaults = Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationDefaults;
+
+            public class CookieSignOn
+            {
+                public void Configure(IAppBuilder app)
+                {
+                    app.SetDefaultSignInAsAuthenticationType(CookieAuthenticationDefaults.AuthenticationScheme);
+                    app.UseCookieAuthentication(new CookieAuthenticationOptions { LoginPath = new PathString("/Home/LogOn") });
+                }
+
+                public async Task SignIn(ClaimsIdentity identity)
+                {
+                    var props = new AuthenticationProperties { IsPersistent = true };
+                    await CurrentHttpContext.Value.SignInAsync(identity.AuthenticationType, new ClaimsPrincipal(identity), props);
+                }
+            }
+
+            """);
+    }
+
+    [Fact]
     public void Makes_an_action_async_that_only_other_types_methods_of_its_name_are_called_like()
     {
         // repository.Create(x), FileMode.Create and nameof(Create) are not calls of the action.
