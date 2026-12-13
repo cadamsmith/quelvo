@@ -211,7 +211,7 @@ jobs:
     steps:
       - name: A token that reads quelvo-corpus
         id: corpus-token
-        uses: actions/create-github-app-token@v2
+        uses: actions/create-github-app-token@v3
         with:
           app-id: ${{ vars.CORPUS_APP_ID }}
           private-key: ${{ secrets.CORPUS_APP_PRIVATE_KEY }}
