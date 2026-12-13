@@ -7,7 +7,7 @@ using Microsoft.CodeAnalysis.Text;
 namespace Quelvo.Codemods;
 
 /// <summary>
-/// In a class library on ASP.NET Core's shared framework, moves the System.Web request and response members that have an
+/// In a class library on ASP.NET Core's shared framework or a web project (ADR 0227), moves the System.Web request and response members that have an
 /// exact ASP.NET Core equivalent, and imports <c>Microsoft.AspNetCore.Http</c> where the file names its types (ADR 0097).
 /// </summary>
 /// <remarks>
@@ -16,7 +16,8 @@ namespace Quelvo.Codemods;
 /// ASP.NET Core's: .NET 10's <c>System.Web</c> has only <c>HttpUtility</c>. A context is <c>CurrentHttpContext.Value</c>
 /// or a parameter or local declared <c>HttpContext</c> or set from it; a request is <c>context.Request</c> or a parameter or
 /// local declared <c>HttpRequest</c> or set from one. <c>HttpContextBase</c> (System.Web.Abstractions) and implicitly
-/// typed lambda parameters are not.</para>
+/// typed lambda parameters are not. Since ADR 0227, a project MVC controller's own <c>Request</c>, <c>Response</c> and
+/// <c>HttpContext</c>, and an MVC context's <c>HttpContext</c>, are too; a Web API controller's are not.</para>
 /// <list type="bullet">
 /// <item><c>Url</c> → <c>new Uri(request.GetEncodedUrl())</c>; <c>RawUrl</c> → <c>request.GetEncodedPathAndQuery()</c>.</item>
 /// <item><c>ApplicationPath</c> → <c>(request.PathBase.HasValue ? request.PathBase.Value : "/")</c>: System.Web gave
@@ -51,7 +52,7 @@ public sealed partial class RequestMembersCodemod : IProjectCodemod
     public bool CanApply(ProjectSnapshot project) => Applies(project);
 
     /// <summary>
-    /// Libraries on the shared framework, and web projects for the static code the accessor moved: the projects this
+    /// Libraries on the shared framework, and web projects (ADR 0227): the projects this
     /// codemod and <c>aspnetcore-response-members</c> (ADR 0170) rewrite.
     /// </summary>
     internal static bool Applies(ProjectSnapshot project) =>
@@ -64,14 +65,13 @@ public sealed partial class RequestMembersCodemod : IProjectCodemod
         project.Files.Where(f => IsSource(f.Key) && Mentions(project, f.Value)).OrderBy(f => f.Key, StringComparer.Ordinal);
 
     /// <summary>
-    /// A file that names the request types. In a web project, only the static code <c>httpcontext-current-accessor</c>
-    /// moved to <c>CurrentHttpContext.Value</c> (ADR 0113): the rest of a web project is the other codemods'.
+    /// A file that may use a request or response: it names the types, a <c>Request</c> or <c>Response</c>, or the static
+    /// accessor. In a web project, controllers and MVC contexts count too (ADR 0227).
     /// </summary>
     private static bool Mentions(ProjectSnapshot project, string content) =>
-        WebSdk().IsMatch(project.ProjectText)
-            ? content.Contains("CurrentHttpContext.Value", StringComparison.Ordinal)
-            : HttpTypes.Any(t => content.Contains(t, StringComparison.Ordinal))
-              || content.Contains(".Request", StringComparison.Ordinal) || content.Contains(".Response", StringComparison.Ordinal);
+        HttpTypes.Any(t => content.Contains(t, StringComparison.Ordinal))
+        || content.Contains("Request", StringComparison.Ordinal) || content.Contains("Response", StringComparison.Ordinal)
+        || content.Contains("CurrentHttpContext.Value", StringComparison.Ordinal);
 
     public ProjectChanges Apply(ProjectSnapshot project)
     {
@@ -80,6 +80,7 @@ public sealed partial class RequestMembersCodemod : IProjectCodemod
             return ProjectChanges.None;
         }
 
+        using var controllers = AspNetCoreReceivers.Controllers(project.Files.Where(f => f.Key.EndsWith(".cs", StringComparison.OrdinalIgnoreCase)).Select(f => f.Value));
         var files = new Dictionary<string, string?>(StringComparer.Ordinal);
         var notes = new List<string>();
         foreach (var (path, content) in Sources(project))
@@ -93,24 +94,43 @@ public sealed partial class RequestMembersCodemod : IProjectCodemod
                 var on = access.Expression.ToString();
                 switch (access.Name.Identifier.ValueText)
                 {
-                    case "Url" when AspNetCoreReceivers.IsRequest(access.Expression):
+                    case "Url" when NotCalled(access) && AspNetCoreReceivers.IsRequest(access.Expression):
                         edits.Add((access.Span, $"new Uri({on}.GetEncodedUrl())"));
                         namespaces.Add(Extensions);
                         namespaces.Add("System");
                         break;
-                    case "RawUrl" when AspNetCoreReceivers.IsRequest(access.Expression):
+                    case "RawUrl" when NotCalled(access) && AspNetCoreReceivers.IsRequest(access.Expression):
                         edits.Add((access.Span, $"{on}.GetEncodedPathAndQuery()"));
                         namespaces.Add(Extensions);
                         break;
-                    case "ApplicationPath" when AspNetCoreReceivers.IsRequest(access.Expression):
+                    // System.Web: a user whose identity is authenticated (ADR 0227).
+                    case "IsAuthenticated" when NotCalled(access) && AspNetCoreReceivers.IsRequest(access.Expression):
+                        edits.Add((access.Span, $"({on}.HttpContext.User.Identity?.IsAuthenticated == true)"));
+                        break;
+                    // System.Web: the client is 127.0.0.1, ::1 or the server's own address.
+                    case "IsLocal" when NotCalled(access) && AspNetCoreReceivers.IsRequest(access.Expression):
+                        edits.Add((access.Span, $"({on}.HttpContext.Connection.RemoteIpAddress is not null && (System.Net.IPAddress.IsLoopback({on}.HttpContext.Connection.RemoteIpAddress) "
+                                                + $"|| {on}.HttpContext.Connection.RemoteIpAddress.Equals({on}.HttpContext.Connection.LocalIpAddress)))"));
+                        break;
+                    case "InputStream" when AspNetCoreReceivers.IsRequest(access.Expression) && !(access.Parent is InvocationExpressionSyntax call0 && call0.Expression == access):
+                        edits.Add((access.Name.Span, "Body"));
+                        break;
+                    case "GetBufferlessInputStream" or "GetBufferedInputStream" when AspNetCoreReceivers.IsRequest(access.Expression)
+                                                                                    && access.Parent is InvocationExpressionSyntax stream && stream.Expression == access:
+                        edits.Add((stream.Span, $"{on}.Body"));
+                        notes.Add($"{path}: line {Line(access)}: {access.Name}() is now Body. Kestrel and IIS limit a request body to about 30 MB "
+                                  + "by default; where System.Web's limit was lifted (disableMaxRequestLength, maxRequestLength), set "
+                                  + "IHttpMaxRequestBodySizeFeature.MaxRequestBodySize or [DisableRequestSizeLimit] (ADR 0227).");
+                        break;
+                    case "ApplicationPath" when NotCalled(access) && AspNetCoreReceivers.IsRequest(access.Expression):
                         edits.Add((access.Span, $"({on}.PathBase.HasValue ? {on}.PathBase.Value : \"/\")"));
                         break;
-                    case "UserHostAddress" when AspNetCoreReceivers.IsRequest(access.Expression):
+                    case "UserHostAddress" when NotCalled(access) && AspNetCoreReceivers.IsRequest(access.Expression):
                         edits.Add((access.Span, $"{on}.HttpContext.Connection.RemoteIpAddress?.ToString()"));
                         notes.Add($"{path}: line {Line(access)}: UserHostAddress is now RemoteIpAddress?.ToString(). Kestrel can give an IPv4 "
                                   + "client as ::ffff:a.b.c.d; use RemoteIpAddress.MapToIPv4() where the text is compared or stored.");
                         break;
-                    case "UserAgent" when AspNetCoreReceivers.IsRequest(access.Expression):
+                    case "UserAgent" when NotCalled(access) && AspNetCoreReceivers.IsRequest(access.Expression):
                         edits.Add((access.Span, StringRead(access, $"{on}.Headers[\"User-Agent\"]")));
                         break;
                     case "ServerVariables" when AspNetCoreReceivers.IsRequest(access.Expression)
@@ -215,6 +235,10 @@ public sealed partial class RequestMembersCodemod : IProjectCodemod
         name.Parent is ParameterSyntax or VariableDeclarationSyntax or CastExpressionSyntax or TypeArgumentListSyntax or MethodDeclarationSyntax
             or PropertyDeclarationSyntax or BinaryExpressionSyntax { RawKind: (int)SyntaxKind.AsExpression or (int)SyntaxKind.IsExpression }
             or DeclarationPatternSyntax or TypePatternSyntax or ArrayTypeSyntax or NullableTypeSyntax;
+
+    /// <summary>A property read, not the target of a call: Web API's <c>Request.IsLocal()</c> is an extension method.</summary>
+    private static bool NotCalled(MemberAccessExpressionSyntax access) =>
+        !(access.Parent is InvocationExpressionSyntax call && call.Expression == access);
 
     private static int Line(SyntaxNode node) => node.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
 

@@ -21,6 +21,9 @@ namespace Quelvo.Codemods;
 /// <c>lock</c>: <c>Write(s)</c> → <c>await WriteAsync(s)</c> when <c>s</c> is plainly a string, and <c>BinaryWrite(b)</c>
 /// → <c>await Body.WriteAsync(b)</c>. Elsewhere they are left, with a note: ASP.NET Core refuses synchronous body
 /// writes by default.</item>
+/// <item>Since ADR 0227: <c>Clear()</c> stays (an extension there); <c>StatusDescription</c> → the response feature's
+/// <c>ReasonPhrase</c>; <c>TrySkipIisCustomErrors = x;</c>, <c>BufferOutput = false;</c> and <c>AppendToLog(s);</c> go
+/// (IIS only, or the default), the last with a note.</item>
 /// <item>Left: <c>Redirect</c> (same name and meaning), <c>End</c> and <c>Cache</c> (no direct equivalent).</item>
 /// </list>
 /// </remarks>
@@ -39,6 +42,7 @@ public sealed class ResponseMembersCodemod : IProjectCodemod
             return ProjectChanges.None;
         }
 
+        using var controllers = AspNetCoreReceivers.Controllers(project.Files.Where(f => f.Key.EndsWith(".cs", StringComparison.OrdinalIgnoreCase)).Select(f => f.Value));
         var files = new Dictionary<string, string?>(StringComparer.Ordinal);
         var notes = new List<string>();
         foreach (var (path, content) in RequestMembersCodemod.Sources(project))
@@ -67,6 +71,24 @@ public sealed class ResponseMembersCodemod : IProjectCodemod
                                       + "write to a buffer and copy it with await Body.WriteAsync, or use the writer's async methods.");
                         }
 
+                        break;
+                    // An extension method in Microsoft.AspNetCore.Http: status, headers and body cleared (ADR 0227).
+                    case "Clear" when call is { ArgumentList.Arguments.Count: 0 }:
+                        usesExtensions = true;
+                        break;
+                    case "StatusDescription" when call is null:
+                        edits.Add((access.Span, $"{on}.HttpContext.Features.Get<Microsoft.AspNetCore.Http.Features.IHttpResponseFeature>()!.ReasonPhrase"));
+                        break;
+                    // IIS's custom error pages and its log have no ASP.NET Core counterpart; output off buffering is the default.
+                    case "TrySkipIisCustomErrors" or "BufferOutput" when call is null
+                        && access.Parent is AssignmentExpressionSyntax { Parent: ExpressionStatementSyntax statement } assignment && assignment.Left == access
+                        && (access.Name.Identifier.ValueText == "TrySkipIisCustomErrors" || assignment.Right.IsKind(SyntaxKind.FalseLiteralExpression)):
+                        edits.Add((WholeLine(content, statement), ""));
+                        break;
+                    case "AppendToLog" when call is { Parent: ExpressionStatementSyntax logged }:
+                        edits.Add((WholeLine(content, logged), ""));
+                        notes.Add($"{path}: line {Line(call)}: Response.AppendToLog is dropped: it added to the IIS log line, which ASP.NET Core does not "
+                                  + "write. Log through ILogger if the text is still wanted (ADR 0227).");
                         break;
                     case "AppendHeader" or "AddHeader" when call is { ArgumentList.Arguments.Count: 2 }:
                         edits.Add((access.Name.Span, "Headers.Append"));
@@ -171,6 +193,17 @@ public sealed class ResponseMembersCodemod : IProjectCodemod
         type is PredefinedTypeSyntax predefined && predefined.Keyword.IsKind(SyntaxKind.StringKeyword)
         || type is IdentifierNameSyntax { Identifier.ValueText: "String" }
         || type is QualifiedNameSyntax { Left: IdentifierNameSyntax { Identifier.ValueText: "System" }, Right.Identifier.ValueText: "String" };
+
+    /// <summary>The statement's whole line or lines, line break included, when nothing else is on them; else the statement.</summary>
+    private static TextSpan WholeLine(string content, SyntaxNode statement)
+    {
+        var start = content.LastIndexOf('\n', Math.Max(statement.SpanStart - 1, 0)) + 1;
+        var end = content.IndexOf('\n', statement.Span.End);
+        end = end < 0 ? content.Length : end + 1;
+        return string.IsNullOrWhiteSpace(content[start..statement.SpanStart]) && string.IsNullOrWhiteSpace(content[statement.Span.End..end])
+            ? TextSpan.FromBounds(start, end)
+            : statement.Span;
+    }
 
     private static int Line(SyntaxNode node) => node.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
 }

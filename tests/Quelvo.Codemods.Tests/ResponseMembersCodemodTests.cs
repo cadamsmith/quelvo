@@ -42,10 +42,11 @@ public class ResponseMembersCodemodTests
             after[path].ShouldBe(text, $"File: {path}");
         }
 
-        changes.Notes.Count.ShouldBe(3);
+        changes.Notes.Count.ShouldBe(4);
         changes.Notes[0].ShouldStartWith("FeedEndpoint.cs: line 25: Response.Write is left");
         changes.Notes[1].ShouldStartWith("FeedEndpoint.cs: line 33: Response.OutputStream is now Body. A writer over it");
         changes.Notes[2].ShouldStartWith("FeedEndpoint.cs: line 38: Response.Write is left");
+        changes.Notes[3].ShouldStartWith("GitController.cs: line 13: Response.AppendToLog is dropped");
     }
 
     [Fact]
@@ -119,10 +120,27 @@ public class ResponseMembersCodemodTests
     }
 
     [Theory]
-    [InlineData("<Project Sdk=\"Microsoft.NET.Sdk.Web\" />\n")]
     [InlineData("<Project Sdk=\"Microsoft.NET.Sdk\" />\n")]
-    public void Leaves_projects_that_are_not_libraries_on_the_shared_framework(string projectText)
+    public void Leaves_projects_not_on_the_shared_framework(string projectText)
     {
         _codemod.Apply(Project("public class C { public object P(HttpResponse r) => r.OutputStream; }\n", projectText)).ShouldBeSameAs(ProjectChanges.None);
+    }
+
+    [Fact]
+    public void In_a_web_project_rewrites_a_controllers_response()
+    {
+        const string code = "public class GitController : Controller\n{\n    protected override void OnException(ExceptionContext filterContext)\n    {\n"
+                            + "        filterContext.HttpContext.Response.Clear();\n        filterContext.HttpContext.Response.StatusDescription = \"Broken\";\n"
+                            + "        filterContext.HttpContext.Response.TrySkipIisCustomErrors = true;\n        Response.BufferOutput = false;\n"
+                            + "        Response.AppendToLog(\"FAILURE\");\n        Response.AddHeader(\"WWW-Authenticate\", \"Basic\");\n    }\n}\n";
+
+        var changes = _codemod.Apply(Project(code, "<Project Sdk=\"Microsoft.NET.Sdk.Web\" />\n"));
+
+        changes.Files["Code.cs"].ShouldBe(Usings
+            + "public class GitController : Controller\n{\n    protected override void OnException(ExceptionContext filterContext)\n    {\n"
+            + "        filterContext.HttpContext.Response.Clear();\n"
+            + "        filterContext.HttpContext.Response.HttpContext.Features.Get<Microsoft.AspNetCore.Http.Features.IHttpResponseFeature>()!.ReasonPhrase = \"Broken\";\n"
+            + "        Response.Headers.Append(\"WWW-Authenticate\", \"Basic\");\n    }\n}\n");
+        changes.Notes.ShouldHaveSingleItem().ShouldContain("AppendToLog is dropped");
     }
 }

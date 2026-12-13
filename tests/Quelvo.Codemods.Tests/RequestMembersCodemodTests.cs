@@ -42,7 +42,9 @@ public class RequestMembersCodemodTests
             after[path].ShouldBe(text, $"File: {path}");
         }
 
-        changes.Notes.ShouldHaveSingleItem().ShouldStartWith("Gate.cs: line 21: UserHostAddress is now RemoteIpAddress?.ToString().");
+        changes.Notes.Count.ShouldBe(2);
+        changes.Notes[0].ShouldStartWith("Gate.cs: line 21: UserHostAddress is now RemoteIpAddress?.ToString().");
+        changes.Notes[1].ShouldStartWith("GateController.cs: line 10: GetBufferlessInputStream() is now Body.");
     }
 
     [Fact]
@@ -112,9 +114,8 @@ public class RequestMembersCodemodTests
     }
 
     [Theory]
-    [InlineData("<Project Sdk=\"Microsoft.NET.Sdk.Web\" />\n")]
     [InlineData("<Project Sdk=\"Microsoft.NET.Sdk\" />\n")]
-    public void Leaves_projects_that_are_not_libraries_on_the_shared_framework(string projectText)
+    public void Leaves_projects_not_on_the_shared_framework(string projectText)
     {
         _codemod.Apply(Project("public class C { public object P(HttpRequest r) => r.Url; }\n", projectText)).ShouldBeSameAs(ProjectChanges.None);
     }
@@ -128,5 +129,59 @@ public class RequestMembersCodemodTests
         var changes = _codemod.Apply(Project(code, "<Project Sdk=\"Microsoft.NET.Sdk.Web\" />\n"));
 
         changes.Files["Code.cs"].ShouldBe(code.Replace("var v = CurrentHttpContext", "var v = (string)CurrentHttpContext", StringComparison.Ordinal));
+    }
+
+    private const string WebProject = "<Project Sdk=\"Microsoft.NET.Sdk.Web\" />\n";
+
+    [Fact]
+    public void In_a_web_project_rewrites_a_controllers_own_request()
+    {
+        const string code = "public class GateController : Controller\n{\n    public bool Open() => Request.IsAuthenticated && this.Request.IsLocal;\n"
+                            + "    public Stream Body() => Request.GetBufferlessInputStream(disableMaxRequestLength: true);\n}\n";
+
+        var changes = _codemod.Apply(Project(code, WebProject));
+
+        changes.Files["Code.cs"].ShouldBe(
+            "public class GateController : Controller\n{\n    public bool Open() => (Request.HttpContext.User.Identity?.IsAuthenticated == true) && "
+            + "(this.Request.HttpContext.Connection.RemoteIpAddress is not null && (System.Net.IPAddress.IsLoopback(this.Request.HttpContext.Connection.RemoteIpAddress) "
+            + "|| this.Request.HttpContext.Connection.RemoteIpAddress.Equals(this.Request.HttpContext.Connection.LocalIpAddress)));\n"
+            + "    public Stream Body() => Request.Body;\n}\n");
+        changes.Notes.ShouldHaveSingleItem().ShouldContain("GetBufferlessInputStream() is now Body");
+    }
+
+    [Fact]
+    public void Rewrites_the_request_of_an_MVC_filter_context()
+    {
+        const string code = "public class Gate : ActionFilterAttribute\n{\n    public override void OnActionExecuting(ActionExecutingContext filterContext)\n"
+                            + "    {\n        var root = filterContext.HttpContext.Request.ApplicationPath;\n    }\n}\n";
+
+        var changes = _codemod.Apply(Project(code, WebProject));
+
+        changes.Files["Code.cs"].ShouldNotBeNull().ShouldContain("var root = (filterContext.HttpContext.Request.PathBase.HasValue ? filterContext.HttpContext.Request.PathBase.Value : \"/\");");
+    }
+
+    [Theory]
+    // Web API 2's ApiController has an HttpRequestMessage; a local named Request is not the controller's.
+    [InlineData("public class GateController : ApiController { public bool Open() => Request.IsLocal; }\n")]
+    [InlineData("public class GateController : Controller { public bool Open(Thing Request) => Request.IsLocal; }\n")]
+    [InlineData("public class Gate { public bool Open() => Request.IsLocal; }\n")]
+    [InlineData("public class GateController : UmbracoApiController { public bool Open() => Request.IsLocal; }\n")]
+    [InlineData("public class GateController : Controller { public bool Open(HttpRequestMessage m) => m.IsLocal(); }\n")]
+    public void Leaves_a_Request_that_is_not_a_controllers(string code)
+    {
+        _codemod.Apply(Project(code, WebProject)).Files.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void Leaves_a_controller_whose_project_base_is_a_Web_API_controller()
+    {
+        var project = new ProjectSnapshot("App.csproj", new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["App.csproj"] = WebProject,
+            ["BaseApiController.cs"] = "public abstract class BaseApiController : ApiController { }\n",
+            ["Code.cs"] = "public class GateController : BaseApiController { public bool Open() => Request.IsLocal() && Request.IsAuthenticated; }\n",
+        });
+
+        _codemod.Apply(project).Files.ShouldBeEmpty();
     }
 }
