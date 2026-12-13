@@ -1,5 +1,9 @@
 # Installing Quelvo
 
+> **Not published yet.** Quelvo isn't on NuGet. Until it is, run the command from source
+> (`dotnet run --project src/Quelvo.Cli -- <command>`) and build the recorder with `dotnet pack src/Quelvo.Recorder.Web`.
+> The steps below are for packages built that way, or handed over as `.nupkg` files.
+
 Quelvo has two packages ([ADR 0135](decisions/0135-cli-tool-and-recorder-packages.md)):
 
 | Package | What it is | Where it goes |
