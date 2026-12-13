@@ -60,12 +60,12 @@ public sealed class ConfigurationHolderSetupCodemod : IProjectCodemod
         return new ProjectChanges(new Dictionary<string, string?>(StringComparer.Ordinal) { [programPath] = program[..at] + text + program[at..] }, []);
     }
 
-    private static bool IsHolderFile(KeyValuePair<string, string> file) =>
+    internal static bool IsHolderFile(KeyValuePair<string, string> file) =>
         file.Key.EndsWith(ConfigurationStaticAccessorCodemod.Holder + ".cs", StringComparison.Ordinal)
         && file.Value.Contains("public static class " + ConfigurationStaticAccessorCodemod.Holder, StringComparison.Ordinal);
 
     /// <summary>The holders the file declares, as <c>global::Ns.CurrentConfiguration</c>.</summary>
-    private static IEnumerable<string> Holders(string text) =>
+    internal static IEnumerable<string> Holders(string text) =>
         CSharpSyntaxTree.ParseText(text).GetRoot().DescendantNodes().OfType<ClassDeclarationSyntax>()
             .Where(c => c.Identifier.ValueText == ConfigurationStaticAccessorCodemod.Holder && c.Modifiers.Any(SyntaxKind.StaticKeyword)
                         && c.Members.OfType<MethodDeclarationSyntax>().Any(m => m.Identifier.ValueText == "Configure"))

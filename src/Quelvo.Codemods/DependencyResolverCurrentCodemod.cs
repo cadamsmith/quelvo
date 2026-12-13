@@ -156,11 +156,7 @@ public sealed class ServicesHolderSetupCodemod : IProjectCodemod
         var program = project.Files[programPath];
         var missing = project.Files.Concat(project.References.SelectMany(r => r.Files))
             .Where(IsHolderFile)
-            .SelectMany(f => CSharpSyntaxTree.ParseText(f.Value).GetRoot().DescendantNodes().OfType<ClassDeclarationSyntax>()
-                .Where(c => c.Identifier.ValueText == DependencyResolverCurrentCodemod.Holder && c.Modifiers.Any(SyntaxKind.StaticKeyword))
-                .Select(c => c.Ancestors().OfType<BaseNamespaceDeclarationSyntax>().FirstOrDefault() is { } ns
-                    ? $"global::{ns.Name}.{DependencyResolverCurrentCodemod.Holder}"
-                    : $"global::{DependencyResolverCurrentCodemod.Holder}"))
+            .SelectMany(f => Holders(f.Value))
             .Distinct(StringComparer.Ordinal)
             .Order(StringComparer.Ordinal)
             .Where(h => !program.Contains($"{h}.Configure(", StringComparison.Ordinal))
@@ -184,7 +180,15 @@ public sealed class ServicesHolderSetupCodemod : IProjectCodemod
         return new ProjectChanges(new Dictionary<string, string?>(StringComparer.Ordinal) { [programPath] = text }, []);
     }
 
-    private static bool IsHolderFile(KeyValuePair<string, string> file) =>
+    /// <summary>The services holders the file declares, as <c>global::Ns.CurrentServices</c>.</summary>
+    internal static IEnumerable<string> Holders(string text) =>
+        CSharpSyntaxTree.ParseText(text).GetRoot().DescendantNodes().OfType<ClassDeclarationSyntax>()
+            .Where(c => c.Identifier.ValueText == DependencyResolverCurrentCodemod.Holder && c.Modifiers.Any(SyntaxKind.StaticKeyword))
+            .Select(c => c.Ancestors().OfType<BaseNamespaceDeclarationSyntax>().FirstOrDefault() is { } ns
+                ? $"global::{ns.Name}.{DependencyResolverCurrentCodemod.Holder}"
+                : $"global::{DependencyResolverCurrentCodemod.Holder}");
+
+    internal static bool IsHolderFile(KeyValuePair<string, string> file) =>
         file.Key.EndsWith(DependencyResolverCurrentCodemod.Holder + ".cs", StringComparison.Ordinal)
         && file.Value.Contains("public static class " + DependencyResolverCurrentCodemod.Holder, StringComparison.Ordinal)
         && file.Value.Contains("(ADR 0229)", StringComparison.Ordinal);

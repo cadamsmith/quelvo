@@ -68,6 +68,13 @@ public sealed partial class PackageMapCodemod(IReadOnlyList<PackageMapping>? map
         // 3.x, which still has [ExpectedException]; MSTest 4 removed it.
         new(["MSTest.TestFramework"], "MSTest.TestFramework", "3.11.1", Adds: [("Microsoft.NET.Test.Sdk", "17.14.1")]),
         new(["MSTest.TestAdapter"], "MSTest.TestAdapter", "3.11.1"),
+        // System.Data.SQLite 1.0.x ships SQLite.Interop natives for Windows, Linux x64 and Intel Macs only. 2.0 runs on
+        // e_sqlite3, which SQLitePCLRaw ships for every platform; System.Data.SQLite and its EF6 provider 2.0.3 with
+        // e_sqlite3 3.53.3 ran ADO.NET and EF6 queries on .NET 10 on Apple Silicon (ADR 0237). Core became the main
+        // package; Linq has no 2.0 and pins Core 1.0.x.
+        new(["System.Data.SQLite", "System.Data.SQLite.Core"], "System.Data.SQLite", "2.0.3", Adds: [("SQLitePCLRaw.lib.e_sqlite3", "3.53.3")]),
+        new(["System.Data.SQLite.EF6"], "System.Data.SQLite.EF6", "2.0.3"),
+        new(["System.Data.SQLite.Linq"]),
 
         // Replaced.
         new(["Autofac.Mvc5", "Autofac.WebApi2", "Autofac.Web"], "Autofac.Extensions.DependencyInjection", "11.0.2",

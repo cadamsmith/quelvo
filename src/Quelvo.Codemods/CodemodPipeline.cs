@@ -122,6 +122,8 @@ public static class CodemodPipeline
         CodemodStep.Of(new Ef6ContextConfigurationCodemod()),
         CodemodStep.Of(new Ef6EdmxConnectionStringsCodemod()),
         CodemodStep.Of(new ConfigurationHolderSetupCodemod()),
+        CodemodStep.Of(new TestConfigurationCodemod()), // ADR 0237: after every holder is written
+        CodemodStep.Of(new ProviderRegistrationsCodemod()), // ADR 0237
         CodemodStep.Of(new ServicesHolderSetupCodemod()),
         CodemodStep.Of(new ViewImportsCodemod()),
         CodemodStep.Of(new WebGridShimCodemod()), // after the views get their _ViewImports.cshtml (ADR 0230)
