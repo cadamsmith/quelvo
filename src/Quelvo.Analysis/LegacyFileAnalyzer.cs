@@ -29,7 +29,7 @@ public sealed class LegacyFileAnalyzer : IAnalyzer
                     $"An ASP.NET Dynamic Data admin ({inside.Count} .aspx/.ascx template(s)). ASP.NET Core has no Dynamic Data, so Quelvo "
                     + "does not migrate it: the folder is kept out of the build and its routes no longer exist. Rebuild "
                     + "what it did with scaffolded Razor Pages (one set per table it exposed) or an admin library (ADR 0224).",
-                    project.Path, context.Relative(inside[0]), inside.Count));
+                    project.Path, context.Relative(Path.Combine(projectDir, folder)), inside.Count)); // the folder, not one template
             }
 
             var edmx = Files(context, projectDir, "*.edmx");

@@ -88,6 +88,17 @@ public sealed class DynamicDataNotMigratedCodemod : IProjectCodemod
                          .Where(s => s.Expression is InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax access }
                                      && Leftmost(access) is IdentifierNameSyntax receiver && visible.Contains(receiver.Identifier.ValueText)))
             {
+                if (!OwnLinesInBlock(content, statement))
+                {
+                    // A braceless if/else/loop body, or a line shared with other code: a comment would silently change
+                    // what runs, where leaving the call fails to compile (its type is out of the build).
+                    notes.Add($"{path}: line {Line(statement)}: `{OneLine(statement.ToString())}` registers the Dynamic Data admin, which is not "
+                              + "migrated (ADR 0224). It is left to fail to compile: it is not alone on its lines in a block, so commenting it out "
+                              + "could change what else runs. Remove it by hand.");
+                    commented.Add(statement);
+                    continue;
+                }
+
                 var start = LineStart(content, statement.SpanStart);
                 var indent = content[start..statement.SpanStart];
                 edits.Add((TextSpan.FromBounds(start, statement.Span.End), indent + Marker + OneLine(statement.ToString())));
@@ -173,6 +184,28 @@ public sealed class DynamicDataNotMigratedCodemod : IProjectCodemod
         }
 
         return expression;
+    }
+
+    /// <summary>
+    /// Whether <paramref name="statement"/> is in a block or switch section and alone on its lines (only whitespace before
+    /// it, and only whitespace or a comment after it), so a line comment over it removes nothing else.
+    /// </summary>
+    private static bool OwnLinesInBlock(string content, StatementSyntax statement)
+    {
+        if (statement.Parent is not (BlockSyntax or SwitchSectionSyntax))
+        {
+            return false;
+        }
+
+        var start = LineStart(content, statement.SpanStart);
+        if (start != 0 && content[start - 1] != '\n' || start != statement.SpanStart && content[start..statement.SpanStart].Trim().Length > 0)
+        {
+            return false;
+        }
+
+        var end = content.IndexOf('\n', statement.Span.End);
+        var rest = content[statement.Span.End..(end < 0 ? content.Length : end)].Trim();
+        return rest.Length == 0 || rest.StartsWith("//", StringComparison.Ordinal);
     }
 
     /// <summary>The start of the line <paramref name="position"/> is on, when only whitespace comes before it there.</summary>

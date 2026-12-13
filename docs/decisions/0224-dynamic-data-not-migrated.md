@@ -38,25 +38,31 @@ Decided by the owner (option 1, "do 1"). Option 2 stays the upgrade path if user
   - **Drops a `using`** of a namespace declared only inside the folder.
   - **Comments out a registration call.** A statement that calls a type declared only there, such as
     `DynamicDataManager.Register(...)`, becomes a `// Quelvo: not migrated, ASP.NET Dynamic Data (ADR 0224): ...`
-    comment, with a note. A type counts only in a file that imports its namespace or is in it, so a same-named local
-    elsewhere is never touched.
+    comment, with a note.
+    - **Only when it is alone on its lines inside a `{ }` block.** In a braceless `if`/`else`/loop body, or on a line
+      shared with other code, a comment would silently change what runs. There the call is left to fail to compile,
+      with a note.
+    - **A type counts only in a file that imports its namespace or is in it,** so a same-named local elsewhere is never
+      touched.
   - **Leaves any other use to fail to compile, with a note.** That includes the Visual Studio template's registration
     in `Global.asax`, which uses the framework's own types; no eval app has that shape.
 - **`package-map` drops the Dynamic Data providers:** `Microsoft.AspNet.DynamicData.EFProvider`,
   `DynamicData.EFCodeFirstProvider` and its `NuGet.StrongName` fork.
 - **Scan rule QV3008** (High, "ASP.NET Dynamic Data → not migrated") reports each folder once, with its template
-  count. The Web Forms rules (QV3002 to QV3005, and the view and code patterns such as QV2012 to QV2015) skip the
-  folder's files, so the scan doesn't ask for them to be rewritten.
-- **The confidence report lists it**, in "What this report does not cover", in both Markdown and HTML, from the scan's
+  count, so the effort estimate (ADR 0141) still counts rebuilding the admin. The Web Forms rules (QV3002 to QV3005,
+  and the view and code patterns such as QV2012 to QV2015) skip the folder's files, so the scan doesn't ask for them to
+  be rewritten.
+- **The confidence report lists it**, by folder and template count, in "What this report does not cover", in both Markdown and HTML, from the scan's
   findings in a fixed set of not-migrated rules. Only QV3008 is in the set: WCF hosting is not, without the owner.
 - **`Core.AspNet.Web.DynamicData` is not named** in the scan or the report until #51 is re-checked.
 
 ## Consequences
 
 - **Bar:** 211 causes and 8,174 errors → 208 and 7,928. `System.Web.UI` 386 → 232.
-- **NuGet Gallery:** errors behind failed projects 2,689 → 2,117, with no new error anywhere. Its .NET Framework-only
+- **NuGet Gallery:** errors behind failed projects 2,689 → 2,117, with no new error. Its .NET Framework-only
   packages 63 → 60.
-- **Eval:** 0 regressions.
+- **Eval:** 0 regressions; baseline regenerated. The only new errors in the run are SmartStoreNET's 5 CS0102 duplicate
+  view classes, which come and go between runs (ADR 0222). This baseline has them; the last one didn't.
 - **A migrated NuGet Gallery has no `/Admin/Database` pages.** The `AdminPanelDatabaseAccessEnabled` setting now does
   nothing. The migrate notes and the report say so.
 - **Later codemods still rewrite the excluded files.** They don't know the folder is out of the build. The files stay

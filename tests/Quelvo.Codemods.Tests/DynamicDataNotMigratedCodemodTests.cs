@@ -91,6 +91,22 @@ public class DynamicDataNotMigratedCodemodTests
         changes.Notes.ShouldNotContain(n => n.StartsWith("Reports/", StringComparison.Ordinal));
     }
 
+    [Theory]
+    // A braceless body, an else, and a line shared with other code: a comment would silently change what runs.
+    [InlineData("if (on)\n            Setup.Register(r);\n        Next();")]
+    [InlineData("if (on) { } else\n            Setup.Register(r);\n        Next();")]
+    [InlineData("Setup.Register(r); Next();")]
+    [InlineData("foreach (var x in xs) Setup.Register(x);")]
+    public void Leaves_a_registration_that_is_not_alone_on_its_lines_in_a_block(string body)
+    {
+        var source = "using Ledgerline.Web.DynamicData;\nclass Admin\n{\n    void Start(object r, bool on, object[] xs)\n    {\n        " + body + "\n    }\n    void Next() { }\n}\n";
+        var changes = _codemod.Apply(Project(extra: ("Admin.cs", source)));
+
+        changes.Files["Admin.cs"].ShouldBe(source.Replace("using Ledgerline.Web.DynamicData;\n", "", StringComparison.Ordinal));
+        changes.Notes.Count(n => n.StartsWith("Admin.cs:", StringComparison.Ordinal)).ShouldBe(1);
+        changes.Notes.ShouldContain(n => n.Contains("left to fail to compile", StringComparison.Ordinal));
+    }
+
     [Fact]
     public void Leaves_a_registration_in_global_asax_to_fail_but_keeps_the_folder_out()
     {

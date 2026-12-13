@@ -17,7 +17,7 @@ public class DynamicDataScanTests
     {
         Single("QV3008").Severity.ShouldBe(Severity.High);
         Single("QV3008").Count.ShouldBe(2);
-        Single("QV3008").Location.ShouldBe("Ledger.Admin/Scaffold/PageTemplates/List.aspx");
+        Single("QV3008").Location.ShouldBe("Ledger.Admin/Scaffold");
         Single("QV3008").Message.ShouldContain("not migrate");
     }
 

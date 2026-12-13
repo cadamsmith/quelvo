@@ -358,8 +358,8 @@ public sealed class MarkdownReportGenerator : IReportGenerator
         var scanned = scan is not null;
         foreach (var finding in scan?.Findings.Where(f => NotMigratedRules.Contains(f.RuleId)) ?? [])
         {
-            yield return $"Not migrated by design: {finding.Title.Split(" → ")[0]}, at {finding.Location}. Its pages are not part of the "
-                         + "migrated app, so replayed requests to them are expected to differ (ADR 0224).";
+            yield return string.Create(Inv, $"Not migrated by design: {finding.Title.Split(" → ")[0]}, the folder {finding.Location} ({finding.Count} templates). ")
+                         + "Its pages are not part of the migrated app, so replayed requests to them are expected to differ (ADR 0224).";
         }
 
         yield return string.Create(Inv, $"Only the {Plural(replay.RequestsReplayed, "recorded request")} above. Pages, inputs and user roles that the recording did not exercise were not compared.")
