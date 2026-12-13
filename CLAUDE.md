@@ -20,9 +20,10 @@ with `--solution Quelvo.slnx`, not as a bare argument.
 ## What to work on
 
 - Work state lives in this repo's GitHub issues, not in files ([docs/roadmap.md](docs/roadmap.md), [ADR 0009](docs/decisions/0009-state-in-github-issues.md)).
-  The current milestone is Milestone 2; Milestone 1 is done. Issue numbers in docs written before 2026-12-12 refer to
-  the private planning archive ([ADR 0219](docs/decisions/0219-open-source-fresh-repo.md)).
-- **Build only what an open milestone issue asks for.** If a task drifts into a `parked` issue or outside the scope
+  The current milestone is Milestone 2, issue #9; Milestone 1 is done. Issue numbers in docs written before 2026-12-12
+  refer to the private planning archive ([ADR 0219](docs/decisions/0219-open-source-fresh-repo.md)); the ones that moved
+  are in [docs/issue-map.md](docs/issue-map.md).
+- **Build only what an open milestone issue asks for.** If a task drifts into a `parked` issue, the "Later" issue (#11) or outside the scope
   below, stop and say so. The owner decides.
 - When work finishes, tick the checklist item in the issue body and post a dated comment on the issue
   (`Status, YYYY-MM-DD: ...`). Notes go in comments, not the body ([ADR 0016](docs/decisions/0016-status-notes-as-issue-comments.md)).

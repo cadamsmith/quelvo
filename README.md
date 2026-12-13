@@ -132,4 +132,5 @@ dotnet test --solution Quelvo.slnx    # xUnit v3 on Microsoft.Testing.Platform
 
 Quelvo was built in a private repo from 2026-11-24 and opened here on 2026-12-12 with a fresh history
 ([ADR 0219](docs/decisions/0219-open-source-fresh-repo.md)). Issue numbers (`#12`) in docs and ADRs written before
-then refer to that private archive, not to this repo's issues.
+then refer to that private archive, not to this repo's issues; [docs/issue-map.md](docs/issue-map.md) maps the ones that
+moved here.

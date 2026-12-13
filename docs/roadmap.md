@@ -1,7 +1,8 @@
 # Roadmap
 
 Work state lives in this repo's GitHub issues ([ADR 0009](decisions/0009-state-in-github-issues.md)). Issue numbers in
-docs and ADRs written before 2026-12-12 refer to the private planning archive ([ADR 0219](decisions/0219-open-source-fresh-repo.md)).
+docs and ADRs written before 2026-12-12 refer to the private planning archive ([ADR 0219](decisions/0219-open-source-fresh-repo.md)); [issue-map.md](issue-map.md)
+maps the ones that moved here. Milestone 2 is #9.
 
 ## Milestones
 

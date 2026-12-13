@@ -1,6 +1,6 @@
 ---
 name: scout
-description: Find in-scope legacy .NET apps on GitHub that Quelvo hasn't seen, vet their licences, scan them, and propose imports into quelvo-corpus as tuning or holdout apps (ADR 0215, issue #306). Use when the user asks to scout, find new apps, or test Quelvo on unseen code.
+description: Find in-scope legacy .NET apps on GitHub that Quelvo hasn't seen, vet their licences, scan them, and propose imports into quelvo-corpus as tuning or holdout apps (ADR 0215, issue #40). Use when the user asks to scout, find new apps, or test Quelvo on unseen code.
 ---
 
 # Scout for unseen apps
@@ -115,7 +115,7 @@ names, and the rules hit. A package Quelvo doesn't name may be fine as it is; it
 
 ## 4. Report and ask
 
-Post the run as a comment on #306, in this shape, so runs compare:
+Post the run as a comment on #40, in this shape, so runs compare:
 
 ```markdown
 Status, YYYY-MM-DD: scouting run N (ADR 0215). <one line: what's being asked>
@@ -176,7 +176,7 @@ In `quelvo`:
   time to show whether fixes generalise.
 - Add the run's decided candidates to `seen.txt`, and to `docs/corpus.md`'s "Found by scouting" section.
 - Record the import in an ADR (`adr` skill), as earlier imports were (ADRs 0150, 0151, 0205, 0216).
-- Post the results on #306.
+- Post the results on #40.
 
 ## 6. Clean up
 
