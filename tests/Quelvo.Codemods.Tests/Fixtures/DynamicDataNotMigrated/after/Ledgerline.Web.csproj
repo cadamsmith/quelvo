@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- ASP.NET Dynamic Data is not migrated (ADR 0224): kept as the spec for a rebuilt admin, out of the build. -->
+    <Compile Remove="Areas\Backoffice\Scaffold\**" />
+    <Content Remove="Areas\Backoffice\Scaffold\**" />
+    <None Remove="Areas\Backoffice\Scaffold\**" />
+  </ItemGroup>
+
+</Project>

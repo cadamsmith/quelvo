@@ -165,7 +165,7 @@ public sealed class MarkdownReportGenerator : IReportGenerator
 
         md.AppendLine("## What this report does not cover");
         md.AppendLine();
-        foreach (var limit in Limits(replay, Label, report.Scan is not null))
+        foreach (var limit in Limits(replay, Label, report.Scan))
         {
             md.Append("- ").AppendLine(limit);
         }
@@ -350,8 +350,18 @@ public sealed class MarkdownReportGenerator : IReportGenerator
             : "compared at the end of each pass; files written or removed: " + string.Join(", ", perTarget);
     }
 
-    internal static IEnumerable<string> Limits(ReplayResult replay, Func<string, string> label, bool scanned)
+    /// <summary>Scan rules for parts Quelvo leaves unmigrated by design (ADR 0224); the report lists each one it finds.</summary>
+    internal static readonly IReadOnlySet<string> NotMigratedRules = new HashSet<string>(StringComparer.Ordinal) { "QV3008" };
+
+    internal static IEnumerable<string> Limits(ReplayResult replay, Func<string, string> label, ScanResult? scan)
     {
+        var scanned = scan is not null;
+        foreach (var finding in scan?.Findings.Where(f => NotMigratedRules.Contains(f.RuleId)) ?? [])
+        {
+            yield return string.Create(Inv, $"Not migrated by design: {finding.Title.Split(" → ")[0]}, the folder {finding.Location} ({finding.Count} templates). ")
+                         + "Its pages are not part of the migrated app, so replayed requests to them are expected to differ (ADR 0224).";
+        }
+
         yield return string.Create(Inv, $"Only the {Plural(replay.RequestsReplayed, "recorded request")} above. Pages, inputs and user roles that the recording did not exercise were not compared.")
             + (scanned ? " Route coverage above lists the actions it missed." : " No scan was given, so which actions it missed is not measured.");
 

@@ -9,7 +9,8 @@ namespace Quelvo.Analysis;
 
 /// <summary>
 /// Counts legacy code patterns in C# files (Roslyn, syntax only, no compilation needed) and in view files (text).
-/// More patterns come from docs/migration-knowledge.md.
+/// More patterns come from docs/migration-knowledge.md. Files in an ASP.NET Dynamic Data folder are skipped: it is not
+/// migrated (QV3008, ADR 0224).
 /// </summary>
 /// <remarks>
 /// Web Forms server-side comments (<c>&lt;%-- --%&gt;</c>) are blanked before view patterns run: what they hold never runs.
@@ -193,7 +194,12 @@ public sealed partial class LegacyPatternAnalyzer : IAnalyzer
             var escalated = new bool[Patterns.Length];
             var firstLocations = new string?[Patterns.Length];
 
-            foreach (var file in context.EnumerateFiles(projectDir, "*.cs").Order(StringComparer.Ordinal))
+            // An ASP.NET Dynamic Data folder is not migrated (QV3008, ADR 0224): its code and templates aren't counted here.
+            var dynamicData = DynamicDataFolders.Find(context.EnumerateFiles(projectDir, "*.aspx").Concat(context.EnumerateFiles(projectDir, "*.ascx"))
+                .Select(f => Path.GetRelativePath(projectDir, f)));
+            bool Migrated(string file) => !DynamicDataFolders.Contains(dynamicData, Path.GetRelativePath(projectDir, file));
+
+            foreach (var file in context.EnumerateFiles(projectDir, "*.cs").Where(Migrated).Order(StringComparer.Ordinal))
             {
                 var text = File.ReadAllText(file);
                 var (matches, escalations) = MatchCode(text, file);
@@ -210,7 +216,7 @@ public sealed partial class LegacyPatternAnalyzer : IAnalyzer
             }
 
             var kinds = new Dictionary<string, int>?[Patterns.Length];
-            var views = ViewPatterns.SelectMany(p => context.EnumerateFiles(projectDir, p)).Order(StringComparer.Ordinal);
+            var views = ViewPatterns.SelectMany(p => context.EnumerateFiles(projectDir, p)).Where(Migrated).Order(StringComparer.Ordinal);
             foreach (var file in views)
             {
                 var text = BlankServerComments(File.ReadAllText(file));

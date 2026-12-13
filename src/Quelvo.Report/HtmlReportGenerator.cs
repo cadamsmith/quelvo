@@ -185,7 +185,7 @@ public sealed partial class HtmlReportGenerator : IReportGenerator
         h.AppendLine("<section>");
         h.AppendLine("<h2>What this report does not cover</h2>");
         h.AppendLine("<ul>");
-        foreach (var limit in MarkdownReportGenerator.Limits(replay, label, report.Scan is not null))
+        foreach (var limit in MarkdownReportGenerator.Limits(replay, label, report.Scan))
         {
             h.AppendLine(Inv, $"<li>{Inline(limit)}</li>");
         }

@@ -40,6 +40,9 @@
 
 ## Gotchas
 
+- **A Dynamic Data folder is not a set of pages to rewrite.** Templates under `PageTemplates/` and `FieldTemplates/` are
+  ASP.NET Dynamic Data, which is not migrated: `dynamic-data-not-migrated` keeps the folder out of the build and
+  comments out its registration, and the scan reports it as QV3008 ([ADR 0224](../docs/decisions/0224-dynamic-data-not-migrated.md)).
 - **Validators may never have run on the server.** Click handlers that check `ModelState.IsValid` (always true when
   the page does no model binding) instead of `Page.IsValid` relied on the browser alone: an empty required field is
   saved and a bad number is a 500 from `Parse`. Model binding would turn those into model-state errors, and nullable

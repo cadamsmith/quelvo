@@ -35,6 +35,9 @@ analysis tests; nothing here is built or run.
 - `UncPaths/`: an invented reporting app with UNC paths to invented shares in regular, verbatim and interpolated
   strings, and a library of look-alikes that must get no finding: a JSON escape, a named pipe, a long-path prefix, a
   local path, a URL and a regex (ADR 0142).
+- `DynamicDataAdmin/`: an invented Web Forms app with an ASP.NET Dynamic Data admin in `Scaffold/` (a page template
+  with an `UpdatePanel` and `ViewState`, a field template) and one page of its own: the admin is reported once as not
+  migrated (QV3008) and left out of the Web Forms rules (ADR 0224).
 
 Rules: never copy real customer or third-party code in here, and never put real secrets in a
 config fixture. Changing these files changes test expectations and the CI smoke test.

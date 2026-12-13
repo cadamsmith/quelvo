@@ -55,6 +55,7 @@ with `--solution Quelvo.slnx`, not as a bare argument.
   No WCF or VB.NET work yet ([ADR 0004](docs/decisions/0004-mvc5-first-scope.md), [ADR 0011](docs/decisions/0011-webforms-in-milestone-1.md)),
   except WCF clients (calling SOAP services), which are in scope; hosting WCF services is not ([ADR 0174](docs/decisions/0174-wcf-clients-in-scope-servers-later.md)).
   Web Forms pages are rewritten to Razor Pages ([ADR 0012](docs/decisions/0012-webforms-to-razor-pages.md)).
+  ASP.NET Dynamic Data is not migrated: it is kept out of the build and reported ([ADR 0224](docs/decisions/0224-dynamic-data-not-migrated.md)).
 
 ## Codemods
 
@@ -95,7 +96,7 @@ with `--solution Quelvo.slnx`, not as a bare argument.
 - Write an ADR in `docs/decisions/` (`NNNN-short-title.md`, **Context / Decision / Consequences / Date**) only for a
   decision someone would otherwise re-argue or reverse: scope, architecture, a policy later work must follow (privacy,
   noise, what counts as passing), or a choice between real alternatives ([ADR 0220](docs/decisions/0220-fewer-adrs.md)).
-  Next free number: 0224.
+  Next free number: 0225.
 - Everything else goes in the commit message or PR description, or in the doc it belongs to: what a codemod now
   handles, package versions, corpus and eval additions, one-off fixes. When unsure, no ADR.
 - If something is ambiguous, take the simplest interpretation, record the assumption, and move on.
