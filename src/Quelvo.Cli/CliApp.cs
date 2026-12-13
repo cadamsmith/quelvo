@@ -20,6 +20,7 @@ public static class CliApp
         root.Subcommands.Add(ReportCommand.Build(output, error));
         root.Subcommands.Add(EvalCommand.Build(output, error));
         root.Subcommands.Add(EvalDashboardCommand.Build(output, error));
+        root.Subcommands.Add(EvalProgressCommand.Build(output, error));
         root.Subcommands.Add(LlmCommand.Build(output, error));
 
         return root.Parse(args).Invoke(new InvocationConfiguration { Output = output, Error = error });

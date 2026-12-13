@@ -1,0 +1,102 @@
+name: Eval (nightly)
+
+# Runs the eval over quelvo-corpus every night and publishes the progress the site's /evals page draws (ADR 0223).
+# The result goes to the eval-data branch, not to main: main takes changes only through pull requests. The page fetches
+# progress.json from that branch at load time; its build-time copy is site/src/data/eval-progress.json.
+
+on:
+  schedule:
+    - cron: '23 3 * * *'
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the run to the eval-data branch (off for a trial run)
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: eval-nightly
+  cancel-in-progress: false
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  eval:
+    name: Run the eval and publish progress
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check out quelvo-corpus
+        uses: actions/checkout@v7
+        with:
+          repository: cadamsmith/quelvo-corpus
+          ref: main
+          # The manifests pin corpus commits, which the eval checks out from this clone.
+          fetch-depth: 0
+          path: corpus
+      - name: Free disk space
+        # The corpus apps restore several GB of packages. Drop toolchains this job never uses.
+        run: |
+          sudo rm -rf /usr/local/lib/android /opt/ghc /usr/local/.ghcup /usr/share/swift /opt/hostedtoolcache/CodeQL
+          df -h /
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Build quelvo
+        run: dotnet build src/Quelvo.Cli --configuration Release
+      - name: Run the eval
+        # Packages go to a scratch folder: ported packages are packed fresh each run (ADR 0102). The exit code is not
+        # the test; a missing or empty results file is.
+        env:
+          NUGET_PACKAGES: ${{ runner.temp }}/nuget
+        run: |
+          dotnet run --project src/Quelvo.Cli --configuration Release --no-build -- \
+            eval evals/manifests/corpus.json --corpus corpus --results "$RUNNER_TEMP/results.json" || true
+          test -s "$RUNNER_TEMP/results.json" || { echo "::error::The eval wrote no results."; exit 1; }
+          # Every entry stopped before its build means the runner, not quelvo, failed: don't publish that.
+          if jq -e '[.scores[] | select((.result.notRun // []) | index("build") | not)] | length == 0' "$RUNNER_TEMP/results.json" > /dev/null; then
+            echo "::error::No entry got as far as its build: not publishing."
+            exit 1
+          fi
+      - name: Add the run to the progress file
+        run: |
+          if git fetch --depth=1 origin eval-data 2>/dev/null && git show FETCH_HEAD:progress.json > "$RUNNER_TEMP/previous.json" 2>/dev/null; then
+            echo "Adding to the published progress."
+          else
+            echo "No published progress yet: starting from the site's copy."
+            cp site/src/data/eval-progress.json "$RUNNER_TEMP/previous.json"
+          fi
+          mkdir -p "$RUNNER_TEMP/out"
+          dotnet run --project src/Quelvo.Cli --configuration Release --no-build -- \
+            eval-progress --history "$RUNNER_TEMP/previous.json" --results "$RUNNER_TEMP/results.json" \
+            --commit "$GITHUB_SHA" --source nightly --out "$RUNNER_TEMP/out/progress.json"
+      - name: Keep the results
+        uses: actions/upload-artifact@v7
+        with:
+          name: eval-results
+          path: |
+            ${{ runner.temp }}/results.json
+            ${{ runner.temp }}/out/progress.json
+          retention-days: 30
+      - name: Publish to eval-data
+        if: github.event_name == 'schedule' || inputs.publish
+        # One commit, force-pushed: the history is inside progress.json, so the branch needs none of its own.
+        run: |
+          cd "$RUNNER_TEMP/out"
+          cat > README.md <<'EOF'
+          # eval-data
+
+          Written by the nightly eval (`.github/workflows/eval-nightly.yml`, ADR 0223). `progress.json` is what
+          <https://quelvo.dev/evals/> draws. Force-pushed every night: don't commit here.
+          EOF
+          git init -q -b eval-data
+          git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "Nightly eval, quelvo ${GITHUB_SHA::7}"
+          git push --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" eval-data

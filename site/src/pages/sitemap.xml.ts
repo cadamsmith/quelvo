@@ -2,7 +2,7 @@
 // test/built-site.test.ts fails when a page is built but missing here.
 import type { APIRoute } from 'astro';
 
-export const pages = ['/', '/case-studies/eshop-mvc/'];
+export const pages = ['/', '/evals/', '/case-studies/eshop-mvc/'];
 
 export const GET: APIRoute = ({ site }) => {
   const urls = pages.map((p) => `  <url><loc>${new URL(p, site)}</loc></url>`).join('\n');

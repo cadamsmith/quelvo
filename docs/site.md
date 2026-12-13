@@ -38,6 +38,8 @@ Dark terminal/diff aesthetic: Inter + JetBrains Mono, near-black ground, green =
    ([ADR 0056](decisions/0056-blocker-scan-rules-in-the-browser.md), [ADR 0141](decisions/0141-relative-effort-estimate.md)).
 7. ~~**Pricing.**~~ Removed ([ADR 0139](decisions/0139-public-site-coming-soon.md)).
 8. **CTA.** "Coming soon. Built in the open." / run the free scan / read the case study.
+9. **Eval progress** (/evals, plus a strip under the hero): how far the nightly eval gets on the corpus, refreshed live
+   from the `eval-data` branch ([ADR 0223](decisions/0223-nightly-eval-on-the-site.md)).
 
 ## Rules
 
