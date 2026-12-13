@@ -70,6 +70,21 @@ public class ConfigurationStaticAccessorCodemodTests
     }
 
     [Fact]
+    public void Reads_through_the_holder_in_a_class_the_project_creates_with_new()
+    {
+        var project = new ProjectSnapshot("App.csproj", new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["App.csproj"] = "<Project Sdk=\"Microsoft.NET.Sdk.Web\" />",
+            ["Reporter.cs"] = "using System.Configuration;\nnamespace App { public class Reporter { public string Root() => ConfigurationManager.AppSettings[\"Root\"]; } }\n",
+            ["Caller.cs"] = "namespace App { class Caller { object R = new Reporter(); } }\n",
+        });
+
+        var changes = _codemod.Apply(project);
+
+        changes.Files["Reporter.cs"].ShouldNotBeNull().ShouldContain("public string Root() => CurrentConfiguration.Value[\"Root\"];");
+    }
+
+    [Fact]
     public void Adds_a_using_where_the_file_is_outside_the_root_namespace()
     {
         var project = new ProjectSnapshot("Orchard.Core.csproj", new Dictionary<string, string>(StringComparer.Ordinal)

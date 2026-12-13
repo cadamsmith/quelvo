@@ -107,7 +107,7 @@ public static class CodemodPipeline
         CodemodStep.Of(new NonControllerCodemod()),
         CodemodStep.Of(new ActionLinkNamedArgumentsCodemod()),
         CodemodStep.Of(new WebConfigToAppSettingsCodemod()),
-        CodemodStep.Of(new ConfigurationInjectionCodemod()),
+        CodemodStep.Of((IProjectCodemod)new ConfigurationInjectionCodemod()),
         CodemodStep.Of(new ConfigurationStaticAccessorCodemod()),
         CodemodStep.Of(new Ef6EdmxProviderCodemod()), // before configuration-package: its holder names IConfiguration (ADR 0188)
         CodemodStep.Of(new SmtpClientSettingsCodemod()), // likewise, and before middleware-holder-setup (ADR 0191)

@@ -258,4 +258,24 @@ public class ConfigurationInjectionCodemodTests
         _codemod.CanApply(view).ShouldBeFalse();
         _codemod.Apply(view).ShouldBeSameAs(view);
     }
+
+    [Fact]
+    public void Leaves_a_class_the_project_creates_with_new_and_injects_the_others()
+    {
+        const string reporter = "using System.Configuration;\nnamespace App { public class Reporter { public string Root() => ConfigurationManager.AppSettings[\"Root\"]; } }\n";
+        const string sender = "using System.Configuration;\nnamespace App { public class Sender { public string Host() => ConfigurationManager.AppSettings[\"Host\"]; } }\n";
+        const string caller = "namespace App { class Caller { object R = new Reporter(); } }\n";
+        var project = new ProjectSnapshot("App.csproj", new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["App.csproj"] = "<Project Sdk=\"Microsoft.NET.Sdk.Web\" />",
+            ["Reporter.cs"] = reporter,
+            ["Sender.cs"] = sender,
+            ["Caller.cs"] = caller,
+        });
+
+        var changes = ((IProjectCodemod)_codemod).Apply(project);
+
+        changes.Files.Keys.ShouldBe(["Sender.cs"]);
+        changes.Files["Sender.cs"].ShouldNotBeNull().ShouldContain("IConfiguration configuration");
+    }
 }

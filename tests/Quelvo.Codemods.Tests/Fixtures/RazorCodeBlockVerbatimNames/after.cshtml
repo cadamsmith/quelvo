@@ -8,6 +8,7 @@
             attributes = new { id = "Holder", @@class = "wide", disabled = "" };
         }
         var same = Model.Rows == @Model.Rows;
+        cells.Add(grid.Column(format: (item) => Html.ActionLink(" ", "Remove", new { id = item.Id }, new { @class = "remove", title = "Remove" })));
         @Html.TextBoxFor(m => m.Holder, new { @class = "kept" })
         <span data-x="{ @note = 1 }"></span>
     }

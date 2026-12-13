@@ -13,7 +13,7 @@ namespace Quelvo.Codemods;
 /// </summary>
 /// <remarks>
 /// <para>In static code (a static member, or any member of a static class), and in an instance field's or
-/// auto-property's initializer (ADR 0176), these reads of <c>ConfigurationManager</c>
+/// auto-property's initializer (ADR 0176), and in a class the project creates with <c>new</c> (ADR 0226), these reads of <c>ConfigurationManager</c>
 /// or <c>WebConfigurationManager</c> are rewritten:</para>
 /// <list type="bullet">
 /// <item><c>AppSettings[key]</c> and <c>AppSettings.Get(key)</c> → <c>CurrentConfiguration.Value[key]</c>;</item>
@@ -47,10 +47,11 @@ public sealed partial class ConfigurationStaticAccessorCodemod : IProjectCodemod
 
         var folder = Folder(project);
         var holderPath = folder + Holder + ".cs";
+        var constructed = ConstructorInjection.ConstructedWithNew(project);
         var sources = project.Files.Where(f => IsSource(f.Key) && f.Value.Contains("ConfigurationManager", StringComparison.Ordinal))
             .OrderBy(f => f.Key, StringComparer.Ordinal)
             .Select(f => (Path: f.Key, Content: f.Value, Root: CSharpSyntaxTree.ParseText(f.Value).GetRoot()))
-            .Select(f => (f.Path, f.Content, f.Root, Reads: Reads(f.Root).ToList()))
+            .Select(f => (f.Path, f.Content, f.Root, Reads: Reads(f.Root, constructed).ToList()))
             .Where(f => f.Reads.Count > 0)
             .ToList();
         if (sources.Count == 0)
@@ -104,7 +105,7 @@ public sealed partial class ConfigurationStaticAccessorCodemod : IProjectCodemod
     }
 
     /// <summary>The reads in static code, each with its replacement.</summary>
-    private static IEnumerable<(TextSpan Span, string Text)> Reads(SyntaxNode root)
+    private static IEnumerable<(TextSpan Span, string Text)> Reads(SyntaxNode root, IReadOnlySet<string> constructed)
     {
         foreach (var node in root.DescendantNodes())
         {
@@ -112,7 +113,7 @@ public sealed partial class ConfigurationStaticAccessorCodemod : IProjectCodemod
             {
                 // X.AppSettings[key]
                 case ElementAccessExpressionSyntax { Expression: MemberAccessExpressionSyntax { Name.Identifier.ValueText: "AppSettings" } settings } access
-                    when IsManager(settings.Expression) && access.ArgumentList.Arguments.Count == 1 && HolderScope(access):
+                    when IsManager(settings.Expression) && access.ArgumentList.Arguments.Count == 1 && HolderScope(access, constructed):
                     yield return (access.Span, $"{Holder}.Value[{access.ArgumentList.Arguments[0]}]");
                     break;
 
@@ -125,7 +126,7 @@ public sealed partial class ConfigurationStaticAccessorCodemod : IProjectCodemod
                         Expression: MemberAccessExpressionSyntax { Name.Identifier.ValueText: "AppSettings" } settings,
                     },
                     ArgumentList.Arguments.Count: 1,
-                } call when IsManager(settings.Expression) && HolderScope(call):
+                } call when IsManager(settings.Expression) && HolderScope(call, constructed):
                     yield return (call.Span, $"{Holder}.Value[{call.ArgumentList.Arguments[0]}]");
                     break;
 
@@ -137,7 +138,7 @@ public sealed partial class ConfigurationStaticAccessorCodemod : IProjectCodemod
                     {
                         Expression: MemberAccessExpressionSyntax { Name.Identifier.ValueText: "ConnectionStrings" } strings,
                     } element,
-                } read when IsManager(strings.Expression) && element.ArgumentList.Arguments.Count == 1 && HolderScope(read):
+                } read when IsManager(strings.Expression) && element.ArgumentList.Arguments.Count == 1 && HolderScope(read, constructed):
                     yield return (read.Span, $"{Holder}.Value.GetConnectionString({element.ArgumentList.Arguments[0]})");
                     break;
             }
@@ -159,8 +160,10 @@ public sealed partial class ConfigurationStaticAccessorCodemod : IProjectCodemod
     /// An initializer runs before the constructor and cannot use instance members, so an injected
     /// <c>IConfiguration</c> cannot reach it either, and <c>configuration-injection</c> leaves it.
     /// </summary>
-    private static bool HolderScope(SyntaxNode node) =>
+    private static bool HolderScope(SyntaxNode node, IReadOnlySet<string> constructed) =>
         InStaticCode(node) || InInitializer(node)
+        // ADR 0226: a class the code creates with new keeps its constructors, so configuration-injection leaves it.
+        || ConstructorInjection.InConstructedClass(node, constructed)
         // ADR 0183: an attribute is built by the runtime, so it cannot be given IConfiguration either.
         || node.Ancestors().OfType<ClassDeclarationSyntax>().FirstOrDefault() is { } type && ConstructorInjection.IsAttributeClass(type);
 

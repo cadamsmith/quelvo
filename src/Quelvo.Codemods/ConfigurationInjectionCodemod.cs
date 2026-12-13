@@ -34,7 +34,7 @@ namespace Quelvo.Codemods;
 /// Syntax only. Adding a constructor parameter breaks a <c>new</c> of the class or a derived class's constructor at
 /// compile time, which is loud; leaving a read in place is the silent failure this codemod exists to remove.
 /// </remarks>
-public sealed class ConfigurationInjectionCodemod : ICodemod
+public sealed class ConfigurationInjectionCodemod : ICodemod, IProjectCodemod
 {
     private const string NewNamespace = "Microsoft.Extensions.Configuration";
     private const string OldNamespace = "System.Configuration";
@@ -58,7 +58,31 @@ public sealed class ConfigurationInjectionCodemod : ICodemod
         file.Path.EndsWith(".cs", StringComparison.OrdinalIgnoreCase)
         && file.Content.Contains("ConfigurationManager", StringComparison.Ordinal);
 
-    public CodemodFile Apply(CodemodFile file)
+    public bool CanApply(ProjectSnapshot project) => project.Files.Any(f => CanApply(new CodemodFile(f.Key, f.Value)));
+
+    /// <summary>
+    /// Every file of the project, leaving the classes its code creates with <c>new</c>: a constructor parameter would
+    /// break those calls, so <c>configuration-static-accessor</c> reads their configuration through the holder (ADR 0226).
+    /// </summary>
+    public ProjectChanges Apply(ProjectSnapshot project)
+    {
+        var constructed = ConstructorInjection.ConstructedWithNew(project);
+        var files = new Dictionary<string, string?>(StringComparer.Ordinal);
+        foreach (var (path, content) in project.Files.OrderBy(f => f.Key, StringComparer.Ordinal))
+        {
+            var file = new CodemodFile(path, content);
+            if (CanApply(file) && Apply(file, constructed) is { } changed && changed.Content != content)
+            {
+                files[path] = changed.Content;
+            }
+        }
+
+        return files.Count == 0 ? ProjectChanges.None : new ProjectChanges(files, []);
+    }
+
+    public CodemodFile Apply(CodemodFile file) => Apply(file, new HashSet<string>(StringComparer.Ordinal));
+
+    private CodemodFile Apply(CodemodFile file, IReadOnlySet<string> constructed)
     {
         if (!CanApply(file))
         {
@@ -72,7 +96,7 @@ public sealed class ConfigurationInjectionCodemod : ICodemod
         var rewritten = new List<SyntaxNode>();
 
         var reads = root.DescendantNodes().Select(Read).OfType<ConfigRead>().ToList();
-        foreach (var group in reads.Where(r => r.Class is not null).GroupBy(r => r.Class!))
+        foreach (var group in reads.Where(r => r.Class is not null && !constructed.Contains(r.Class.Identifier.ValueText)).GroupBy(r => r.Class!))
         {
             if (ConstructorInjection.Plan(group.Key, content, newline, "IConfiguration", ParameterName) is not { } plan)
             {

@@ -58,7 +58,7 @@ judgment: an Autofac container, database setup, `Session_Start`, `Application_Be
 - **`Global.asax.cs` stays, failing to compile, while anything is left in it**, with one note listing what is left.
   It is never hidden from the build: those errors are the honest signal that DI, session, request events and error
   handling still need a home. When nothing is left, it and `Global.asax` are deleted.
-- **Skipped with a note:** a project with a `Program.cs` of its own, a static `Main`, an OWIN `Startup`, or Web Forms
+- **Skipped with a note:** a project with a `Program.cs` of its own, a static `Main`, an OWIN `Startup` (since ADR 0226: no longer skipped, noted), or Web Forms
   pages (rewritten to Razor Pages, ADR 0012). A `Program.cs` that starts with the codemod's header means it has run,
   so the codemod does nothing.
 
