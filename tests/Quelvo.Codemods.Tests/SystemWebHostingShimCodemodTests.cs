@@ -169,10 +169,12 @@ public class SystemWebHostingShimCodemodTests
         await stopping.CancelAsync();
 
         stopped.ShouldBeTrue();
-        // Stop(false) to every object; the one that stayed registered past the timeout gets Stop(true), last.
-        // The work ended when its token was cancelled.
+        // Stop(false) to every object; the one that stayed registered past the timeout gets Stop(true), after them.
+        // The work ended when its token was cancelled, whenever the thread pool ran it: before the timeout or after.
         log.ShouldBe(["quick stop False", "slow stop False", "work cancelled", "slow stop True"], ignoreOrder: true);
-        log.Last().ShouldBe("slow stop True");
+        var order = log.ToList();
+        order.IndexOf("slow stop True").ShouldBeGreaterThan(order.IndexOf("slow stop False"));
+        order.IndexOf("slow stop True").ShouldBeGreaterThan(order.IndexOf("quick stop False"));
     }
 
     private static Assembly Compile(params string[] sources)
