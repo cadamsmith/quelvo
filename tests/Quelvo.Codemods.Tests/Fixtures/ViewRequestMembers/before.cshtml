@@ -1,0 +1,11 @@
+@{
+    var returnUrl = ViewBag.ReturnUrl ?? Request.RawUrl;
+    var berth = Request.QueryString["berth"];
+}
+@if (Request.IsAuthenticated && Request.Cookies["harbor-theme"] != null)
+{
+    <link rel="stylesheet" href="~/Content/@(Request.Cookies["harbor-theme"].Value).css" />
+}
+<p>Showing @Request.QueryString["berth"] on @Request.Path</p>
+<p>@Request.QueryString["tide"].ToUpperInvariant()</p>
+<a href="/account/sign-in?returnUrl=@Url.Encode(returnUrl)">Sign in</a>

@@ -1,0 +1,44 @@
+{
+  "description": "Scouted apps (ADR 0215), tuning apps: odd imports. Same format as corpus.json; commonShapes is false for every entry. Compare their causes with the bar; new causes become proposed issues.",
+  "entries": [
+    {
+      "name": "opserver",
+      "commonShapes": false,
+      "repo": "quelvo-corpus",
+      "path": "Opserver",
+      "commit": "cdd8e27edddb5242ee4b31d2d3a3c4381cbbe8ea",
+      "shapes": [
+        "mvc5",
+        "no-ef",
+        "dapper",
+        "redis",
+        "wmi"
+      ],
+      "expected": {
+        "builds": true,
+        "testsPass": false,
+        "replayClean": false
+      }
+    },
+    {
+      "name": "modern-workplace-concierge",
+      "commonShapes": false,
+      "repo": "quelvo-corpus",
+      "path": "ModernWorkplaceConcierge",
+      "commit": "f9466f77462148492c26ceacd9971c82d41ca5d1",
+      "shapes": [
+        "mvc5",
+        "webapi2",
+        "signalr",
+        "owin",
+        "openid-connect",
+        "no-ef"
+      ],
+      "expected": {
+        "builds": true,
+        "testsPass": false,
+        "replayClean": false
+      }
+    }
+  ]
+}

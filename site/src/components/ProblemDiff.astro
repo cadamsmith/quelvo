@@ -1,0 +1,243 @@
+---
+// An illustration of a known behaviour change, not a measured result:
+// MVC 5's Json() serializes with JavaScriptSerializer (PascalCase, "\/Date(ms)\/"),
+// ASP.NET Core with System.Text.Json (camelCase, ISO 8601).
+const lines = [
+  { kind: 'ctx', text: '{' },
+  { kind: 'del', text: '  "InvoiceId": 1042,' },
+  { kind: 'add', text: '  "invoiceId": 1042,' },
+  { kind: 'del', text: '  "IssuedOn": "\\/Date(1764806400000)\\/",' },
+  { kind: 'add', text: '  "issuedOn": "2025-12-04T00:00:00",' },
+  { kind: 'del', text: '  "Total": 120.50' },
+  { kind: 'add', text: '  "total": 120.50' },
+  { kind: 'ctx', text: '}' },
+] as const;
+
+const sign = { ctx: ' ', del: '-', add: '+' } as const;
+
+import { missingId } from '../data/missing-id';
+---
+
+<section id="problem" class="section">
+  <div class="wrap grid">
+    <div>
+      <p class="eyebrow">the problem</p>
+      <h2 class="section-title">Compiling isn't working.</h2>
+      <p class="lede">
+        A migration that builds can still answer differently. Same controller, same data, a different serializer: every
+        property name and every date in this response changed, and nothing failed at compile time.
+      </p>
+      <ul class="points">
+        <li>The JavaScript that reads <code>data.InvoiceId</code> now gets <code>undefined</code>.</li>
+        <li>The client that parses <code>\/Date(…)\/</code> now gets a string it can't read.</li>
+        <li>Most legacy apps have no tests to catch either one.</li>
+      </ul>
+    </div>
+
+    <figure class="diff" aria-labelledby="diff-caption">
+      <div class="diff-head mono">
+        <span>GET /Invoices/1042</span>
+        <span class="legend">
+          <span class="l-del">− MVC 5</span>
+          <span class="l-add">+ ASP.NET Core</span>
+        </span>
+      </div>
+      <pre
+        class="diff-body"><code>{lines.map((l) => <span class={`ln ${l.kind}`}><span class="sign" aria-hidden="true">{sign[l.kind]}</span><span class="sr-only">{l.kind === 'del' ? 'Removed: ' : l.kind === 'add' ? 'Added: ' : ''}</span>{l.text}{'\n'}</span>)}</code></pre>
+      <figcaption id="diff-caption">Example of a known behaviour change, not a client's code.</figcaption>
+    </figure>
+  </div>
+
+  <div class="wrap grid second">
+    <div>
+      <h3 class="example-title">A request that used to fail now quietly succeeds.</h3>
+      <p class="lede">
+        Found by replaying a recorded session against both apps. The action takes a required <code>int id</code>, and
+        the request has none. MVC 5 refused to run it, so the request failed. ASP.NET Core passed <code>0</code> and ran
+        it, so the same request now answers 200.
+      </p>
+      <ul class="points">
+        <li>Here <code>0</code> matched nothing. Elsewhere it can match a real record, or be written somewhere.</li>
+        <li>In this run, the legacy app reported the error and mailed it. The migrated app told no one.</li>
+      </ul>
+      <p class="fixed">
+        Quelvo now keeps MVC 5's behaviour, and the same replay comes back clean:{' '}
+        {`${missingId.afterFix.clean} of ${missingId.afterFix.of}`} requests with no meaningful difference.
+      </p>
+    </div>
+
+    <figure class="diff" aria-labelledby="replay-caption">
+      <div class="diff-head mono">
+        <span>{missingId.request} <span class="muted">(no id)</span></span>
+        <span class="legend">
+          <span class="l-del">− MVC 5</span>
+          <span class="l-add">+ ASP.NET Core</span>
+        </span>
+      </div>
+      <pre
+        class="diff-body"><code>{missingId.rows.map((r) => <><span class="ln ctx"><span class="sign" aria-hidden="true"> </span>{r.field}{'\n'}</span><span class="ln del"><span class="sign" aria-hidden="true">-</span><span class="sr-only">MVC 5: </span>{r.legacy}{'\n'}</span><span class="ln add"><span class="sign" aria-hidden="true">+</span><span class="sr-only">ASP.NET Core: </span>{r.migrated}{'\n'}</span></>)}</code></pre>
+      <figcaption id="replay-caption">
+        From a real replay run of Marlowe Fleet, an app invented for Quelvo's tests, migrated by Quelvo before this fix.
+      </figcaption>
+    </figure>
+  </div>
+</section>
+
+<style>
+  .second {
+    margin-top: clamp(3rem, 6vw, 5rem);
+  }
+
+  .example-title {
+    margin: 0;
+    font-size: clamp(1.25rem, 2.5vw, 1.5rem);
+    color: var(--text);
+  }
+
+  .second .lede code,
+  .fixed {
+    color: var(--text);
+  }
+
+  .second .lede code {
+    font-size: 0.875em;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 0.05em 0.35em;
+  }
+
+  .fixed {
+    margin: 1.5rem 0 0;
+    padding-left: 1.5rem;
+    border-left: 2px solid var(--green);
+  }
+
+  .muted {
+    color: var(--muted);
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: clamp(2.5rem, 5vw, 4.5rem);
+    align-items: center;
+  }
+
+  @media (max-width: 60rem) {
+    .grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .points {
+    margin: 1.75rem 0 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 0.75rem;
+  }
+
+  .points li {
+    padding-left: 1.5rem;
+    position: relative;
+    color: var(--text);
+  }
+
+  .points li::before {
+    content: '×';
+    position: absolute;
+    left: 0;
+    color: var(--red);
+    font-family: var(--mono);
+    font-weight: 700;
+  }
+
+  .points code {
+    font-size: 0.875em;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 0.05em 0.35em;
+  }
+
+  .diff {
+    margin: 0;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+
+  .diff-head {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--line);
+    font-size: 0.75rem;
+    color: var(--text);
+  }
+
+  .legend {
+    display: flex;
+    gap: 1rem;
+  }
+
+  .l-del {
+    color: var(--red);
+  }
+
+  .l-add {
+    color: var(--green);
+  }
+
+  .diff-body {
+    margin: 0;
+    padding: 0.75rem 0;
+    font-size: 0.8125rem;
+    line-height: 1.75;
+    overflow-x: auto;
+  }
+
+  .ln {
+    display: block;
+    padding: 0 1rem;
+  }
+
+  .sign {
+    display: inline-block;
+    width: 1.5ch;
+    user-select: none;
+  }
+
+  .del {
+    background: var(--red-dim);
+    color: #fecaca;
+  }
+
+  .del .sign {
+    color: var(--red);
+  }
+
+  .add {
+    background: var(--green-dim);
+    color: #bbf7d0;
+  }
+
+  .add .sign {
+    color: var(--green);
+  }
+
+  .ctx {
+    color: var(--muted);
+  }
+
+  figcaption {
+    padding: 0.75rem 1rem;
+    font-size: 0.8125rem;
+    color: var(--muted);
+    border-top: 1px solid var(--line);
+  }
+</style>

@@ -1,0 +1,19 @@
+# Weekly dependency updates, grouped so each ecosystem opens at most one PR a week.
+# NuGet versions live only in Directory.Packages.props. Quelvo.Recorder.Web targets net48 and must stay buildable there.
+version: 2
+updates:
+  - package-ecosystem: nuget
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      nuget:
+        patterns: ["*"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]

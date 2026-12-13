@@ -1,0 +1,14 @@
+@using System.Web.Optimization
+<!DOCTYPE html>
+<html>
+<head>
+    <title>@ViewBag.Title - Orchard</title>
+    @Styles.Render("~/Content/css")
+</head>
+<body>
+    @RenderBody()
+    @Scripts.Render("~/bundles/jquery", "~/bundles/orchard")
+    @Scripts.Render("~/Scripts/map.js")
+    @RenderSection("scripts", required: false)
+</body>
+</html>

@@ -1,0 +1,19 @@
+<Project>
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <EnableNETAnalyzers>true</EnableNETAnalyzers>
+    <AnalysisLevel>latest</AnalysisLevel>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <Deterministic>true</Deterministic>
+    <Authors>Quelvo</Authors>
+    <!-- One version for every package (ADR 0135). A release overrides it with -p:Version. -->
+    <Version>0.2.0</Version>
+    <!-- Only the CLI tool and the Recorder are packages (ADR 0135); everything else ships inside the tool. -->
+    <IsPackable>false</IsPackable>
+    <!-- GitHub Packages links a package to this repository by it, so the release workflow's token can push it. -->
+    <RepositoryUrl>https://github.com/cadamsmith/quelvo</RepositoryUrl>
+  </PropertyGroup>
+</Project>

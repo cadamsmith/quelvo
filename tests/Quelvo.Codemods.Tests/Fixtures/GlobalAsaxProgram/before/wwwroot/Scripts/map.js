@@ -1,0 +1,2 @@
+// Orchard map
+window.orchardMap = {};

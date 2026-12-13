@@ -1,0 +1,21 @@
+{
+  "description": "Example only. Each commit must be a real SHA from the quelvo-corpus repo; the all-zero SHAs below are placeholders, not real commits. See corpus.json for a real manifest.",
+  "entries": [
+    {
+      "name": "eshop-modernizing-mvc",
+      "repo": "quelvo-corpus",
+      "path": "eShopModernizing/eShopLegacyMVCSolution",
+      "commit": "0000000000000000000000000000000000000000",
+      "shapes": ["mvc5", "ef6", "autofac"],
+      "expected": { "builds": true, "testsPass": true, "replayClean": true }
+    },
+    {
+      "name": "dasblog",
+      "repo": "quelvo-corpus",
+      "path": "dasblog",
+      "commit": "0000000000000000000000000000000000000000",
+      "shapes": ["webforms", "has-human-port"],
+      "expected": { "builds": false, "testsPass": false, "replayClean": false }
+    }
+  ]
+}

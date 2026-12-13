@@ -1,0 +1,9 @@
+@{
+    var last = Microsoft.AspNetCore.Http.SessionExtensions.GetInt32(Context.Session, "LastBerth");
+}
+@if (last != null)
+{
+    <p>Back to berth @(Microsoft.AspNetCore.Http.SessionExtensions.GetInt32(Context.Session, "LastBerth")), on watch: @(Microsoft.AspNetCore.Http.SessionExtensions.GetString(Context.Session, "Crew"))</p>
+}
+<p>Visit @Context.Session.Id</p>
+<p>Tide @Context.Session.GetInt32("Tide"), skipper @Context.Session.GetString("Skipper")</p>

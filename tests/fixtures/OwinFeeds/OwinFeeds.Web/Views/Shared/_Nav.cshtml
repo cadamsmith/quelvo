@@ -1,0 +1,8 @@
+@* Synthetic fixture: only line 3 is the four-argument call with a string third argument. *@
+<nav>
+    @Html.ActionLink("Feeds", "Index", "Feeds", new { @class = "nav-link" })
+    @Html.ActionLink("Help", "Index", "Help")
+    @Html.ActionLink("About", "About", "Home", null, new { @class = "nav-link" })
+    @Html.ActionLink("Home", "Index", null, new { @class = "nav-link" })
+    @Html.ActionLink("Contact", "Contact", routeValues: "Home", htmlAttributes: new { @class = "nav-link" })
+</nav>

@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../../src/Quelvo.Llm.OpenAI/Quelvo.Llm.OpenAI.csproj" />
+  </ItemGroup>
+</Project>

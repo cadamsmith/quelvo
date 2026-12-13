@@ -1,0 +1,376 @@
+---
+import Base from '../../layouts/Base.astro';
+import Header from '../../components/Header.astro';
+import Footer from '../../components/Footer.astro';
+import { caseStudy as cs } from '../../data/case-study';
+import { report } from '../../data/report';
+---
+
+<Base
+  title="Case study: eShopModernizing (MVC) to .NET 10 · Quelvo"
+  description={`Microsoft's eShopModernizing MVC app on ASP.NET Core and .NET 10: the smoke tests passed, and replay found ${cs.foundByComparing.length} changes they missed. ${report.requestsReplayed} requests replayed, ${report.openDifferences} open differences.`}
+>
+  <Header />
+  <main id="main" class="wrap article">
+    <p class="eyebrow">case study</p>
+    <h1>{cs.title}</h1>
+    <p class="lede">
+      The smoke tests passed on the first run. Comparing what the app actually sent with the original found{' '}
+      {cs.foundByComparing.length} more changes they had missed.
+    </p>
+
+    <h2>The app</h2>
+    <p>
+      <a href={report.appUrl}>eShopModernizing</a> is Microsoft's public sample of a legacy .NET app (MIT licence, .NET
+      Foundation and Contributors; upstream commit <code>{cs.upstreamCommit}</code>, archived by its owner). Its MVC
+      version is a product catalog: a paged list, item details, pictures, create, edit and delete through
+      anti-forgery-protected forms, and two Web API 2 endpoints.
+    </p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th scope="col"></th><th scope="col">Before</th><th scope="col">After</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">Framework</th>
+            <td>ASP.NET MVC 5.2.7 + Web API 2 on .NET Framework 4.7.2</td>
+            <td>ASP.NET Core on .NET 10 (<code>net10.0</code>)</td>
+          </tr>
+          <tr>
+            <th scope="row">Projects</th>
+            <td>2 old-style csproj; the web one restores {cs.legacyPackageReferences} package references</td>
+            <td>2 SDK-style csproj, {cs.migratedPackageReferences} package references</td>
+          </tr>
+          <tr>
+            <th scope="row">Data access</th>
+            <td>EF 6.2 on <code>System.Data.SqlClient</code></td>
+            <td>EF 6.5.2 on <code>Microsoft.Data.SqlClient</code> (EF6 kept, not rewritten to EF Core)</td>
+          </tr>
+          <tr>
+            <th scope="row">DI, logging, bundling</th>
+            <td>Autofac, log4net, System.Web.Optimization</td>
+            <td>Autofac (registrations unchanged), log4net (same file and format), WebOptimizer (same bundle URLs)</td>
+          </tr>
+          <tr>
+            <th scope="row">Host in CI</th>
+            <td>IIS Express on LocalDB</td>
+            <td>Kestrel on LocalDB, same database</td>
+          </tr>
+          <tr>
+            <th scope="row">Build warnings</th>
+            <td>not measured</td>
+            <td>0, with warnings treated as errors</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p>
+      <strong>Who did the work.</strong> The migration was done file by file by an AI agent (Claude Code), with every
+      problem written down. Quelvo's codemods didn't exist yet: this was the learning run they were built from. The
+      log's times are the agent's wall-clock times and say nothing about how long a person would take, so they aren't
+      quoted here.
+    </p>
+
+    <h2>Compiling isn't working</h2>
+    <p>
+      The legacy app's smoke suite, {cs.smokeChecks} checks covering the list, details, pictures, the API and the
+      forms, passed unchanged against the migrated app on the first CI run against the database. That's where most
+      migrations stop.
+    </p>
+    <p>
+      The checks compare status codes only. Comparing the actual responses with the legacy app's found{' '}
+      {cs.foundByComparing.length} changes that compiled, passed every check, and were still wrong:
+    </p>
+
+    <ol class="findings">
+      {
+        cs.foundByComparing.map((f) => (
+          <li>
+            <p>{f.what}</p>
+            <p class="how mono">found by: {f.how}</p>
+          </li>
+        ))
+      }
+    </ol>
+
+    <p>Two more were caught before they shipped, one by reading the code and one in the rendered HTML:</p>
+    <ul>
+      <li>
+        A class named <code>CatalogController2</code> was never discovered by MVC 5, which needs the "Controller" suffix,
+        so <code>/api</code> was a 404. ASP.NET Core discovers it: without a fix, <code>/api</code> answered 200 with
+        JSON and set a session cookie.
+      </li>
+      <li>
+        <code>Html.ActionLink("[ Cancel ]", "Index", null, new {'{'} @class = "..." {'}'})</code> resolves to a different
+        overload in ASP.NET Core. The CSS class turned into a query string (<code>/?class=btn%20esh-button...</code>) on
+        five links, including the home page's "Create New" button.
+      </li>
+    </ul>
+    <p>Each was fixed in the migrated app and checked again.</p>
+
+    <h2>The proof</h2>
+    <p>
+      Quelvo's recorder captured the smoke session against the legacy app. Replay then sent the same requests to both
+      apps, reset each database to the same starting state before its pass, and compared the responses and the final
+      database state.
+    </p>
+
+    <dl class="stats mono">
+      <div><dt>Requests replayed</dt><dd>{report.requestsReplayed} <span>({report.distinctRequests} distinct)</span></dd></div>
+      <div><dt>No open difference</dt><dd>{report.requestsWithNoOpenDifference} of {report.requestsReplayed}</dd></div>
+      <div><dt>Open</dt><dd class="green">{report.openDifferences}</dd></div>
+      <div><dt>Accepted, with a reason</dt><dd>{report.acceptedDifferences}</dd></div>
+      <div><dt>Harmless (known noise)</dt><dd class="muted">{report.harmlessDifferences}</dd></div>
+    </dl>
+
+    <p>The {report.acceptedDifferences} accepted differences are listed with reasons in the confidence report. They include:</p>
+    <ul>
+      <li>
+        System.Web marks every response <code>Cache-Control: private</code>; ASP.NET Core sends none, or
+        <code>no-store, no-cache</code> where the session or anti-forgery is involved.
+      </li>
+      <li>
+        The bundles come from a different minifier, built from the same files. Legacy's CSS bundle wasn't minified at
+        all: its minifier failed on Bootstrap 4 and served the file with an error comment.
+      </li>
+      <li>
+        After a successful create, edit or delete, System.Web sent an "Object moved" HTML body with the 302. ASP.NET
+        Core sends none. The <code>Location</code> is the same.
+      </li>
+      <li>
+        ASP.NET Core's anti-forgery cookie is <code>SameSite=Strict</code> and its bundles carry <code>nosniff</code>.
+        Both are stricter than legacy.
+      </li>
+    </ul>
+    <p>Since the report, every new difference fails the CI job. Each one has to be fixed, or accepted with a reason.</p>
+    <p><a href="/#report">See the report summary →</a></p>
+
+    <h2>What this doesn't prove</h2>
+    <ul>
+      <li>
+        <strong>Only what was recorded.</strong> {report.requestsReplayed} scripted requests from the smoke session, not
+        real users' traffic. Pages, inputs and roles the session didn't reach weren't compared.
+      </li>
+      <li><strong>Only HTTP and the database.</strong> Email, calls to other services and files on disk weren't compared.</li>
+      <li>
+        <strong>Two inputs were missing.</strong> The recorder removes headers it has no rule for.
+        <code>User-Agent</code> and an Application Insights header went out without their values on all{' '}
+        {report.requestsReplayed} requests.
+      </li>
+      <li>
+        <strong>A test setup, not production.</strong> IIS Express and LocalDB, not full IIS and SQL Server. Legacy ran
+        with <code>customErrors</code> off, so its error pages were the detailed local ones.
+      </li>
+    </ul>
+
+    <h2>What came out of it</h2>
+    <p>
+      The log has {cs.logEntries} entries: {cs.logCodemodCandidates} mechanical enough for a codemod, {cs.logRecipe} that
+      need judgment and belong in a recipe, and {cs.logOneOff} specific to this app. They became {cs.newRecipes} new and{' '}
+      {cs.updatedRecipes} updated migration recipes, and a ranked list of {cs.rankedCodemods} codemods with{' '}
+      {cs.scanRules} scan rules. All of those codemods now exist. <code>quelvo migrate</code> runs{' '}
+      {cs.migrateCodemods} codemods in all.
+    </p>
+    <p>
+      On a fresh copy of the legacy app, <code>quelvo migrate</code> changes {cs.migrateFilesChanged} files with 0
+      failures, and a second run changes nothing. That output hasn't been built or replayed: the proven app above is
+      still the hand migration.
+    </p>
+
+    <h2>Sources</h2>
+    <p class="note">
+      The evidence is in Quelvo's repositories, which aren't public yet, so it's cited here as plain text.
+    </p>
+    <div class="table-wrap">
+      <table class="sources">
+        <thead><tr><th scope="col">Claim</th><th scope="col">Source</th></tr></thead>
+        <tbody>
+          {
+            cs.sources.map((s) => (
+              <tr>
+                <td>{s.claim}</td>
+                <td class="mono">{s.source}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <div class="actions">
+      <a class="btn btn-primary" href="/#scanner">Run the free blocker scan</a>
+      <a class="btn btn-ghost" href="/#how-it-works">See how it works</a>
+    </div>
+  </main>
+  <Footer />
+</Base>
+
+<style>
+  .article {
+    max-width: 48rem;
+    padding-block: clamp(3rem, 8vw, 5.5rem);
+  }
+
+  h1 {
+    font-size: clamp(2rem, 5vw, 3rem);
+  }
+
+  h2 {
+    font-size: 1.5rem;
+    margin-top: 3.5rem;
+    margin-bottom: 1rem;
+  }
+
+  .article > p + p,
+  .article > ul + p,
+  .article > p + ul,
+  .article > ol + p,
+  .article > p + ol {
+    margin-top: 1rem;
+  }
+
+  ul,
+  ol {
+    padding-left: 1.25rem;
+  }
+
+  li + li {
+    margin-top: 0.5rem;
+  }
+
+  code {
+    font-size: 0.875em;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 0.05em 0.3em;
+    overflow-wrap: anywhere;
+  }
+
+  .table-wrap {
+    margin-block: 1.5rem;
+    overflow-x: auto;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9375rem;
+  }
+
+  th,
+  td {
+    text-align: left;
+    vertical-align: top;
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--line);
+  }
+
+  tbody tr:last-child > * {
+    border-bottom: 0;
+  }
+
+  thead th {
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    background: var(--surface);
+  }
+
+  tbody th {
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .sources td.mono {
+    font-size: 0.8125rem;
+    color: var(--muted);
+  }
+
+  .findings {
+    list-style: none;
+    padding: 0;
+    margin-block: 1.5rem;
+    display: grid;
+    gap: 0.75rem;
+    counter-reset: f;
+  }
+
+  .findings li {
+    margin: 0;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--red);
+    border-radius: 8px;
+    padding: 1rem 1.25rem;
+  }
+
+  .how {
+    margin-top: 0.5rem;
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+    margin: 1.5rem 0;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+    overflow: hidden;
+  }
+
+  .stats div {
+    padding: 1rem 1.25rem;
+    border-right: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    margin: 0 -1px -1px 0;
+  }
+
+  dt {
+    font-size: 0.6875rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  dd {
+    margin: 0.25rem 0 0;
+    font-size: 1.5rem;
+    font-weight: 700;
+  }
+
+  dd span {
+    font-size: 0.8125rem;
+    font-weight: 400;
+    color: var(--muted);
+  }
+
+  dd.green {
+    color: var(--green);
+  }
+
+  dd.muted {
+    color: var(--muted);
+  }
+
+  .note {
+    color: var(--muted);
+    font-size: 0.9375rem;
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 3.5rem;
+  }
+</style>

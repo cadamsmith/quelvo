@@ -1,0 +1,36 @@
+{
+  "findings": [
+    {
+      "ruleId": "QV1011",
+      "severity": "High",
+      "title": "Web API OData → ASP.NET Core OData (different routing)",
+      "message": "ASP.NET Core OData (Microsoft.AspNetCore.OData) is a different package with its own routing, EDM model setup and query options. Feeds have to be rewritten, and their URLs, metadata documents and paging links compared by replay, not assumed.",
+      "location": "Microsoft.AspNet.OData 7.7.0",
+      "count": 1
+    },
+    {
+      "ruleId": "QV1006",
+      "severity": "Medium",
+      "title": "SignalR 2 → ASP.NET Core SignalR",
+      "message": "Needs the new server API and a new JavaScript client.",
+      "location": "microsoft.aspnet.signalr 2.4.3",
+      "count": 1
+    },
+    {
+      "ruleId": "QV1007",
+      "severity": "Medium",
+      "title": "ELMAH error logging → replace",
+      "message": "ELMAH is built on HttpModules and web.config sections. Replace it with ASP.NET Core logging and exception handling, or a community port.",
+      "location": "ELMAH 1.2.2",
+      "count": 1
+    },
+    {
+      "ruleId": "QV4005",
+      "severity": "Medium",
+      "title": "Membership/Role providers configured → ASP.NET Core Identity",
+      "message": "Configured: profile. Check they are really used before planning the work; project templates leave these behind.",
+      "location": null,
+      "count": 1
+    }
+  ]
+}

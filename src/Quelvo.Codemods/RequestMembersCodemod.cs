@@ -1,0 +1,228 @@
+using System.Text.RegularExpressions;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Microsoft.CodeAnalysis.Text;
+
+namespace Quelvo.Codemods;
+
+/// <summary>
+/// In a class library on ASP.NET Core's shared framework, moves the System.Web request and response members that have an
+/// exact ASP.NET Core equivalent, and imports <c>Microsoft.AspNetCore.Http</c> where the file names its types (ADR 0097).
+/// </summary>
+/// <remarks>
+/// <para>Same projects as <c>httpcontext-current-accessor</c> (ADR 0096): <c>Microsoft.NET.Sdk</c> with
+/// <c>Microsoft.AspNetCore.App</c>. There, <c>HttpContext</c>, <c>HttpRequest</c> and <c>HttpResponse</c> can only be
+/// ASP.NET Core's: .NET 10's <c>System.Web</c> has only <c>HttpUtility</c>. A context is <c>CurrentHttpContext.Value</c>
+/// or a parameter or local declared <c>HttpContext</c> or set from it; a request is <c>context.Request</c> or a parameter or
+/// local declared <c>HttpRequest</c> or set from one. <c>HttpContextBase</c> (System.Web.Abstractions) and implicitly
+/// typed lambda parameters are not.</para>
+/// <list type="bullet">
+/// <item><c>Url</c> → <c>new Uri(request.GetEncodedUrl())</c>; <c>RawUrl</c> → <c>request.GetEncodedPathAndQuery()</c>.</item>
+/// <item><c>ApplicationPath</c> → <c>(request.PathBase.HasValue ? request.PathBase.Value : "/")</c>: System.Web gave
+/// <c>"/"</c> at the site root, where <c>PathBase</c> is empty.</item>
+/// <item><c>QueryString[key]</c> → <c>Query[key]</c>. A <c>Query[key]</c> or <c>Headers[key]</c> read whose value is used
+/// as a string (a member called on it, or a <c>var</c>) gets <c>(string)</c>: like <c>NameValueCollection</c>, that is
+/// null when missing and comma-joined when repeated.</item>
+/// <item><c>UserHostAddress</c> → <c>request.HttpContext.Connection.RemoteIpAddress?.ToString()</c>, with a note: Kestrel
+/// can give an IPv4 client as <c>::ffff:a.b.c.d</c>.</item>
+/// <item><c>UserAgent</c> → <c>(string)request.Headers["User-Agent"]</c>, and <c>ServerVariables["HTTP_X_Y"]</c> →
+/// <c>(string)request.Headers["X-Y"]</c>: both null when the header is missing, as before (ADR 0118). Other server
+/// variables are left.</item>
+/// <item>Other literal server variables read from a request (ADR 0209): <c>REMOTE_ADDR</c>/<c>REMOTE_HOST</c> →
+/// <c>Connection.RemoteIpAddress?.ToString()</c>, <c>LOCAL_ADDR</c> → <c>LocalIpAddress</c>, <c>SERVER_NAME</c> →
+/// <c>Host.Host</c>, <c>SERVER_PORT</c> → <c>Connection.LocalPort</c>, <c>HTTPS</c> → <c>"on"</c>/<c>"off"</c>,
+/// <c>REQUEST_METHOD</c> → <c>Method</c>, and the <c>*_USER</c> variables → <c>User.Identity?.Name ?? ""</c>. Keys the app
+/// computes, and the rest, are left for the agent.</item>
+/// <item><c>Response.HeadersWritten</c> → <c>Response.HasStarted</c>.</item>
+/// </list>
+/// <para>Everything else (other <c>ServerVariables</c>, <c>Form</c> as a collection, <c>Cookies</c>, <c>Redirect(url, false)</c>,
+/// ...) is left to fail to compile.</para>
+/// </remarks>
+public sealed partial class RequestMembersCodemod : IProjectCodemod
+{
+    private const string AspNetCoreHttp = "Microsoft.AspNetCore.Http";
+    private const string Extensions = "Microsoft.AspNetCore.Http.Extensions";
+
+    private static readonly HashSet<string> HttpTypes = new(StringComparer.Ordinal) { "HttpContext", "HttpRequest", "HttpResponse" };
+
+    public string Name => "aspnetcore-request-members";
+
+    public bool CanApply(ProjectSnapshot project) => Applies(project);
+
+    /// <summary>
+    /// Libraries on the shared framework, and web projects for the static code the accessor moved: the projects this
+    /// codemod and <c>aspnetcore-response-members</c> (ADR 0170) rewrite.
+    /// </summary>
+    internal static bool Applies(ProjectSnapshot project) =>
+        (LibrarySdk().IsMatch(project.ProjectText) && project.ProjectText.Contains("\"Microsoft.AspNetCore.App\"", StringComparison.OrdinalIgnoreCase)
+         || WebSdk().IsMatch(project.ProjectText))
+        && project.Files.Any(f => IsSource(f.Key) && Mentions(project, f.Value));
+
+    /// <summary>The source files to rewrite, in path order.</summary>
+    internal static IEnumerable<KeyValuePair<string, string>> Sources(ProjectSnapshot project) =>
+        project.Files.Where(f => IsSource(f.Key) && Mentions(project, f.Value)).OrderBy(f => f.Key, StringComparer.Ordinal);
+
+    /// <summary>
+    /// A file that names the request types. In a web project, only the static code <c>httpcontext-current-accessor</c>
+    /// moved to <c>CurrentHttpContext.Value</c> (ADR 0113): the rest of a web project is the other codemods'.
+    /// </summary>
+    private static bool Mentions(ProjectSnapshot project, string content) =>
+        WebSdk().IsMatch(project.ProjectText)
+            ? content.Contains("CurrentHttpContext.Value", StringComparison.Ordinal)
+            : HttpTypes.Any(t => content.Contains(t, StringComparison.Ordinal))
+              || content.Contains(".Request", StringComparison.Ordinal) || content.Contains(".Response", StringComparison.Ordinal);
+
+    public ProjectChanges Apply(ProjectSnapshot project)
+    {
+        if (!CanApply(project))
+        {
+            return ProjectChanges.None;
+        }
+
+        var files = new Dictionary<string, string?>(StringComparer.Ordinal);
+        var notes = new List<string>();
+        foreach (var (path, content) in Sources(project))
+        {
+            var root = CSharpSyntaxTree.ParseText(content).GetRoot();
+            var edits = new List<(TextSpan Span, string Text)>();
+            var namespaces = new List<string>();
+
+            foreach (var access in root.DescendantNodes().OfType<MemberAccessExpressionSyntax>())
+            {
+                var on = access.Expression.ToString();
+                switch (access.Name.Identifier.ValueText)
+                {
+                    case "Url" when AspNetCoreReceivers.IsRequest(access.Expression):
+                        edits.Add((access.Span, $"new Uri({on}.GetEncodedUrl())"));
+                        namespaces.Add(Extensions);
+                        namespaces.Add("System");
+                        break;
+                    case "RawUrl" when AspNetCoreReceivers.IsRequest(access.Expression):
+                        edits.Add((access.Span, $"{on}.GetEncodedPathAndQuery()"));
+                        namespaces.Add(Extensions);
+                        break;
+                    case "ApplicationPath" when AspNetCoreReceivers.IsRequest(access.Expression):
+                        edits.Add((access.Span, $"({on}.PathBase.HasValue ? {on}.PathBase.Value : \"/\")"));
+                        break;
+                    case "UserHostAddress" when AspNetCoreReceivers.IsRequest(access.Expression):
+                        edits.Add((access.Span, $"{on}.HttpContext.Connection.RemoteIpAddress?.ToString()"));
+                        notes.Add($"{path}: line {Line(access)}: UserHostAddress is now RemoteIpAddress?.ToString(). Kestrel can give an IPv4 "
+                                  + "client as ::ffff:a.b.c.d; use RemoteIpAddress.MapToIPv4() where the text is compared or stored.");
+                        break;
+                    case "UserAgent" when AspNetCoreReceivers.IsRequest(access.Expression):
+                        edits.Add((access.Span, StringRead(access, $"{on}.Headers[\"User-Agent\"]")));
+                        break;
+                    case "ServerVariables" when AspNetCoreReceivers.IsRequest(access.Expression)
+                                                && access.Parent is ElementAccessExpressionSyntax { ArgumentList.Arguments: [{ Expression: LiteralExpressionSyntax key }] } variable
+                                                && variable.Expression == access && key.IsKind(SyntaxKind.StringLiteralExpression)
+                                                && HeaderName(key.Token.ValueText) is { } header:
+                        edits.Add((variable.Span, StringRead(variable, $"{on}.Headers[\"{header}\"]")));
+                        break;
+                    case "ServerVariables" when AspNetCoreReceivers.IsRequest(access.Expression)
+                                                && access.Parent is ElementAccessExpressionSyntax { ArgumentList.Arguments: [{ Expression: LiteralExpressionSyntax key }] } variable
+                                                && variable.Expression == access && key.IsKind(SyntaxKind.StringLiteralExpression)
+                                                && !(variable.Parent is AssignmentExpressionSyntax assigned && assigned.Left == variable)
+                                                && ServerVariable(key.Token.ValueText, on) is { } value:
+                        edits.Add((variable.Span, value.Contains("??", StringComparison.Ordinal)
+                            && variable.Parent is MemberAccessExpressionSyntax or ConditionalAccessExpressionSyntax or BinaryExpressionSyntax ? $"({value})" : value));
+                        if (key.Token.ValueText is "REMOTE_ADDR" or "REMOTE_HOST")
+                        {
+                            notes.Add($"{path}: line {Line(access)}: ServerVariables[\"{key.Token.ValueText}\"] is now RemoteIpAddress?.ToString() (ADR 0209). "
+                                      + "Kestrel can give an IPv4 client as ::ffff:a.b.c.d; use RemoteIpAddress.MapToIPv4() where the text is compared or stored.");
+                        }
+
+                        break;
+                    case "HeadersWritten" when access.Expression is MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Response" } response
+                                               && AspNetCoreReceivers.IsContext(response.Expression):
+                        edits.Add((access.Name.Span, "HasStarted"));
+                        break;
+                    case "QueryString" when AspNetCoreReceivers.IsRequest(access.Expression) && access.Parent is ElementAccessExpressionSyntax query && query.Expression == access:
+                        edits.Add(UsedAsString(query) ? (query.Span, AsString(query, $"{on}.Query{query.ArgumentList}")) : (access.Name.Span, "Query"));
+                        break;
+                    case "Headers" when AspNetCoreReceivers.IsRequest(access.Expression) && access.Parent is ElementAccessExpressionSyntax header && header.Expression == access
+                                        && UsedAsString(header):
+                        edits.Add((header.Span, AsString(header, header.ToString())));
+                        break;
+                }
+            }
+
+            if (root.DescendantNodes().OfType<IdentifierNameSyntax>()
+                .Any(i => HttpTypes.Contains(i.Identifier.ValueText) && i.FirstAncestorOrSelf<UsingDirectiveSyntax>() is null && IsTypePosition(i)))
+            {
+                namespaces.Add(AspNetCoreHttp);
+            }
+
+            if (namespaces.Count > 0
+                && ConstructorInjection.AddUsings(root, content, ConstructorInjection.NewlineOf(content), [.. namespaces.Distinct()]) is { } usings)
+            {
+                edits.Add(usings);
+            }
+
+            if (edits.Count > 0)
+            {
+                files[path] = ConstructorInjection.ApplyEdits(content, edits);
+            }
+        }
+
+        return files.Count == 0 && notes.Count == 0 ? ProjectChanges.None : new ProjectChanges(files, notes);
+    }
+
+    /// <summary>A collection read whose value is used as a string: a member called on it, or a <c>var</c> initializer.</summary>
+    private static bool UsedAsString(ElementAccessExpressionSyntax read) =>
+        !(read.Parent is AssignmentExpressionSyntax assignment && assignment.Left == read)
+        && (read.Parent is MemberAccessExpressionSyntax member && member.Expression == read
+            || read.Parent is EqualsValueClauseSyntax { Parent: VariableDeclaratorSyntax { Parent: VariableDeclarationSyntax { Type.IsVar: true } } });
+
+    /// <summary>
+    /// The request header an <c>HTTP_</c> server variable carries: <c>HTTP_X_FORWARDED_FOR</c> → <c>X-Forwarded-For</c>
+    /// (ADR 0118). Null for any other variable (<c>REMOTE_ADDR</c>, <c>SERVER_NAME</c>, ...), which is left.
+    /// </summary>
+    private static string? HeaderName(string variable) =>
+        variable.StartsWith("HTTP_", StringComparison.Ordinal) && variable.Length > 5 && variable[5..].All(c => char.IsAsciiLetterOrDigit(c) || c == '_')
+            ? string.Join("-", variable[5..].Split('_', StringSplitOptions.RemoveEmptyEntries).Select(w => w[..1].ToUpperInvariant() + w[1..].ToLowerInvariant()))
+            : null;
+
+    /// <summary>
+    /// The ASP.NET Core expression for a server variable that isn't a header (ADR 0209), or null to leave it (a key the
+    /// app computes, <c>ALL_RAW</c>, <c>APP_POOL_ID</c>, ...). IIS gives <c>""</c>, not null, for an anonymous user.
+    /// </summary>
+    private static string? ServerVariable(string variable, string request) => variable switch
+    {
+        "REMOTE_ADDR" or "REMOTE_HOST" => $"{request}.HttpContext.Connection.RemoteIpAddress?.ToString()",
+        "LOCAL_ADDR" => $"{request}.HttpContext.Connection.LocalIpAddress?.ToString()",
+        "SERVER_NAME" => $"{request}.Host.Host",
+        "SERVER_PORT" => $"{request}.HttpContext.Connection.LocalPort.ToString(System.Globalization.CultureInfo.InvariantCulture)",
+        "HTTPS" => $"({request}.IsHttps ? \"on\" : \"off\")",
+        "REQUEST_METHOD" => $"{request}.Method",
+        "AUTH_USER" or "REMOTE_USER" or "LOGON_USER" => $"{request}.HttpContext.User.Identity?.Name ?? \"\"",
+        _ => null,
+    };
+
+    /// <summary><c>(string)text</c> in place of <paramref name="read"/>, in parentheses when a member is called on it.</summary>
+    private static string StringRead(ExpressionSyntax read, string text) =>
+        read.Parent is MemberAccessExpressionSyntax or ConditionalAccessExpressionSyntax ? $"((string){text})" : $"(string){text}";
+
+    /// <summary><c>(string)read</c>, in parentheses when a member is called on it.</summary>
+    private static string AsString(ElementAccessExpressionSyntax read, string text) =>
+        read.Parent is MemberAccessExpressionSyntax ? $"((string){text})" : $"(string){text}";
+
+    /// <summary>
+    /// A name used as a type (parameter, variable, cast, return, generic argument), not a member or a value. Not
+    /// <c>new HttpContext(...)</c>: System.Web's constructors (a test's fake context) have no ASP.NET Core match.
+    /// </summary>
+    private static bool IsTypePosition(IdentifierNameSyntax name) =>
+        name.Parent is ParameterSyntax or VariableDeclarationSyntax or CastExpressionSyntax or TypeArgumentListSyntax or MethodDeclarationSyntax
+            or PropertyDeclarationSyntax or BinaryExpressionSyntax { RawKind: (int)SyntaxKind.AsExpression or (int)SyntaxKind.IsExpression }
+            or DeclarationPatternSyntax or TypePatternSyntax or ArrayTypeSyntax or NullableTypeSyntax;
+
+    private static int Line(SyntaxNode node) => node.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
+
+    private static bool IsSource(string path) => path.EndsWith(".cs", StringComparison.OrdinalIgnoreCase);
+
+    [GeneratedRegex(@"<Project\s+Sdk\s*=\s*""Microsoft\.NET\.Sdk""", RegexOptions.IgnoreCase)]
+    private static partial Regex LibrarySdk();
+
+    [GeneratedRegex(@"<Project\s+Sdk\s*=\s*""Microsoft\.NET\.Sdk\.Web""", RegexOptions.IgnoreCase)]
+    private static partial Regex WebSdk();
+}

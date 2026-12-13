@@ -1,0 +1,9 @@
+@model Harbor.Web.Models.BerthFilter
+<form method="get">
+    <select name="status">
+        <option value="Open" selected="@(Model.Status == "Open")">Open</option>
+        <option value="Closed" selected="@(!(Model.Status != "Closed"))">Closed</option>
+    </select>
+    <input type="checkbox" name="mine" value="true" checked="@(Model.MineOnly)" />
+    <button type="submit" class="@(Model.Busy ? "busy" : "")" disabled="@(Model.Busy)">Filter</button>
+</form>

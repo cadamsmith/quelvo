@@ -1,0 +1,84 @@
+{
+  "findings": [
+    {
+      "ruleId": "QV1002",
+      "severity": "High",
+      "title": "No modern version; use built-in DI",
+      "message": "Unity.Mvc5 has no ASP.NET Core version. Move registrations to Microsoft.Extensions.DependencyInjection.",
+      "location": "Unity.Mvc5 1.4.0",
+      "count": 1
+    },
+    {
+      "ruleId": "QV1001",
+      "severity": "Medium",
+      "title": "MVC 5 → ASP.NET Core MVC",
+      "message": "Controllers, filters, Razor helpers and routing need porting.",
+      "location": "Microsoft.AspNet.Mvc 5.2.9",
+      "count": 1
+    },
+    {
+      "ruleId": "QV1004",
+      "severity": "Medium",
+      "title": "Runs on .NET 10; EF Core later",
+      "message": "EF6 runs on modern .NET. Keep it for the migration and move to EF Core as a separate project.",
+      "location": "EntityFramework 6.4.4",
+      "count": 1
+    },
+    {
+      "ruleId": "QV1005",
+      "severity": "Medium",
+      "title": "Web API 2 → ASP.NET Core controllers",
+      "message": "Watch JSON casing (PascalCase → camelCase), date and decimal formats.",
+      "location": "Microsoft.AspNet.WebApi.Core 5.2.9",
+      "count": 1
+    },
+    {
+      "ruleId": "QV1010",
+      "severity": "Medium",
+      "title": "OWIN pipeline → ASP.NET Core middleware",
+      "message": "The OWIN startup class (IAppBuilder, [assembly: OwinStartup]) and its middleware (Microsoft.Owin.Security.*, Autofac.Owin, Web API on OWIN) have no ASP.NET Core equivalent package. Move each piece to ASP.NET Core middleware or authentication handlers in Program.cs, keeping the registration order; OWIN cookie auth tickets will not carry over.",
+      "location": "Microsoft.Owin.Host.SystemWeb 4.2.2",
+      "count": 1
+    },
+    {
+      "ruleId": "QV4001",
+      "severity": "Medium",
+      "title": "machineKey → ASP.NET Core Data Protection",
+      "message": "A machine key is configured. Cookies, tokens and anything else protected with it cannot be read by the migrated app; plan for everyone to sign in again, and find any stored data encrypted with it.",
+      "location": null,
+      "count": 1
+    },
+    {
+      "ruleId": "QV4003",
+      "severity": "Medium",
+      "title": "HttpModules registered in Web.config → middleware",
+      "message": "7 module(s): AuditModule, TenantModule, ThemeModule, TimingModule, CultureModule, MaintenanceModule and more. Each needs a middleware equivalent at the right place in the pipeline.",
+      "location": null,
+      "count": 7
+    },
+    {
+      "ruleId": "QV4004",
+      "severity": "Medium",
+      "title": "Forms authentication → cookie authentication",
+      "message": "authentication mode is Forms.",
+      "location": null,
+      "count": 1
+    },
+    {
+      "ruleId": "QV4005",
+      "severity": "Medium",
+      "title": "Membership/Role providers configured → ASP.NET Core Identity",
+      "message": "Configured: membership, roleManager. Check they are really used before planning the work; project templates leave these behind.",
+      "location": null,
+      "count": 1
+    },
+    {
+      "ruleId": "QV1003",
+      "severity": "Low",
+      "title": "Replace bundling",
+      "message": "System.Web.Optimization is gone. Replace @Scripts.Render/@Styles.Render with a build-time bundler or plain tags.",
+      "location": "Microsoft.AspNet.Web.Optimization 1.1.3",
+      "count": 1
+    }
+  ]
+}

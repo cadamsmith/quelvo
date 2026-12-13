@@ -1,0 +1,176 @@
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Microsoft.CodeAnalysis.Text;
+
+namespace Quelvo.Codemods;
+
+/// <summary>
+/// The response half of <c>aspnetcore-request-members</c> (ADR 0170): moves the System.Web response members that have an
+/// ASP.NET Core equivalent, in the same files. It runs after <c>http-handler-endpoint</c>, so a converted handler's
+/// <c>ProcessRequestAsync</c> is already <c>async</c> (ADR 0164).
+/// </summary>
+/// <remarks>
+/// <para>A response is <c>context.Response</c> for an ASP.NET Core context (<see cref="AspNetCoreReceivers"/>), or a
+/// parameter or local declared <c>HttpResponse</c> or set from one.</para>
+/// <list type="bullet">
+/// <item>Everywhere: <c>OutputStream</c> → <c>Body</c>, with a note where it is passed on (a writer over it that writes
+/// synchronously throws at run time); <c>AppendHeader(n, v)</c> and <c>AddHeader(n, v)</c> →
+/// <c>Headers.Append(n, v)</c>.</item>
+/// <item>Only as a statement in an <c>async</c> function (the innermost method, local function or lambda), outside a
+/// <c>lock</c>: <c>Write(s)</c> → <c>await WriteAsync(s)</c> when <c>s</c> is plainly a string, and <c>BinaryWrite(b)</c>
+/// → <c>await Body.WriteAsync(b)</c>. Elsewhere they are left, with a note: ASP.NET Core refuses synchronous body
+/// writes by default.</item>
+/// <item>Left: <c>Redirect</c> (same name and meaning), <c>End</c> and <c>Cache</c> (no direct equivalent).</item>
+/// </list>
+/// </remarks>
+public sealed class ResponseMembersCodemod : IProjectCodemod
+{
+    private const string AspNetCoreHttp = "Microsoft.AspNetCore.Http";
+
+    public string Name => "aspnetcore-response-members";
+
+    public bool CanApply(ProjectSnapshot project) => RequestMembersCodemod.Applies(project);
+
+    public ProjectChanges Apply(ProjectSnapshot project)
+    {
+        if (!CanApply(project))
+        {
+            return ProjectChanges.None;
+        }
+
+        var files = new Dictionary<string, string?>(StringComparer.Ordinal);
+        var notes = new List<string>();
+        foreach (var (path, content) in RequestMembersCodemod.Sources(project))
+        {
+            var root = CSharpSyntaxTree.ParseText(content).GetRoot();
+            var edits = new List<(TextSpan Span, string Text)>();
+            var usesExtensions = false;
+
+            foreach (var access in root.DescendantNodes().OfType<MemberAccessExpressionSyntax>())
+            {
+                if (!AspNetCoreReceivers.IsResponse(access.Expression))
+                {
+                    continue;
+                }
+
+                var on = access.Expression.ToString();
+                var call = access.Parent is InvocationExpressionSyntax invocation && invocation.Expression == access ? invocation : null;
+                switch (access.Name.Identifier.ValueText)
+                {
+                    case "OutputStream" when call is null:
+                        edits.Add((access.Name.Span, "Body"));
+                        if (access.Parent is ArgumentSyntax)
+                        {
+                            notes.Add($"{path}: line {Line(access)}: Response.OutputStream is now Body. A writer over it that writes "
+                                      + "synchronously (XmlWriter, StreamWriter, ...) throws at run time unless AllowSynchronousIO is on; "
+                                      + "write to a buffer and copy it with await Body.WriteAsync, or use the writer's async methods.");
+                        }
+
+                        break;
+                    case "AppendHeader" or "AddHeader" when call is { ArgumentList.Arguments.Count: 2 }:
+                        edits.Add((access.Name.Span, "Headers.Append"));
+                        usesExtensions = true;
+                        break;
+                    case "Write" or "BinaryWrite" when call is { ArgumentList.Arguments: [{ RefKindKeyword.RawKind: 0, NameColon: null } argument] }:
+                        var binary = access.Name.Identifier.ValueText == "BinaryWrite";
+                        if (call.Parent is ExpressionStatementSyntax && InAsyncFunction(call) && (binary || IsString(argument.Expression)))
+                        {
+                            edits.Add((call.Span, binary ? $"await {on}.Body.WriteAsync({argument})" : $"await {on}.WriteAsync({argument})"));
+                            usesExtensions |= !binary;
+                        }
+                        else
+                        {
+                            notes.Add($"{path}: line {Line(call)}: Response.{access.Name} is left: ASP.NET Core refuses synchronous body writes by "
+                                      + (binary ? "default; in an async method, await Response.Body.WriteAsync(bytes)."
+                                                : "default; in an async method, await Response.WriteAsync(text) with a string."));
+                        }
+
+                        break;
+                }
+            }
+
+            // Headers.Append and WriteAsync(string) are extension methods there.
+            if (usesExtensions && ConstructorInjection.AddUsings(root, content, ConstructorInjection.NewlineOf(content), [AspNetCoreHttp]) is { } usings)
+            {
+                edits.Add(usings);
+            }
+
+            if (edits.Count > 0)
+            {
+                files[path] = ConstructorInjection.ApplyEdits(content, edits);
+            }
+        }
+
+        return files.Count == 0 && notes.Count == 0 ? ProjectChanges.None : new ProjectChanges(files, notes);
+    }
+
+    /// <summary>
+    /// Whether the innermost function around <paramref name="node"/> is <c>async</c> and <c>await</c> may go there: not
+    /// in a <c>lock</c> or a query clause.
+    /// </summary>
+    private static bool InAsyncFunction(SyntaxNode node)
+    {
+        foreach (var ancestor in node.Ancestors())
+        {
+            switch (ancestor)
+            {
+                case LockStatementSyntax or QueryExpressionSyntax:
+                    return false;
+                case AnonymousFunctionExpressionSyntax function:
+                    return function.AsyncKeyword.IsKind(SyntaxKind.AsyncKeyword);
+                case LocalFunctionStatementSyntax local:
+                    return local.Modifiers.Any(SyntaxKind.AsyncKeyword);
+                case MethodDeclarationSyntax method:
+                    return method.Modifiers.Any(SyntaxKind.AsyncKeyword);
+                case MemberDeclarationSyntax:
+                    return false;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// An expression the syntax shows is a string: a string literal, an interpolated string, a <c>ToString()</c> call, a
+    /// <c>+</c> with a string on one side, or a name the enclosing member or type declares as <c>string</c>.
+    /// </summary>
+    private static bool IsString(ExpressionSyntax expression) => expression switch
+    {
+        LiteralExpressionSyntax literal => literal.IsKind(SyntaxKind.StringLiteralExpression),
+        InterpolatedStringExpressionSyntax => true,
+        InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax { Name.Identifier.ValueText: "ToString" }, ArgumentList.Arguments.Count: 0 } => true,
+        BinaryExpressionSyntax add when add.IsKind(SyntaxKind.AddExpression) => IsString(add.Left) || IsString(add.Right),
+        ParenthesizedExpressionSyntax parenthesized => IsString(parenthesized.Expression),
+        IdentifierNameSyntax name => DeclaredString(name),
+        _ => false,
+    };
+
+    /// <summary>A parameter or local of the enclosing member, or a field or property of the enclosing type, declared <c>string</c>.</summary>
+    private static bool DeclaredString(IdentifierNameSyntax name)
+    {
+        var id = name.Identifier.ValueText;
+        var member = name.FirstAncestorOrSelf<MemberDeclarationSyntax>();
+        var type = name.FirstAncestorOrSelf<TypeDeclarationSyntax>();
+        var declarations = (member?.DescendantNodes() ?? []).Concat(type?.Members.Where(m => m is FieldDeclarationSyntax or PropertyDeclarationSyntax) ?? []);
+        return declarations.Any(n => n switch
+        {
+            ParameterSyntax p => p.Identifier.ValueText == id && IsStringType(p.Type),
+            VariableDeclarationSyntax v => v.Variables.Any(d => d.Identifier.ValueText == id)
+                                           && (IsStringType(v.Type) || v.Type.IsVar && v.Variables.Any(d => d.Identifier.ValueText == id && d.Initializer?.Value is { } value && value != name && IsStringNoNames(value))),
+            FieldDeclarationSyntax f => f.Declaration.Variables.Any(d => d.Identifier.ValueText == id) && IsStringType(f.Declaration.Type),
+            PropertyDeclarationSyntax p => p.Identifier.ValueText == id && IsStringType(p.Type),
+            _ => false,
+        });
+    }
+
+    /// <summary><see cref="IsString"/> without name lookups, for a <c>var</c> initializer (no recursion through names).</summary>
+    private static bool IsStringNoNames(ExpressionSyntax expression) => expression is not IdentifierNameSyntax && IsString(expression);
+
+    private static bool IsStringType(TypeSyntax? type) =>
+        type is PredefinedTypeSyntax predefined && predefined.Keyword.IsKind(SyntaxKind.StringKeyword)
+        || type is IdentifierNameSyntax { Identifier.ValueText: "String" }
+        || type is QualifiedNameSyntax { Left: IdentifierNameSyntax { Identifier.ValueText: "System" }, Right.Identifier.ValueText: "String" };
+
+    private static int Line(SyntaxNode node) => node.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
+}

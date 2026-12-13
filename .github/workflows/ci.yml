@@ -1,0 +1,254 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+# A newer push to the same PR makes the older run pointless. Runs on main are never cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  # One short job does the leak guard and works out what the change touches. As two jobs, each took seconds and was
+  # billed a full minute on every run (ADR 0145). It reports under the leak guard's old name.
+  #
+  # On a pull request that changes only documentation, the build, test and recorder jobs are skipped (ADR 0031).
+  # They stay in the workflow and report "skipped", which satisfies the ruleset's required checks; a workflow-level
+  # paths filter would leave those checks waiting forever. The Windows recorder job also skips pull requests that do
+  # not touch the recorder or the build settings it shares, and pushes to main, where build and test still run
+  # (ADR 0145).
+  checks:
+    name: No secrets or local-only files
+    runs-on: ubuntu-latest
+    outputs:
+      code: ${{ steps.diff.outputs.code }}
+      recorder: ${{ steps.diff.outputs.recorder }}
+      replay: ${{ steps.diff.outputs.replay }}
+    env:
+      GITLEAKS_VERSION: 8.30.1
+      GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      # First, so the outputs are set even when the leak guard below fails and the other jobs still run.
+      - name: What does the change touch?
+        id: diff
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ "$EVENT" != "pull_request" ]; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+            echo "recorder=false" >> "$GITHUB_OUTPUT"
+            echo "replay=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          files=$(git diff --name-only "$BASE...$HEAD")
+          # Documentation: anything under docs/, and Markdown anywhere except recipes/ and tests/
+          # (RecipeTests reads recipes/*.md, and tests/ holds fixtures). The site has its own workflow (site.yml).
+          # Everything else is code.
+          code=$(echo "$files" | awk '/^(recipes|tests)\// { print; next } /^(docs|site)\// { next } /\.md$/ { next } /^\.github\/workflows\/site\.yml$/ { next } NF { print }')
+          # The net48 recorder build: its project (it has no project references) and what every build shares.
+          recorder=$(echo "$files" | grep -E '^(src/Quelvo\.Recorder\.Web/|Directory\.(Build|Packages)\.(props|targets)$|global\.json$|[Nn]u[Gg]et\.config$|\.github/workflows/ci\.yml$)' || true)
+          if [ -n "$code" ]; then
+            echo "Changes outside documentation:"
+            echo "$code"
+            echo "code=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Documentation only: build, test and recorder jobs are skipped."
+            echo "code=false" >> "$GITHUB_OUTPUT"
+          fi
+          if [ -n "$code" ] && [ -n "$recorder" ]; then
+            echo "Changes the Windows recorder build depends on:"
+            echo "$recorder"
+            echo "recorder=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "recorder=false" >> "$GITHUB_OUTPUT"
+          fi
+          # What the corpus replay check exercises: the recorder and replay, and the build settings (ADR 0195).
+          # Cli, Report and Core changes skip it; quelvo-corpus catches those when its pin moves (ADR 0196).
+          replay=$(echo "$files" | grep -E '^(src/Quelvo\.(Recorder\.Web|Replay)/|Directory\.(Build|Packages)\.(props|targets)$|global\.json$|[Nn]u[Gg]et\.config$|\.github/workflows/ci\.yml$)' || true)
+          if [ -n "$code" ] && [ -n "$replay" ]; then
+            echo "Changes the corpus replay check depends on:"
+            echo "$replay"
+            echo "replay=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "replay=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: No tracked files that must stay local (CLAUDE.md, hard rules)
+        run: |
+          bad=$(git ls-files | grep -E '(^|/)local-analysis/|(^|/)recordings/|\.har$|(^|/)\.env($|\.)' | grep -vE '(^|/)\.env\.example$' || true)
+          if [ -n "$bad" ]; then
+            echo "::error::These files must never be committed: local analysis, recordings, HAR captures, .env files."
+            echo "$bad"
+            exit 1
+          fi
+      - name: Install gitleaks
+        run: |
+          file="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -sSfL -o "$RUNNER_TEMP/$file" "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/$file"
+          echo "$GITLEAKS_SHA256  $RUNNER_TEMP/$file" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/$file" -C "$RUNNER_TEMP" gitleaks
+      - name: Scan the full history for secrets
+        # Fixtures must not contain fake-looking keys either, so a hit there is a real failure, not noise.
+        run: $RUNNER_TEMP/gitleaks git . --redact --no-banner --verbose
+
+  build-test:
+    name: Build and test (ubuntu)
+    needs: checks
+    # !cancelled(): still runs when only the leak guard failed, as it did when that was a separate job.
+    if: ${{ !cancelled() && needs.checks.outputs.code == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Start SQL Server for the state-reset tests (ADR 0027)
+        # The password is made here and masked, so nothing secret is in the repo. Pulled and started in the background
+        # so the pull overlaps setup, restore and build (ADR 0196); "Wait for SQL Server" waits for it.
+        run: |
+          pw="Q$(openssl rand -hex 16)!a"
+          echo "::add-mask::$pw"
+          echo "SQL_PASSWORD=$pw" >> "$GITHUB_ENV"
+          nohup sh -c "docker pull -q mcr.microsoft.com/mssql/server:2022-latest && docker run -d --name sql -e ACCEPT_EULA=Y -e 'MSSQL_SA_PASSWORD=$pw' -p 1433:1433 mcr.microsoft.com/mssql/server:2022-latest" > "$RUNNER_TEMP/sql-start.log" 2>&1 &
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      # Restored and saved around "Restore" only, never at the end of the job: by then the packages folder also holds
+      # what the job packed and installed (the Quelvo.Cli tool, ported packages), which must not be cached (ADR 0196).
+      - name: Restore the NuGet package cache
+        id: nuget-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('global.json', 'Directory.Packages.props', '**/Directory.Build.props', '**/*.csproj') }}
+      - name: Restore
+        run: dotnet restore Quelvo.slnx
+      - name: Save the NuGet package cache
+        if: steps.nuget-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ~/.nuget/packages
+          key: ${{ steps.nuget-cache.outputs.cache-primary-key }}
+      - name: Build (warnings are errors)
+        run: dotnet build Quelvo.slnx --configuration Release --no-restore
+      - name: Wait for SQL Server
+        run: |
+          for i in $(seq 1 60); do
+            if docker exec sql /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$SQL_PASSWORD" -Q "SELECT 1" > /dev/null 2>&1; then
+              echo "QUELVO_TEST_SQLSERVER=Server=localhost,1433;User ID=sa;Password=$SQL_PASSWORD;TrustServerCertificate=True" >> "$GITHUB_ENV"
+              exit 0
+            fi
+            sleep 2
+          done
+          cat "$RUNNER_TEMP/sql-start.log"
+          docker logs sql
+          exit 1
+      - name: Test
+        run: dotnet test --solution Quelvo.slnx --configuration Release --no-build
+      - name: Smoke test (quelvo scan)
+        run: dotnet run --project src/Quelvo.Cli --configuration Release --no-build -- scan tests/fixtures --json
+      - name: Pack the CLI tool and the Recorder (ADR 0135)
+        run: dotnet pack Quelvo.slnx --configuration Release --no-build --output "$RUNNER_TEMP/packages"
+      - name: Install the packed tool and run it outside the repo
+        # Outside the repo global.json does not pick the SDK, as for a customer. migrate changes the copy in place.
+        run: |
+          set -euo pipefail
+          packages="$RUNNER_TEMP/packages"
+          ls "$packages"
+          test "$(ls "$packages" | wc -l)" -eq 2
+          version=$(dotnet msbuild src/Quelvo.Cli/Quelvo.Cli.csproj -getProperty:Version)
+          dotnet tool install --tool-path "$RUNNER_TEMP/tool" --add-source "$packages" Quelvo.Cli --version "$version"
+          work="$RUNNER_TEMP/smoke"
+          mkdir -p "$work"
+          cp -r tests/fixtures/LegacyShop "$work/LegacyShop"
+          cd "$work"
+          "$RUNNER_TEMP/tool/quelvo" --version
+          "$RUNNER_TEMP/tool/quelvo" scan LegacyShop
+          "$RUNNER_TEMP/tool/quelvo" migrate LegacyShop
+          # The fixture does not build after the codemods alone (no Global.asax); check that they ran from the tool.
+          grep -q 'Sdk="Microsoft.NET.Sdk.Web"' LegacyShop/LegacyShop.Web/LegacyShop.Web.csproj
+          test ! -e LegacyShop/LegacyShop.Web/packages.config
+      - uses: actions/upload-artifact@v7
+        with:
+          name: packages
+          path: ${{ runner.temp }}/packages/*.nupkg
+
+  recorder-windows:
+    name: Recorder (windows)
+    needs: checks
+    if: ${{ !cancelled() && needs.checks.outputs.recorder == 'true' }}
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Build Quelvo.Recorder.Web (net48)
+        run: dotnet build src/Quelvo.Recorder.Web/Quelvo.Recorder.Web.csproj --configuration Release
+
+  # Records the eShop MVC smoke session with this pull request's recorder and replays it with this pull request's
+  # quelvo, against the legacy app on IIS Express and the hand-migrated app on Kestrel (ADR 0195). quelvo-corpus pins
+  # quelvo per job, so without this a change that breaks its replay is only seen when a pin moves. The corpus is read
+  # at main, through a GitHub App that can read only that repository. Skipped, not failed, until the app is set up
+  # (variable CORPUS_APP_ID, secret CORPUS_APP_PRIVATE_KEY) and on Dependabot's pull requests, which get no secrets.
+  corpus-replay:
+    name: eShop MVC replay (corpus, windows)
+    needs: checks
+    if: >-
+      ${{ !cancelled() && needs.checks.outputs.replay == 'true' && vars.CORPUS_APP_ID != ''
+      && github.actor != 'dependabot[bot]' }}
+    runs-on: windows-latest
+    steps:
+      - name: A token that reads quelvo-corpus
+        id: corpus-token
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ vars.CORPUS_APP_ID }}
+          private-key: ${{ secrets.CORPUS_APP_PRIVATE_KEY }}
+          owner: cadamsmith
+          repositories: quelvo-corpus
+      - name: Check out quelvo-corpus
+        uses: actions/checkout@v7
+        with:
+          repository: cadamsmith/quelvo-corpus
+          ref: main
+          token: ${{ steps.corpus-token.outputs.token }}
+          path: corpus
+      # The corpus scripts expect quelvo at corpus/quelvo, as its own workflow checks it out.
+      - name: Check out this pull request's quelvo
+        uses: actions/checkout@v7
+        with:
+          path: corpus/quelvo
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: corpus/quelvo/global.json
+      - uses: microsoft/setup-msbuild@v3
+      - uses: nuget/setup-nuget@v4
+      - name: Record and replay eShop MVC
+        shell: pwsh
+        run: |
+          ./corpus/eShopModernizing/smoke/mvc/record-and-replay.ps1 -Out "$env:RUNNER_TEMP\replay"
+          $code = $LASTEXITCODE
+          if (Test-Path "$env:RUNNER_TEMP\replay\output.txt") {
+              "## eShop MVC replay with this pull request's quelvo" | Add-Content $env:GITHUB_STEP_SUMMARY
+              '```' | Add-Content $env:GITHUB_STEP_SUMMARY
+              Get-Content "$env:RUNNER_TEMP\replay\output.txt" | Select-Object -First 40 | Add-Content $env:GITHUB_STEP_SUMMARY
+              '```' | Add-Content $env:GITHUB_STEP_SUMMARY
+          }
+          exit $code
+      - name: Keep the replay result
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: corpus-replay-eshop-mvc
+          path: ${{ runner.temp }}/replay

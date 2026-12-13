@@ -1,0 +1,31 @@
+---
+import Base from '../layouts/Base.astro';
+import Header from '../components/Header.astro';
+import Hero from '../components/Hero.astro';
+import ProblemDiff from '../components/ProblemDiff.astro';
+import HowItWorks from '../components/HowItWorks.astro';
+import Compare from '../components/Compare.astro';
+import ReportPreview from '../components/ReportPreview.astro';
+import CaseStudies from '../components/CaseStudies.astro';
+import Scanner from '../components/Scanner.astro';
+import Cta from '../components/Cta.astro';
+import Footer from '../components/Footer.astro';
+---
+
+<Base
+  title="Quelvo: legacy ASP.NET on modern .NET, verified by replay"
+  description="Legacy ASP.NET MVC 5 and Web Forms apps on ASP.NET Core and .NET 10, verified by recording real traffic and replaying it against both apps. Coming soon."
+>
+  <Header />
+  <main id="main">
+    <Hero />
+    <ProblemDiff />
+    <HowItWorks />
+    <Compare />
+    <ReportPreview />
+    <CaseStudies />
+    <Scanner />
+    <Cta />
+  </main>
+  <Footer />
+</Base>

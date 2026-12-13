@@ -1,0 +1,6 @@
+@* Synthetic fixture: the ActionLink overload that changes meaning on ASP.NET Core. *@
+<nav>
+    @Html.ActionLink("Home", "Index", null, new { @class = "nav-link" })
+    @Html.ActionLink("About", "About", routeValues: null, htmlAttributes: new { @class = "nav-link" })
+    @Html.ActionLink("Contact", "Contact", "Home")
+</nav>

@@ -1,0 +1,43 @@
+---
+import { links } from '../data/links';
+import { siteVersion } from '../data/site';
+---
+
+<footer class="foot">
+  <div class="wrap foot-inner mono">
+    <p><span class="brand">quelvo</span> · built by <a href={links.contact}>{links.owner}</a> · site {siteVersion}</p>
+    <p>
+      <a href={links.repo}>Source on GitHub</a> · code MIT, content © Quelvo · built with{' '}
+      <a href="https://astro.build">Astro</a>
+    </p>
+  </div>
+</footer>
+
+<style>
+  .foot {
+    border-top: 1px solid var(--line);
+    padding-block: 2rem;
+    font-size: 0.8125rem;
+    color: var(--muted);
+  }
+
+  .foot-inner {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.75rem 2rem;
+  }
+
+  .brand {
+    color: var(--text);
+    font-weight: 700;
+  }
+
+  a {
+    color: var(--muted);
+  }
+
+  a:hover {
+    color: var(--text);
+  }
+</style>

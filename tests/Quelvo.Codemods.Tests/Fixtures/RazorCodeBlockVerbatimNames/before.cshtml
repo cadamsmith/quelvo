@@ -1,0 +1,16 @@
+@model Orchard.Web.Models.PlotModel
+<div class="field">
+    @Html.LabelFor(m => m.Holder)
+    @{
+        object attributes = new { @id = "Holder", @class = "wide" };
+        if (Model.IsVacant)
+        {
+            attributes = new { @id = "Holder", @class = "wide", @disabled = "" };
+        }
+        var same = Model.Rows == @Model.Rows;
+        @Html.TextBoxFor(m => m.Holder, new { @class = "kept" })
+        <span data-x="{ @note = 1 }"></span>
+    }
+    @Html.TextBoxFor(m => m.Holder, attributes)
+</div>
+@{ ViewBag.Note = new { @class = "one-line blocks are left" }; }

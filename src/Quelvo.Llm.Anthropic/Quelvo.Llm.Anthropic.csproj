@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Quelvo.Agent/Quelvo.Agent.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Anthropic" />
+    <PackageReference Include="Anthropic.Bedrock" />
+    <PackageReference Include="Anthropic.Foundry" />
+    <PackageReference Include="Anthropic.Vertex" />
+  </ItemGroup>
+</Project>

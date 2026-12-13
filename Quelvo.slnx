@@ -1,0 +1,29 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Quelvo.Core/Quelvo.Core.csproj" />
+    <Project Path="src/Quelvo.Analysis/Quelvo.Analysis.csproj" />
+    <Project Path="src/Quelvo.Codemods/Quelvo.Codemods.csproj" />
+    <Project Path="src/Quelvo.Llm.Anthropic/Quelvo.Llm.Anthropic.csproj" />
+    <Project Path="src/Quelvo.Llm.OpenAI/Quelvo.Llm.OpenAI.csproj" />
+    <Project Path="src/Quelvo.Recorder.Web/Quelvo.Recorder.Web.csproj" />
+    <Project Path="src/Quelvo.Replay/Quelvo.Replay.csproj" />
+    <Project Path="src/Quelvo.Agent/Quelvo.Agent.csproj" />
+    <Project Path="src/Quelvo.Report/Quelvo.Report.csproj" />
+    <Project Path="src/Quelvo.Cli/Quelvo.Cli.csproj" />
+  </Folder>
+  <Folder Name="/evals/">
+    <Project Path="evals/Quelvo.Evals/Quelvo.Evals.csproj" />
+    <Project Path="evals/Quelvo.Evals.WideTier/Quelvo.Evals.WideTier.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Quelvo.Core.Tests/Quelvo.Core.Tests.csproj" />
+    <Project Path="tests/Quelvo.Analysis.Tests/Quelvo.Analysis.Tests.csproj" />
+    <Project Path="tests/Quelvo.Codemods.Tests/Quelvo.Codemods.Tests.csproj" />
+    <Project Path="tests/Quelvo.Replay.Tests/Quelvo.Replay.Tests.csproj" />
+    <Project Path="tests/Quelvo.Agent.Tests/Quelvo.Agent.Tests.csproj" />
+    <Project Path="tests/Quelvo.Llm.Anthropic.Tests/Quelvo.Llm.Anthropic.Tests.csproj" />
+    <Project Path="tests/Quelvo.Llm.OpenAI.Tests/Quelvo.Llm.OpenAI.Tests.csproj" />
+    <Project Path="tests/Quelvo.Evals.Tests/Quelvo.Evals.Tests.csproj" />
+    <Project Path="tests/Quelvo.Cli.Tests/Quelvo.Cli.Tests.csproj" />
+  </Folder>
+</Solution>

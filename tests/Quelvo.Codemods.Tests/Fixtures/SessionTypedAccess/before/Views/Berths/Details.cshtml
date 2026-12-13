@@ -1,0 +1,9 @@
+@{
+    var last = Session["LastBerth"];
+}
+@if (last != null)
+{
+    <p>Back to berth @Session["LastBerth"], on watch: @Session["Crew"]</p>
+}
+<p>Visit @Session.SessionID</p>
+<p>Tide @Context.Session.GetString("Tide"), skipper @Context.Session.GetString("Skipper")</p>

@@ -1,0 +1,102 @@
+---
+// What Copilot and AWS Transform check comes from their own docs, read 2026-11-30.
+// The comparison and its sources are kept in the quelvo repo (docs/market.md, ADR 0055). Re-check before changing it.
+const sources = {
+  copilot:
+    'https://learn.microsoft.com/en-us/dotnet/core/porting/github-copilot-app-modernization/scenarios-and-skills',
+  aws: 'https://docs.aws.amazon.com/transform/latest/userguide/dotnet-unit-tests.html',
+  checkedOn: '30 November 2026',
+};
+
+const points = [
+  {
+    title: 'Already migrating with them? Keep going.',
+    body: "Replay checks what the apps do, not who changed the code. It can verify an MVC or Web API migration done by Copilot, AWS Transform, your own team or a freelancer. Their Web Forms output is Blazor Server, which talks over a live connection that HTTP replay can't compare.",
+  },
+  {
+    title: 'Your real traffic, not generated tests.',
+    body: 'Generated tests check what a model expects the code to do. Replay sends the real requests recorded on your legacy app to both apps, each starting from the same database state, and compares the responses and the database changes.',
+  },
+  {
+    title: 'Every difference, written down.',
+    body: "The report lists each difference as open, accepted with a written reason, or known noise. Anything the recording didn't reach is listed as not compared, not counted as passed.",
+  },
+  {
+    title: 'Proof in public.',
+    body: 'The eShopModernizing case study shows a real replay, with its numbers and its limits.',
+  },
+];
+---
+
+<section id="compare" class="section">
+  <div class="wrap">
+    <p class="eyebrow">why not just use an AI tool</p>
+    <h2 class="section-title">Copilot and AWS Transform get it to build. Quelvo checks it behaves the same.</h2>
+    <p class="lede">
+      Microsoft's Copilot upgrade agent and AWS Transform automate the mechanical work well. Both check
+      that the code builds and the tests pass. Copilot can generate tests before the upgrade. AWS generates them after
+      and says they "do not validate original code functionality in the modernized code." Most legacy apps don't have
+      many tests to begin with.
+    </p>
+
+    <ul class="points">
+      {
+        points.map((p) => (
+          <li class="point">
+            <h3>{p.title}</h3>
+            <p>{p.body}</p>
+          </li>
+        ))
+      }
+    </ul>
+
+    <p class="sources">
+      From each vendor's own documentation, read {sources.checkedOn}:{' '}
+      <a href={sources.copilot}>GitHub Copilot upgrade for .NET</a>,{' '}
+      <a href={sources.aws}>AWS Transform for .NET</a>.
+    </p>
+  </div>
+</section>
+
+<style>
+  .points {
+    list-style: none;
+    margin: 3rem 0 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1rem;
+  }
+
+  @media (max-width: 48rem) {
+    .points {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .point {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--green);
+    border-radius: var(--radius);
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.625rem;
+  }
+
+  h3 {
+    font-size: 1.125rem;
+  }
+
+  .point p {
+    color: var(--muted);
+    font-size: 0.9375rem;
+  }
+
+  .sources {
+    margin-top: 1.5rem;
+    color: var(--muted);
+    font-size: 0.875rem;
+  }
+</style>

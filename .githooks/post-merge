@@ -1,0 +1,9 @@
+#!/bin/sh
+# Refreshes evals/dashboard.html after a pull or merge (ADR 0168), in the background so the pull doesn't wait.
+# Opt in once per clone:  git config core.hooksPath .githooks
+# Prefers ~/.dotnet: the dotnet on PATH may not have the .NET 10 SDK.
+dotnet="$HOME/.dotnet/dotnet"
+[ -x "$dotnet" ] || dotnet=dotnet
+cd "$(git rev-parse --show-toplevel)" || exit 0
+( "$dotnet" run --project src/Quelvo.Cli -- eval-dashboard >/dev/null 2>&1 & )
+exit 0

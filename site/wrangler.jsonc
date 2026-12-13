@@ -1,0 +1,12 @@
+// Cloudflare Workers serves the static build in dist/. No Worker script: assets only.
+{
+  "name": "quelvo-site",
+  "compatibility_date": "2026-11-28",
+  "assets": {
+    "directory": "./dist",
+    // Unknown paths get dist/404.html with a 404 status.
+    "not_found_handling": "404-page"
+  },
+  // Workers Builds runs `wrangler preview` for non-production branches; it needs this block, even empty.
+  "previews": {}
+}

@@ -1,0 +1,2 @@
+// validate stand-in
+$.validator = {};

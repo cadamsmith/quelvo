@@ -1,0 +1,136 @@
+---
+const steps = [
+  {
+    n: '01',
+    cmd: 'recorder module',
+    title: 'Record',
+    body: 'A small module in your legacy app records real requests and responses on staging. Secrets and personal data are scrubbed when they are recorded, not later.',
+  },
+  {
+    n: '02',
+    cmd: '$ quelvo migrate',
+    title: 'Migrate',
+    body: 'Repeatable codemods make the mechanical changes: project files, packages, namespaces, web.config to appsettings.json. Judgment calls follow written migration recipes.',
+  },
+  {
+    n: '03',
+    cmd: '$ quelvo replay',
+    title: 'Replay',
+    body: 'The recorded requests go to both apps, each starting from the same database state. Responses and database side effects are compared.',
+  },
+  {
+    n: '04',
+    cmd: '$ quelvo report',
+    title: 'Prove',
+    body: 'A confidence report lists every difference: open, accepted with a written reason, or known noise such as dates and server headers.',
+  },
+];
+---
+
+<section id="how-it-works" class="section">
+  <div class="wrap">
+    <p class="eyebrow">how it works</p>
+    <h2 class="section-title">Record → Migrate → Replay → Prove</h2>
+    <p class="lede">
+      Replay compares what the apps do over HTTP, not how their code looks. So it can check a migration done by anyone,
+      including your own team.
+    </p>
+
+    <ol class="steps">
+      {
+        steps.map((s) => (
+          <li class="step">
+            <div class="step-top mono">
+              <span class="n">{s.n}</span>
+              <span class="cmd">{s.cmd}</span>
+            </div>
+            <h3>{s.title}</h3>
+            <p>{s.body}</p>
+          </li>
+        ))
+      }
+    </ol>
+
+    <div class="callout">
+      <p class="callout-big">Most legacy apps have no tests.</p>
+      <p>Replay gives yours a confidence report: every recorded request replayed against both apps, and every difference fixed or explained.</p>
+    </div>
+  </div>
+</section>
+
+<style>
+  .steps {
+    list-style: none;
+    margin: 3rem 0 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1rem;
+    counter-reset: step;
+  }
+
+  @media (max-width: 64rem) {
+    .steps {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  @media (max-width: 36rem) {
+    .steps {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .step {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .step-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.75rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .n {
+    color: var(--muted);
+  }
+
+  .cmd {
+    color: var(--green);
+  }
+
+  h3 {
+    font-size: 1.25rem;
+  }
+
+  .step p {
+    color: var(--muted);
+    font-size: 0.9375rem;
+  }
+
+  .callout {
+    margin-top: 1rem;
+    border: 1px dashed var(--line);
+    border-radius: var(--radius);
+    padding: 1.5rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.5rem 1rem;
+    color: var(--muted);
+  }
+
+  .callout-big {
+    color: var(--text);
+    font-weight: 600;
+    font-size: 1.125rem;
+  }
+</style>

@@ -1,0 +1,26 @@
+@model Orchard.Web.Models.PlotListModel
+@{
+    ViewBag.Title = "Plots";
+}
+@helper PlotBadge(PlotModel plot)
+{
+    <span class="badge">
+        @if (plot.IsVacant)
+        {
+            <text>vacant</text>
+        }
+        else
+        {
+            @plot.Holder
+        }
+    </span>
+}
+@helper Divider() {
+    <hr data-style="{ thin }" />
+}
+<h1>Plots</h1>
+@foreach (var plot in Model.Plots)
+{
+    @PlotBadge(plot)
+    <div>@PlotBadge(plot) @Divider()</div>
+}

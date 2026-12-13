@@ -1,0 +1,8 @@
+* text=auto
+*.sh text eol=lf
+*.cs text diff=csharp
+*.png binary
+*.jpg binary
+*.zip binary
+# Fixtures that test CRLF handling keep their line endings.
+tests/Quelvo.Codemods.Tests/Fixtures/ViewImports/*/Areas/Admin/Views/** -text

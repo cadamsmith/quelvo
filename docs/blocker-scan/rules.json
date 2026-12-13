@@ -1,0 +1,173 @@
+{
+  "note": "Generated from src/Quelvo.Analysis in cadamsmith/quelvo (ADR 0056). Do not edit by hand.",
+  "packageRules": [
+    {
+      "ruleId": "QV1001",
+      "packageIds": [
+        "Microsoft.AspNet.Mvc"
+      ],
+      "versionPrefix": null,
+      "severity": "Medium",
+      "title": "MVC 5 → ASP.NET Core MVC",
+      "message": "Controllers, filters, Razor helpers and routing need porting."
+    },
+    {
+      "ruleId": "QV1002",
+      "packageIds": [
+        "Unity.Mvc5"
+      ],
+      "versionPrefix": null,
+      "severity": "High",
+      "title": "No modern version; use built-in DI",
+      "message": "Unity.Mvc5 has no ASP.NET Core version. Move registrations to Microsoft.Extensions.DependencyInjection."
+    },
+    {
+      "ruleId": "QV1003",
+      "packageIds": [
+        "Microsoft.AspNet.Web.Optimization"
+      ],
+      "versionPrefix": null,
+      "severity": "Low",
+      "title": "Replace bundling",
+      "message": "System.Web.Optimization is gone. Replace @Scripts.Render/@Styles.Render with a build-time bundler or plain tags."
+    },
+    {
+      "ruleId": "QV1004",
+      "packageIds": [
+        "EntityFramework"
+      ],
+      "versionPrefix": "6.",
+      "severity": "Medium",
+      "title": "Runs on .NET 10; EF Core later",
+      "message": "EF6 runs on modern .NET. Keep it for the migration and move to EF Core as a separate project."
+    },
+    {
+      "ruleId": "QV1005",
+      "packageIds": [
+        "Microsoft.AspNet.WebApi",
+        "Microsoft.AspNet.WebApi.Core",
+        "Microsoft.AspNet.WebApi.WebHost",
+        "Microsoft.AspNet.WebApi.Owin"
+      ],
+      "versionPrefix": null,
+      "severity": "Medium",
+      "title": "Web API 2 → ASP.NET Core controllers",
+      "message": "Watch JSON casing (PascalCase → camelCase), date and decimal formats."
+    },
+    {
+      "ruleId": "QV1006",
+      "packageIds": [
+        "Microsoft.AspNet.SignalR"
+      ],
+      "versionPrefix": null,
+      "severity": "Medium",
+      "title": "SignalR 2 → ASP.NET Core SignalR",
+      "message": "Needs the new server API and a new JavaScript client."
+    },
+    {
+      "ruleId": "QV1007",
+      "packageIds": [
+        "elmah",
+        "elmah.corelibrary",
+        "Elmah.Mvc"
+      ],
+      "versionPrefix": null,
+      "severity": "Medium",
+      "title": "ELMAH error logging → replace",
+      "message": "ELMAH is built on HttpModules and web.config sections. Replace it with ASP.NET Core logging and exception handling, or a community port."
+    },
+    {
+      "ruleId": "QV1008",
+      "packageIds": [
+        "DotNetCasClient"
+      ],
+      "versionPrefix": null,
+      "severity": "Medium",
+      "title": "CAS client module → ASP.NET Core authentication handler",
+      "message": "The CAS HttpModule and its config section do not exist on ASP.NET Core. Move sign-on to an authentication handler; existing auth cookies will not carry over."
+    },
+    {
+      "ruleId": "QV1010",
+      "packageIds": [
+        "Owin",
+        "Microsoft.Owin",
+        "Microsoft.Owin.Host.SystemWeb"
+      ],
+      "versionPrefix": null,
+      "severity": "Medium",
+      "title": "OWIN pipeline → ASP.NET Core middleware",
+      "message": "The OWIN startup class (IAppBuilder, [assembly: OwinStartup]) and its middleware (Microsoft.Owin.Security.*, Autofac.Owin, Web API on OWIN) have no ASP.NET Core equivalent package. Move each piece to ASP.NET Core middleware or authentication handlers in Program.cs, keeping the registration order; OWIN cookie auth tickets will not carry over."
+    },
+    {
+      "ruleId": "QV1011",
+      "packageIds": [
+        "Microsoft.AspNet.WebApi.OData",
+        "Microsoft.AspNet.OData"
+      ],
+      "versionPrefix": null,
+      "severity": "High",
+      "title": "Web API OData → ASP.NET Core OData (different routing)",
+      "message": "ASP.NET Core OData (Microsoft.AspNetCore.OData) is a different package with its own routing, EDM model setup and query options. Feeds have to be rewritten, and their URLs, metadata documents and paging links compared by replay, not assumed."
+    },
+    {
+      "ruleId": "QV1012",
+      "packageIds": [
+        "Ninject.MVC5",
+        "Ninject.MVC3",
+        "Ninject.Web",
+        "Ninject.Web.Common.WebHost",
+        "Ninject.Web.WebApi",
+        "Ninject.Web.WebApi.WebHost"
+      ],
+      "versionPrefix": null,
+      "severity": "Medium",
+      "title": "Ninject web integration → built-in DI",
+      "message": "Ninject's MVC, Web API and WebHost integration packages target .NET Framework only, and Ninject has no ASP.NET Core integration of its own. Move the registrations to Microsoft.Extensions.DependencyInjection with their lifetimes (per-request becomes Scoped), and replace the NinjectWebCommon bootstrapper with Program.cs."
+    },
+    {
+      "ruleId": "QV1013",
+      "packageIds": [
+        "Autofac.Mvc5",
+        "Autofac.WebApi2",
+        "Autofac.Mvc5.Owin",
+        "Autofac.WebApi2.Owin",
+        "Autofac.Owin",
+        "Autofac.Web"
+      ],
+      "versionPrefix": null,
+      "severity": "Low",
+      "title": "Autofac web integration → Autofac.Extensions.DependencyInjection",
+      "message": "Autofac's MVC 5, Web API 2, OWIN and Web Forms integration packages target .NET Framework only; Autofac itself runs on modern .NET. Keep the container and its modules through Autofac.Extensions.DependencyInjection. InstancePerRequest() throws on ASP.NET Core and becomes InstancePerLifetimeScope(); controllers are created by ASP.NET Core, not by RegisterControllers()."
+    }
+  ],
+  "webConfigRules": [
+    {
+      "ruleId": "QV4001",
+      "trigger": "machineKey",
+      "severity": "Medium",
+      "title": "machineKey → ASP.NET Core Data Protection",
+      "message": "A machine key is configured. Cookies, tokens and anything else protected with it cannot be read by the migrated app; plan for everyone to sign in again, and find any stored data encrypted with it."
+    },
+    {
+      "ruleId": "QV4003",
+      "trigger": "httpModules",
+      "severity": "Medium",
+      "title": "HttpModules registered in Web.config → middleware",
+      "message": "{count} module(s): {names}. Each needs a middleware equivalent at the right place in the pipeline."
+    },
+    {
+      "ruleId": "QV4004",
+      "trigger": "formsAuthentication",
+      "severity": "Medium",
+      "title": "Forms authentication → cookie authentication",
+      "message": "authentication mode is Forms."
+    },
+    {
+      "ruleId": "QV4005",
+      "trigger": "membershipProviders",
+      "severity": "Medium",
+      "title": "Membership/Role providers configured → ASP.NET Core Identity",
+      "message": "Configured: {names}. Check they are really used before planning the work; project templates leave these behind."
+    }
+  ]
+}

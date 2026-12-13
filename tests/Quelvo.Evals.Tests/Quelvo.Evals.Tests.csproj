@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../../evals/Quelvo.Evals/Quelvo.Evals.csproj" />
+  </ItemGroup>
+</Project>

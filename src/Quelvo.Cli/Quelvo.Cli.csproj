@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>quelvo</AssemblyName>
+    <RootNamespace>Quelvo.Cli</RootNamespace>
+    <!-- A dotnet tool (ADR 0135): dotnet tool install Quelvo.Cli, then run `quelvo`. -->
+    <IsPackable>true</IsPackable>
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>quelvo</ToolCommandName>
+    <PackageId>Quelvo.Cli</PackageId>
+    <Description>Quelvo: scan, migrate and verify ASP.NET MVC 5 and Web API 2 apps moving to ASP.NET Core. Needs the .NET 10 SDK.</Description>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="System.CommandLine" />
+    <ProjectReference Include="../Quelvo.Core/Quelvo.Core.csproj" />
+    <ProjectReference Include="../Quelvo.Analysis/Quelvo.Analysis.csproj" />
+    <ProjectReference Include="../Quelvo.Codemods/Quelvo.Codemods.csproj" />
+    <ProjectReference Include="../Quelvo.Replay/Quelvo.Replay.csproj" />
+    <ProjectReference Include="../Quelvo.Agent/Quelvo.Agent.csproj" />
+    <ProjectReference Include="../Quelvo.Llm.Anthropic/Quelvo.Llm.Anthropic.csproj" />
+    <ProjectReference Include="../Quelvo.Llm.OpenAI/Quelvo.Llm.OpenAI.csproj" />
+    <ProjectReference Include="../Quelvo.Report/Quelvo.Report.csproj" />
+    <ProjectReference Include="../../evals/Quelvo.Evals/Quelvo.Evals.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="../../docs/install.md" Pack="true" PackagePath="README.md" Visible="false" />
+  </ItemGroup>
+</Project>

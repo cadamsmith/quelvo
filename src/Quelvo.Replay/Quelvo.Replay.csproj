@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Microsoft.Data.SqlClient" />
+    <!-- SqlClient's transitive 10.0.15 has GHSA-jhxf-6qff-p2jg; the version is pinned in Directory.Packages.props. -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" />
+    <PackageReference Include="MimeKit" />
+    <PackageReference Include="NUglify" />
+    <PackageReference Include="PdfPig" />
+    <PackageReference Include="ViewStateReader" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Quelvo.Replay.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Quelvo.Core/Quelvo.Core.csproj" />
+    <Compile Include="../Quelvo.Recorder.Web/Format/*.cs" LinkBase="RecordingFormat" />
+    <!-- The secret-name rule, so the side-effect stubs redact what the recorder would (ADR 0053). -->
+    <Compile Include="../Quelvo.Recorder.Web/Capture/ScrubPolicy.cs;../Quelvo.Recorder.Web/Capture/PiiPattern.cs" LinkBase="RecorderCapture" />
+  </ItemGroup>
+</Project>

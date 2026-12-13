@@ -1,0 +1,33 @@
+@model Garden.Web.Models.BedListViewModel
+@{
+    ViewBag.Title = "Beds";
+}
+
+<h2>Beds</h2>
+
+@await Html.PartialAsync("_BedFilter")
+
+<ul class="beds">
+    @foreach (var bed in Model.Beds)
+    {
+        <li>@await Html.PartialAsync("_BedRow", bed)</li>
+    }
+</ul>
+
+@await Html.PartialAsync(
+    "_Watering",
+    new WateringViewModel(
+        Model.Season,
+        Model.Beds.Count))
+
+@if (Model.ShowPager)
+{
+    await Html.RenderPartialAsync("_Pager", Model.Pager);
+}
+
+@{ await Html.RenderPartialAsync("_Legend"); }
+
+@await Html.PartialAsync("_Footnote");
+
+@Html.Partial("_Tip").ToHtmlString()
+<p>Mail: plots@Html.Partial("_Domain")</p>

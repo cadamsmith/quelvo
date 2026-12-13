@@ -1,0 +1,44 @@
+{
+  "description": "Scouted apps (ADR 0215), holdout apps: even imports. Same format as corpus.json; commonShapes is false for every entry. Read only their totals (build errors, hidden errors, builds or not): no causes, issues or codemods from them.",
+  "entries": [
+    {
+      "name": "carrotcake-cms-mvc",
+      "commonShapes": false,
+      "repo": "quelvo-corpus",
+      "path": "CarrotCakeCMS-MVC",
+      "commit": "cdd8e27edddb5242ee4b31d2d3a3c4381cbbe8ea",
+      "shapes": [
+        "mvc5",
+        "owin",
+        "identity",
+        "linq-to-sql"
+      ],
+      "expected": {
+        "builds": true,
+        "testsPass": false,
+        "replayClean": false
+      }
+    },
+    {
+      "name": "joinrpg-net",
+      "commonShapes": false,
+      "repo": "quelvo-corpus",
+      "path": "joinrpg-net",
+      "commit": "f9466f77462148492c26ceacd9971c82d41ca5d1",
+      "shapes": [
+        "mvc5",
+        "webapi2",
+        "ef6",
+        "owin",
+        "identity",
+        "unity",
+        "xunit"
+      ],
+      "expected": {
+        "builds": true,
+        "testsPass": true,
+        "replayClean": false
+      }
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+@{
+    var returnUrl = ViewBag.ReturnUrl ?? Microsoft.AspNetCore.Http.Extensions.UriHelper.GetEncodedPathAndQuery(Context.Request);
+    var berth = (string)Context.Request.Query["berth"];
+}
+@if ((User.Identity?.IsAuthenticated == true) && Context.Request.Cookies["harbor-theme"] != null)
+{
+    <link rel="stylesheet" href="~/Content/@(Context.Request.Cookies["harbor-theme"]).css" />
+}
+<p>Showing @((string)Context.Request.Query["berth"]) on @((Context.Request.PathBase + Context.Request.Path).Value)</p>
+<p>@((string)Context.Request.Query["tide"]).ToUpperInvariant()</p>
+<a href="/account/sign-in?returnUrl=@Url.Encode(returnUrl)">Sign in</a>

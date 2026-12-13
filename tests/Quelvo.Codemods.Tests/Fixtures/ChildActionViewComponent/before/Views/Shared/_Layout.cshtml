@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html>
+<body>
+    <header>
+        @Html.Action("TideBanner", "Dock")
+        <span class="queue">@Html.Action("QueueCount", "Dock")</span>
+        @Html.Action("Weather", "Dock")
+    </header>
+    @RenderBody()
+</body>
+</html>

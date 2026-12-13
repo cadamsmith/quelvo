@@ -1,0 +1,36 @@
+name: site
+
+on:
+  pull_request:
+    paths: ['site/**', 'docs/blocker-scan/**', '.github/workflows/site.yml']
+  push:
+    branches: [main]
+    paths: ['site/**', 'docs/blocker-scan/**', '.github/workflows/site.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: site
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: site/.nvmrc
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - name: Blocker scan data matches docs/blocker-scan (ADR 0056)
+        run: diff -r --exclude README.md ../docs/blocker-scan src/data/blocker-scan
+      - run: npm ci
+      - run: npm run check
+      # Builds the site too: some tests read dist/.
+      - run: npm test
+      - name: Check links in the built site
+        uses: lycheeverse/lychee-action@v2
+        with:
+          args: --offline --no-progress --root-dir ${{ github.workspace }}/site/dist 'site/dist/**/*.html'
+          fail: true

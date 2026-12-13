@@ -1,0 +1,341 @@
+---
+---
+
+<section id="scanner" class="section">
+  <div class="wrap">
+    <p class="eyebrow">free blocker scan</p>
+    <h2 class="section-title">What's in the way? Paste and see.</h2>
+    <p class="lede">
+      Paste a project's <code>packages.config</code>, its <code>Web.config</code>, or both. The scan checks them with the
+      same package and Web.config rules as <code>quelvo scan</code> and lists the blockers it finds, worst first.
+    </p>
+    <p class="privacy mono">
+      <span aria-hidden="true">●</span> Runs in your browser. Nothing you paste is sent anywhere. Results show package ids,
+      versions and module names, never keys, connection strings or app settings.
+    </p>
+
+    <form class="scan" id="scan-form" novalidate>
+      <div class="inputs">
+        <label>
+          <span class="file mono">packages.config</span>
+          <textarea
+            name="packages"
+            rows="12"
+            spellcheck="false"
+            autocomplete="off"
+            placeholder={'<packages>\n  <package id="Microsoft.AspNet.Mvc" version="5.2.9" />\n  ...\n</packages>'}
+          ></textarea>
+        </label>
+        <label>
+          <span class="file mono">Web.config</span>
+          <textarea
+            name="web"
+            rows="12"
+            spellcheck="false"
+            autocomplete="off"
+            placeholder={'<configuration>\n  <system.web>\n    ...\n  </system.web>\n</configuration>'}
+          ></textarea>
+        </label>
+      </div>
+      <div class="buttons">
+        <button type="submit" class="btn btn-primary">Scan</button>
+        <button type="button" class="btn btn-ghost" id="scan-example">Try an example</button>
+        <button type="reset" class="btn btn-ghost">Clear</button>
+      </div>
+    </form>
+
+    <div class="results" id="scan-results" aria-live="polite" hidden>
+      <p class="summary" id="scan-summary"></p>
+      <ul class="notes mono" id="scan-notes"></ul>
+      <ol class="findings" id="scan-findings"></ol>
+      <div class="next">
+        <p>
+          This scan sees two files. Your code doesn't show up in them: controllers, views, static state, Web Forms pages.
+          The full <code>quelvo scan</code> reads all of it. It's coming soon.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  import rulesJson from '../data/blocker-scan/rules.json';
+  import examplePackages from '../data/blocker-scan/cases/mvc-starter/packages.config?raw';
+  import exampleWeb from '../data/blocker-scan/cases/mvc-starter/web.config?raw';
+  import { scan, type FileState, type Rules, type XmlElement, type XmlParser } from '../lib/blocker-scan';
+
+  const rules = rulesJson as Rules;
+
+  const parse: XmlParser = (text) => {
+    const doc = new DOMParser().parseFromString(text, 'application/xml');
+    if (doc.getElementsByTagName('parsererror').length > 0) return null;
+    return doc.documentElement as unknown as XmlElement;
+  };
+
+  const form = document.getElementById('scan-form') as HTMLFormElement;
+  const packagesInput = form.elements.namedItem('packages') as HTMLTextAreaElement;
+  const webInput = form.elements.namedItem('web') as HTMLTextAreaElement;
+  const results = document.getElementById('scan-results') as HTMLElement;
+  const summary = document.getElementById('scan-summary') as HTMLElement;
+  const notes = document.getElementById('scan-notes') as HTMLElement;
+  const list = document.getElementById('scan-findings') as HTMLElement;
+
+  // Built with textContent only: pasted text (module names, package ids) is never parsed as HTML.
+  const el = (tag: string, className: string, text?: string) => {
+    const node = document.createElement(tag);
+    node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  };
+
+  const note = (file: string, state: FileState, unit: string) => {
+    if (state === null) return;
+    const empty = state !== 'unreadable' && unit === 'package' && state.items === 0;
+    const text =
+      state === 'unreadable'
+        ? `${file} isn't well-formed XML, so it wasn't scanned.`
+        : empty
+          ? `${file} has no <package> entries. Is it the right file?`
+          : `${file} scanned.`;
+    notes.append(el('li', state === 'unreadable' || empty ? 'warn' : '', text));
+  };
+
+  const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+  function run() {
+    const result = scan(rules, parse, packagesInput.value, webInput.value);
+    notes.replaceChildren();
+    list.replaceChildren();
+
+    if (result.packagesConfig === null && result.webConfig === null) {
+      summary.textContent = 'Paste packages.config, Web.config or both, then scan.';
+      results.hidden = false;
+      return;
+    }
+
+    note('packages.config', result.packagesConfig, 'package');
+    note('Web.config', result.webConfig, 'setting');
+
+    const { findings } = result;
+    const read = [result.packagesConfig, result.webConfig].filter((s) => s !== null && s !== 'unreadable').length;
+    const unreadable = [result.packagesConfig, result.webConfig].some((s) => s === 'unreadable');
+    if (read === 0) {
+      summary.textContent = 'Nothing could be scanned. Check that you pasted the whole file.';
+    } else if (findings.length === 0) {
+      summary.textContent = `No known blockers in ${unreadable ? 'the file that could be read' : 'these files'}. That is not the same as none: the scan only knows its own rules, and it does not see your code.`;
+    } else {
+      const bySeverity = ['High', 'Medium', 'Low']
+        .map((s) => [s, findings.filter((f) => f.severity === s).length] as const)
+        .filter(([, n]) => n > 0)
+        .map(([s, n]) => `${n} ${s.toLowerCase()}`);
+      summary.textContent = `${plural(findings.length, 'blocker')} found: ${bySeverity.join(', ')}.`;
+    }
+
+    for (const f of findings) {
+      const item = el('li', 'finding');
+      const head = el('p', 'finding-head');
+      head.append(el('span', `sev sev-${f.severity.toLowerCase()} mono`, f.severity), el('span', 'title', f.title));
+      item.append(head, el('p', 'message', f.message));
+      if (f.location) item.append(el('p', 'where mono', f.location));
+      item.append(el('p', 'rule mono', f.ruleId));
+      list.append(item);
+    }
+
+    results.hidden = false;
+  }
+
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    run();
+  });
+
+  form.addEventListener('reset', () => {
+    results.hidden = true;
+  });
+
+  document.getElementById('scan-example')?.addEventListener('click', () => {
+    packagesInput.value = examplePackages;
+    webInput.value = exampleWeb;
+    run();
+  });
+</script>
+
+<style>
+  .privacy {
+    margin-top: 1.25rem;
+    font-size: 0.8125rem;
+    color: var(--muted);
+  }
+
+  .privacy span {
+    color: var(--green);
+  }
+
+  .scan {
+    margin-top: 2.5rem;
+  }
+
+  .inputs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+  }
+
+  @media (max-width: 48rem) {
+    .inputs {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  label {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .file {
+    font-size: 0.8125rem;
+    color: var(--muted);
+  }
+
+  textarea {
+    width: 100%;
+    resize: vertical;
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 1rem;
+    font-family: var(--mono);
+    font-size: 0.8125rem;
+    line-height: 1.5;
+  }
+
+  textarea::placeholder {
+    color: rgb(155 167 159 / 0.55);
+  }
+
+  textarea:focus-visible {
+    border-color: var(--green);
+  }
+
+  .buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 1rem;
+  }
+
+  button.btn {
+    cursor: pointer;
+    font-family: inherit;
+    background-color: transparent;
+  }
+
+  button.btn-primary {
+    background: var(--green);
+  }
+
+  .results {
+    margin-top: 2.5rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+    padding: 1.5rem;
+  }
+
+  .summary {
+    font-weight: 600;
+  }
+
+  .notes {
+    list-style: none;
+    margin: 0.75rem 0 0;
+    padding: 0;
+    font-size: 0.8125rem;
+    color: var(--muted);
+  }
+
+  .notes :global(.warn) {
+    color: var(--amber);
+  }
+
+  .findings {
+    list-style: none;
+    margin: 1.5rem 0 0;
+    padding: 0;
+    display: grid;
+    gap: 0.75rem;
+  }
+
+  .findings :global(.finding) {
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--surface-2);
+    padding: 1rem 1.25rem;
+    display: grid;
+    gap: 0.35rem;
+  }
+
+  .findings :global(.finding-head) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.75rem;
+  }
+
+  .findings :global(.title) {
+    font-weight: 600;
+  }
+
+  .findings :global(.sev) {
+    font-size: 0.75rem;
+    border-radius: 999px;
+    padding: 0.1rem 0.55rem;
+    border: 1px solid currentColor;
+  }
+
+  .findings :global(.sev-high) {
+    color: var(--red);
+  }
+
+  .findings :global(.sev-medium) {
+    color: var(--amber);
+  }
+
+  .findings :global(.sev-low),
+  .findings :global(.sev-info) {
+    color: var(--muted);
+  }
+
+  .findings :global(.message) {
+    color: var(--muted);
+    font-size: 0.9375rem;
+  }
+
+  .findings :global(.where),
+  .findings :global(.rule) {
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+
+  .findings :global(.where) {
+    color: var(--text);
+  }
+
+  .next {
+    margin-top: 1.75rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--line);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem 2rem;
+  }
+
+  .next p {
+    color: var(--muted);
+    max-width: 60ch;
+  }
+</style>

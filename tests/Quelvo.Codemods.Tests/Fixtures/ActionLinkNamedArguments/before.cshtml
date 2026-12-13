@@ -1,0 +1,32 @@
+@model IEnumerable<Garden.Web.Models.Plant>
+
+@{
+    ViewBag.Title = "Plants";
+    var deleteAttributes = new { @class = "link-danger", data_confirm = "Remove this plant?" };
+}
+
+<h2>Plants</h2>
+
+<p>
+    @Html.ActionLink("Add plant", "Create", null, new { @class = "btn btn-primary" })
+    @Html.ActionLink("Back", "Index", "Home")
+</p>
+
+<ul>
+    @foreach (var plant in Model)
+    {
+        <li>
+            @Html.ActionLink(plant.Name, "Details", new { id = plant.Id }, new { @class = "plant-name" })
+            @Html.ActionLink("Remove", "Delete", null, deleteAttributes)
+            @Html.ActionLink("Seasons", "Index", "Seasons", new { plantId = plant.Id }, null)
+        </li>
+    }
+</ul>
+
+<footer>
+    @Html.ActionLink(
+        "Print list",
+        "Print",
+        null,
+        new { @class = "btn btn-link", target = "_blank" })
+</footer>

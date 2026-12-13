@@ -1,0 +1,12 @@
+<%@ Master Language="C#" AutoEventWireup="true" CodeBehind="Site.Master.cs" Inherits="LegacyWebForms.Web.SiteMaster" %>
+<%-- Synthetic fixture: a Web Forms master page with code-behind. --%>
+<!DOCTYPE html>
+<html>
+<head runat="server"><title>Orders</title></head>
+<body>
+    <form runat="server">
+        <asp:ScriptManager ID="Scripts" runat="server" />
+        <asp:ContentPlaceHolder ID="MainContent" runat="server" />
+    </form>
+</body>
+</html>

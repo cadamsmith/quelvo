@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Dropped into the LEGACY app, so it targets .NET Framework.
+       Builds anywhere via the reference-assemblies package; running it needs Windows + IIS. -->
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <RootNamespace>Quelvo.Recorder.Web</RootNamespace>
+    <!-- A NuGet package with only lib/net48 (ADR 0135). It does not edit Web.config: the module is registered by hand. -->
+    <IsPackable>true</IsPackable>
+    <PackageId>Quelvo.Recorder.Web</PackageId>
+    <Description>Quelvo's recorder: an IIS module that records scrubbed request and response pairs in a legacy ASP.NET app, for replay against its migration.</Description>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" PrivateAssets="all" />
+    <Reference Include="System.Web" />
+    <!-- System.Net.Http is not referenced by default on net48. -->
+    <Using Remove="System.Net.Http" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="../../docs/install.md" Pack="true" PackagePath="README.md" Visible="false" />
+  </ItemGroup>
+</Project>

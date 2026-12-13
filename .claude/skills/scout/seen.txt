@@ -1,0 +1,53 @@
+# Repos the scout skill has already decided on: imported into quelvo-corpus, or rejected by a run.
+# One owner/repo per line, then the outcome. find.py skips these. Add every candidate a run decides on.
+# Imported before scouting (ADRs 0150, 0151, 0152, 0205; eShop and NuGet Gallery earlier)
+BlogEngine/BlogEngine.NET imported
+jakubgarfield/Bonobo-Git-Server imported
+Chirojeugd-Vlaanderen/gap imported
+dotnet-architecture/eShopModernizing imported
+Consiglio-Regionale-della-Lombardia/GeCo imported
+NuGet/NuGetGallery imported
+OrchardCMS/Orchard imported
+smartstore/SmartStoreNET imported
+umbraco/Umbraco-CMS imported
+YAFNET/YAFNET imported
+CUAHSI/Azure-Hydroservertools rejected: live credentials, commercial library (docs/corpus.md)
+# Scouting run 1, 2026-12-12 (ADR 0216)
+opserver/Opserver imported: tuning
+ninianne98/CarrotCakeCMS-MVC imported: holdout
+ninianne98/CarrotCakeCMS vetted, not taken: sibling of CarrotCakeCMS-MVC
+poppastring/dasblog rejected: untraced and commercial binaries
+HotcakesCommerce/hotcakes-commerce-core rejected: DNN install, binaries, databases
+MacdonaldRobinson/FlexDotnetCMS rejected: committed database and key
+DFID/aid-management-platform rejected: untraced referenced binary
+iccb1013/Sheng.WeixinConstruction rejected: hard-coded app secret
+SeriaWei/ASP.NET-MVC-CMS rejected: MVC 4
+Fr8org/Fr8Core rejected: proprietary
+n2cms/n2cms rejected: LGPL-2.1 not on the list
+Orckestra/C1-CMS-Foundation rejected: MPL-1.1 not on the list
+nopSolutions/nopCommerce rejected: NPL not on the list
+udotdevelopment/ATSPM rejected: hosts WCF services
+Kooboo/CMS rejected: MVC 4
+MarlabsInc/SocialGoal rejected: 2014 sample
+# Scouting run 2, 2026-12-12 (ADR 0218)
+nicolonsky/ModernWorkplaceConcierge imported: tuning
+joinrpg/joinrpg-net imported: holdout
+ribeiromatheus/ControleEstoque vetted, not taken
+rdogmartin/GalleryServer vetted, not taken
+hassanelsherbiny/HomeShow rejected: under 3,000 C# lines
+aadeel/GreenHospital rejected: under 3,000 C# lines
+feliperomero3/ApplicantTracking rejected: under 3,000 C# lines
+YodasMyDad/mvcforum rejected: no licence file at the last packages.config commit
+roadkillwiki/roadkill rejected: commercial referenced binaries
+biblepay/foundation rejected: commercial and untraced referenced binaries
+HappyMeBulgaria/HappyMe rejected: hard-coded app secret
+vinaybhide/Analytics rejected: real-looking API key in code
+maoqyhz/MIMS rejected: non-profit-only bundled library
+mchudy/stock-exchange-investor rejected: noncommercial bundled library
+itplamen/Balkan-Air rejected: personal data in code, course project
+KostaVlev/Wilson rejected: ASP.NET Core
+InstantBusinessNetwork/IBN rejected: .NET 3.5, no NuGet, desktop clients
+sanalog/Sanalog-1.5.2-Web rejected: Web Site project, no csproj
+djzhao627/BookShop-YiShuGuan rejected: Web Site project, no csproj
+i7MEDIA/mojoportal rejected: no licence (NOASSERTION)
+projectkudu/kudu rejected: archived deployment service, not an app

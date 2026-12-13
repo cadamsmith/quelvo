@@ -1,0 +1,10 @@
+@model IEnumerable<Plant>
+@{
+    ViewBag.Title = "Plants";
+    var lastPlantId = Session["LastPlantId"];
+}
+@if (lastPlantId != null)
+{
+    <a href="@Url.Action("Details", new { id = lastPlantId })">Back to the plant you were viewing</a>
+}
+<p>Tended by @Model.Session["Gardener"] and @ViewBag.Session["Helper"].</p>

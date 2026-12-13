@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" />
+    <PackageReference Include="Microsoft.CodeAnalysis.Workspaces.MSBuild" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Quelvo.Core/Quelvo.Core.csproj" />
+    <ProjectReference Include="../../src/Quelvo.Analysis/Quelvo.Analysis.csproj" />
+    <ProjectReference Include="../../src/Quelvo.Codemods/Quelvo.Codemods.csproj" />
+    <ProjectReference Include="../../src/Quelvo.Agent/Quelvo.Agent.csproj" />
+  </ItemGroup>
+</Project>

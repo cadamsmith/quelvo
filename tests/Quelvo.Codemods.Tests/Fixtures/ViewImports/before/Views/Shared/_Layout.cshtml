@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>@ViewBag.Title - Garden</title>
+</head>
+<body>
+    @RenderBody()
+    <footer>
+        @{ var visit = new HtmlString($"{HttpContext.Current.Session["GardenName"]}, {HttpContext.Current.Session["VisitStart"]}"); }
+        <p>@visit</p>
+    </footer>
+</body>
+</html>

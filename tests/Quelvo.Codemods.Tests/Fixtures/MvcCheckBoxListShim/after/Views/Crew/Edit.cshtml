@@ -1,0 +1,8 @@
+@using MvcCheckBoxList.Model
+@model Quay.Web.Models.CrewModel
+
+<h2>Crew of @Model.Vessel</h2>
+<form method="post">
+    @Html.CheckBoxListFor(m => m.PostedSelectedSailors, m => m.AllSailors, s => s.Id, s => s.DisplayName, m => m.Sailors, Position.Vertical)
+    <button type="submit">Save</button>
+</form>

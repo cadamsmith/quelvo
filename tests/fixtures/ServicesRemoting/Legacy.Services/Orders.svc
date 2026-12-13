@@ -1,0 +1,1 @@
+<%@ ServiceHost Language="C#" Service="Legacy.Services.OrderService" CodeBehind="Orders.svc.cs" %>

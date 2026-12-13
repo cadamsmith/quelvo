@@ -1,0 +1,11 @@
+@model Harbour.Portal.Web.Models.BerthModel
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration
+
+<a href="@Configuration["CrewLookupUrl"]@Model.Email">Crew</a>
+@{
+    var url = string.Format("{0}{1}", Configuration["CrewLookupUrl"], Model.Email);
+    var tide = Configuration["TideFeed"];
+}
+<script>
+    window.harbour = { key: '@Configuration["MapKey"]' };
+</script>

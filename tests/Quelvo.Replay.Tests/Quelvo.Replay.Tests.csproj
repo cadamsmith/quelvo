@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../../src/Quelvo.Replay/Quelvo.Replay.csproj" />
+    <!-- The recorder's capture code has no System.Web use, so it is tested here on net10.0 as linked source.
+         That proves the file format round-trips; it does not prove the net48 build behaves the same (ADR 0019). -->
+    <!-- ScrubPolicy and PiiPattern are already compiled into Quelvo.Replay, so they come from there. -->
+    <Compile Include="../../src/Quelvo.Recorder.Web/Capture/*.cs" LinkBase="RecorderCapture"
+             Exclude="../../src/Quelvo.Recorder.Web/Capture/ScrubPolicy.cs;../../src/Quelvo.Recorder.Web/Capture/PiiPattern.cs" />
+  </ItemGroup>
+</Project>

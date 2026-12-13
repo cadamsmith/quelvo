@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../../src/Quelvo.Llm.Anthropic/Quelvo.Llm.Anthropic.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html>
+<body>
+    <header>
+        @await Component.InvokeAsync("TideBanner")
+        <span class="queue">@await Component.InvokeAsync("QueueCount")</span>
+        @Html.Action("Weather", "Dock")
+    </header>
+    @RenderBody()
+</body>
+</html>

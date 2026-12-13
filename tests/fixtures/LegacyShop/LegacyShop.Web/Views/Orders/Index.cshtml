@@ -1,0 +1,10 @@
+@* Synthetic fixture: view-side patterns the scanner counts. *@
+@{
+    ViewBag.Title = "Orders";
+}
+<h2>Orders for @HttpContext.Current.User.Identity.Name</h2>
+@Html.Action("Summary", "Orders")
+@section scripts {
+    @Styles.Render("~/Content/css")
+    @Scripts.Render("~/bundles/jquery")
+}

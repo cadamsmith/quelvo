@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>@ViewBag.Title - Orchard</title>
+    <style-bundle name="~/Content/css" />
+</head>
+<body>
+    @RenderBody()
+    <script-bundle name="~/bundles/jquery" />
+    <script-bundle name="~/bundles/orchard" />
+    <script src="~/Scripts/map.js"></script>
+    @RenderSection("scripts", required: false)
+</body>
+</html>

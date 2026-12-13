@@ -1,0 +1,30 @@
+<Project>
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageVersion Include="Anthropic" Version="13.19.0" />
+    <PackageVersion Include="Anthropic.Bedrock" Version="1.1.2" />
+    <PackageVersion Include="Anthropic.Foundry" Version="1.0.1" />
+    <PackageVersion Include="Anthropic.Vertex" Version="1.0.6" />
+    <!-- Pinned over Microsoft.Data.SqlClient 8.0.0's 10.0.15: GHSA-jhxf-6qff-p2jg (high), fixed in 10.0.16. -->
+    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" />
+    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="5.12.0" />
+    <!-- Compiles the projects behind a failed one, which dotnet build skips (ADR 0199, eval only). -->
+    <PackageVersion Include="Microsoft.CodeAnalysis.Workspaces.MSBuild" Version="5.12.0" />
+    <PackageVersion Include="Microsoft.Data.SqlClient" Version="8.0.0" />
+    <PackageVersion Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" />
+    <PackageVersion Include="MimeKit" Version="5.1.0" />
+    <PackageVersion Include="OpenAI" Version="2.15.0" />
+    <PackageVersion Include="NUglify" Version="1.24.1" />
+    <PackageVersion Include="PdfPig" Version="0.1.16" />
+    <PackageVersion Include="System.CommandLine" Version="3.0.1" />
+    <!-- Reads Web Forms page fields without regular expressions; never deserializes ViewState (ADR 0065, ADR 0193). -->
+    <PackageVersion Include="ViewStateReader" Version="0.2.0" />
+  </ItemGroup>
+  <ItemGroup Label="Tests">
+    <PackageVersion Include="Shouldly" Version="4.3.0" />
+    <PackageVersion Include="xunit.v3" Version="4.0.4" />
+  </ItemGroup>
+</Project>

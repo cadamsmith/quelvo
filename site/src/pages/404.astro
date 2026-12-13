@@ -1,0 +1,103 @@
+---
+import Base from '../layouts/Base.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+---
+
+<Base title="Not found · Quelvo" description="This page doesn't exist on quelvo.dev.">
+  <Header />
+  <main id="main" class="wrap nf">
+    <figure class="term" aria-labelledby="nf-title">
+      <div class="term-head mono" aria-hidden="true">
+        <span></span><span></span><span></span>
+        <p>quelvo replay</p>
+      </div>
+      <pre class="term-body" aria-hidden="true"><code><span class="prompt">$</span> quelvo replay <span class="path" id="nf-path">this page</span>
+<span class="dim">  legacy    </span>404 Not Found
+<span class="dim">  migrated  </span>404 Not Found
+<span class="ok">  ✓ match</span><span class="dim">: consistently missing on both sides</span></code></pre>
+    </figure>
+
+    <h1 id="nf-title">This page doesn't exist.</h1>
+    <p class="lede">At least it's missing the same way everywhere. The page you want is probably on the home page.</p>
+    <div class="actions">
+      <a class="btn btn-primary" href="/">Go to the home page</a>
+      <a class="btn btn-ghost" href="/#scanner">Run the free blocker scan</a>
+    </div>
+  </main>
+  <Footer />
+</Base>
+
+<script>
+  // Show the requested path in the terminal line. textContent keeps it inert.
+  const el = document.getElementById('nf-path');
+  if (el) el.textContent = `GET ${window.location.pathname}`;
+</script>
+
+<style>
+  .nf {
+    padding-block: clamp(3.5rem, 9vw, 6.5rem);
+    max-width: 44rem;
+  }
+
+  .term {
+    margin: 0 0 2.5rem;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+
+  .term-head {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.7rem 1rem;
+    border-bottom: 1px solid var(--line);
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+
+  .term-head span {
+    width: 0.6rem;
+    height: 0.6rem;
+    border-radius: 50%;
+    background: var(--line);
+  }
+
+  .term-head p {
+    margin-left: 0.5rem;
+  }
+
+  .term-body {
+    margin: 0;
+    padding: 1rem;
+    font-size: 0.8125rem;
+    line-height: 1.8;
+    overflow-x: auto;
+  }
+
+  .prompt,
+  .ok {
+    color: var(--green);
+  }
+
+  .path {
+    color: var(--amber);
+  }
+
+  .dim {
+    color: var(--muted);
+  }
+
+  h1 {
+    font-size: clamp(2rem, 5vw, 3rem);
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 2rem;
+  }
+</style>

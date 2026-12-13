@@ -1,0 +1,228 @@
+---
+import { report } from '../data/report';
+import { links } from '../data/links';
+
+// Requests that appear in the eShop report. Every request in that run ended with no open difference.
+const sample = [
+  'GET  /',
+  'GET  /Catalog/Index?pageSize=10&pageIndex=1',
+  'GET  /Catalog/Details/1',
+  'GET  /Catalog/Create',
+  'POST /Catalog/Create',
+  'POST /Catalog/Edit/13',
+  'GET  /bundles/jquery',
+];
+---
+
+<section id="hero" class="hero">
+  <div class="wrap hero-grid">
+    <div class="copy">
+      <p class="tag mono">ASP.NET MVC 5 &amp; Web Forms → ASP.NET Core on .NET 10</p>
+      <h1>Your legacy app, on modern .NET. <span class="hl">Proven, request by request.</span></h1>
+      <p class="sub">
+        Quelvo migrates a .NET Framework web app, then proves it: it records real traffic on the old app, replays it
+        against the new one, and shows every difference. Already migrated an MVC app with Copilot or AWS Transform? Quelvo
+        checks it the same way.
+      </p>
+      <div class="actions">
+        <a class="btn btn-primary" href="#scanner">Run the free blocker scan</a>
+        <a class="btn btn-ghost" href="#how-it-works">See how it works</a>
+      </div>
+      <p class="status">
+        <span class="status-tag mono">coming soon</span>
+        Built in the open. MVC 5 migrations are verified by replay today. Web Forms replay is in progress.
+        <a href={links.contact}>Get in touch</a>
+      </p>
+    </div>
+
+    <figure class="replay" aria-labelledby="replay-caption">
+      <div class="replay-head mono">
+        <span>legacy <small>.NET Framework · IIS Express</small></span>
+        <span>migrated <small>.NET 10 · Kestrel</small></span>
+      </div>
+      <ul class="replay-rows mono">
+        {
+          sample.map((r) => (
+            <li>
+              <code>{r}</code>
+              <span class="match">
+                <span aria-hidden="true">✓</span> no open diff
+              </span>
+            </li>
+          ))
+        }
+        <li class="more"><code>… {report.requestsReplayed - sample.length} more</code></li>
+      </ul>
+      <div class="replay-foot mono">
+        <span><strong>{report.requestsReplayed}</strong> requests replayed</span>
+        <span class="zero"><strong>{report.openDifferences}</strong> open differences</span>
+      </div>
+      <figcaption id="replay-caption">
+        Real replay of <a href="#report">{report.app}</a>, legacy vs hand-migrated, {report.date}.
+      </figcaption>
+    </figure>
+  </div>
+</section>
+
+<style>
+  .hero {
+    padding-block: clamp(3.5rem, 8vw, 6.5rem);
+  }
+
+  .hero-grid {
+    display: grid;
+    grid-template-columns: 1.05fr 1fr;
+    gap: clamp(2.5rem, 5vw, 4.5rem);
+    align-items: center;
+  }
+
+  @media (max-width: 60rem) {
+    .hero-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .tag {
+    display: inline-block;
+    font-size: 0.75rem;
+    color: var(--muted);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 0.3rem 0.75rem;
+    margin-bottom: 1.5rem;
+  }
+
+  h1 {
+    font-size: clamp(2.375rem, 5.6vw, 4rem);
+    font-weight: 700;
+    letter-spacing: -0.035em;
+  }
+
+  .hl {
+    color: var(--green);
+  }
+
+  .sub {
+    margin-top: 1.5rem;
+    color: var(--muted);
+    font-size: 1.1875rem;
+    max-width: 38rem;
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 2rem;
+  }
+
+
+  .status {
+    margin-top: 2rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 0.625rem;
+    color: var(--muted);
+    font-size: 0.9375rem;
+    max-width: 38rem;
+  }
+
+  .status-tag {
+    color: var(--amber);
+    border: 1px solid rgb(251 191 36 / 0.4);
+    border-radius: 999px;
+    padding: 0.1rem 0.6rem;
+    font-size: 0.75rem;
+  }
+
+  .replay {
+    margin: 0;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    overflow: hidden;
+    box-shadow: 0 30px 80px -40px rgb(74 222 128 / 0.25);
+  }
+
+  .replay-head {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    font-size: 0.75rem;
+    color: var(--text);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .replay-head span {
+    padding: 0.75rem 1rem;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .replay-head span + span {
+    border-left: 1px solid var(--line);
+  }
+
+  .replay-head small {
+    color: var(--muted);
+    font-size: 0.6875rem;
+  }
+
+  .replay-rows {
+    list-style: none;
+    margin: 0;
+    padding: 0.5rem 0;
+    font-size: 0.75rem;
+  }
+
+  .replay-rows li {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.4rem 1rem;
+  }
+
+  .replay-rows code {
+    white-space: pre;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--text);
+  }
+
+  .match {
+    color: var(--green);
+    white-space: nowrap;
+  }
+
+  .more code {
+    color: var(--muted);
+  }
+
+  .replay-foot {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    padding: 0.875rem 1rem;
+    border-top: 1px solid var(--line);
+    background: var(--surface-2);
+    font-size: 0.8125rem;
+    color: var(--muted);
+  }
+
+  .replay-foot strong {
+    color: var(--text);
+    font-size: 1rem;
+  }
+
+  .zero strong {
+    color: var(--green);
+  }
+
+  figcaption {
+    padding: 0.75rem 1rem;
+    font-size: 0.8125rem;
+    color: var(--muted);
+    border-top: 1px solid var(--line);
+  }
+</style>

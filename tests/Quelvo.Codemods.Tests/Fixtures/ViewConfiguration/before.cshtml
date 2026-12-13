@@ -1,0 +1,12 @@
+@using System.Configuration
+@using System.Web.Configuration
+@model Harbour.Portal.Web.Models.BerthModel
+
+<a href="@ConfigurationManager.AppSettings["CrewLookupUrl"]@Model.Email">Crew</a>
+@{
+    var url = string.Format("{0}{1}", System.Configuration.ConfigurationManager.AppSettings["CrewLookupUrl"], Model.Email);
+    var tide = WebConfigurationManager.AppSettings.Get("TideFeed");
+}
+<script>
+    window.harbour = { key: '@WebConfigurationManager.AppSettings["MapKey"]' };
+</script>

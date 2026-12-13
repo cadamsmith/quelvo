@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <ProjectTypeGuids>{349c5851-65df-11da-9384-00065b846f21};{fae04ec0-301f-11d3-bf4b-00c04f79efbc}</ProjectTypeGuids>
+    <OutputType>Library</OutputType>
+    <RootNamespace>Lantern.Web</RootNamespace>
+    <TargetFrameworkVersion>v4.7.2</TargetFrameworkVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Controllers\HomeController.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="Content\site.css" />
+    <Content Include="Data\lamps.csv" />
+    <Content Include="favicon.ico" />
+    <Content Include="fonts\lantern.woff2" />
+    <Content Include="Images\logo.svg" />
+    <Content Include="scripts\app.js" />
+    <Content Include="Views\Home\Index.cshtml" />
+    <Content Include="Web.config" />
+  </ItemGroup>
+</Project>

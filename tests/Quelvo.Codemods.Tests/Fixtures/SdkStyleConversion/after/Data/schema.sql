@@ -1,0 +1,1 @@
+CREATE TABLE Plants (Id INT, Name NVARCHAR(50));
