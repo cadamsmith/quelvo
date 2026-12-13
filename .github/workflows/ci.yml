@@ -213,6 +213,12 @@ jobs:
           repository: cadamsmith/quelvo-corpus
           ref: main
           path: corpus
+          # Only what the replay script uses: a full checkout fails on Windows, since ModernWorkplaceConcierge has
+          # paths over 260 characters.
+          sparse-checkout: |
+            eShopModernizing
+            MarloweFleet
+            tools
       # The corpus scripts expect quelvo at corpus/quelvo, as its own workflow checks it out.
       - name: Check out this pull request's quelvo
         uses: actions/checkout@v7
