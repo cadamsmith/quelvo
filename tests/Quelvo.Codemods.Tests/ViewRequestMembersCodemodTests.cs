@@ -27,8 +27,16 @@ public class ViewRequestMembersCodemodTests
     // Another object's Request, a longer name, and members without an exact match.
     [InlineData("@Model.Request.QueryString[\"x\"]")]
     [InlineData("@MyRequest.RawUrl")]
-    [InlineData("@Request.Url.AbsoluteUri")]
+    [InlineData("@Request.UrlReferrer.AbsoluteUri")]
     [InlineData("@Request.PathInfo")]
+    // Whole collections change type, a computed key is read once, and System.Web's own methods.
+    [InlineData("@{ vm.Add(Request.Form); }")]
+    [InlineData("@{ var all = Request.Form; }")]
+    [InlineData("@Request.ServerVariables[key]")]
+    [InlineData("@Request[keys[i]]")]
+    [InlineData("@Request.MapPath(\"~/x\")")]
+    [InlineData("@Model.Request.Form[\"x\"]")]
+    [InlineData("@Model.Request[\"x\"]")]
     // A cookie used as the HttpCookie it was, and an escaped @.
     [InlineData("@Request.Cookies[\"x\"].Expires")]
     [InlineData("@{ var c = Request.Cookies[\"x\"]; }")]

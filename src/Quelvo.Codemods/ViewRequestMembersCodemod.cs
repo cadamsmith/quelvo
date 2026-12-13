@@ -17,7 +17,20 @@ namespace Quelvo.Codemods;
 /// included the application's own.</item>
 /// <item><c>Request.Cookies[k].Value</c>, and <c>Request.Cookies[k]</c> compared with <c>null</c> →
 /// <c>Context.Request.Cookies[k]</c>, which is the value.</item>
+/// <item><c>Request.Form[k]</c> and <c>Request.Unvalidated.Form[k]</c> →
+/// <c>(Context.Request.HasFormContentType ? (string)Context.Request.Form[k] : null)</c>: ASP.NET Core's <c>Form</c> throws on
+/// a request that isn't form-encoded, where System.Web's was empty, and it does no request validation.
+/// <c>Request.Unvalidated.QueryString[k]</c> is read like <c>QueryString[k]</c>.</item>
+/// <item><c>Request[k]</c> → the query value, else the form value, read as above. System.Web also looked in the cookies and
+/// the server variables; those are dropped (an assumption: views read <c>Request[k]</c> for query and form fields).
+/// Only a key that is a string literal or a name, since it is read twice.</item>
+/// <item><c>Request.HttpMethod</c> → <c>Context.Request.Method</c>; <c>Request.Url</c> →
+/// <c>new System.Uri(UriHelper.GetEncodedUrl(Context.Request))</c>, written out in full.</item>
+/// <item>A call to a method <c>HttpRequestBase</c> doesn't have, such as an app's own extension method
+/// (<c>Request.IsLocalUrl(url)</c>) → <c>Context.Request.IsLocalUrl(url)</c>. An extension still declared on System.Web's
+/// type fails to compile, as it did.</item>
 /// </list>
+/// <para><c>this.Request</c> is the page's own too.</para>
 /// <para>After <c>@</c> (an implicit expression) the replacement is wrapped in parentheses, so Razor reads all of it.
 /// A view that declares its own <c>Request</c> is left, and so is every other member.</para>
 /// </remarks>
@@ -28,7 +41,7 @@ public sealed partial class ViewRequestMembersCodemod : ICodemod
     public string Name => "view-request-members";
 
     public bool CanApply(CodemodFile file) =>
-        file.Path.EndsWith(".cshtml", StringComparison.OrdinalIgnoreCase) && file.Content.Contains("Request.", StringComparison.Ordinal);
+        file.Path.EndsWith(".cshtml", StringComparison.OrdinalIgnoreCase) && (file.Content.Contains("Request.", StringComparison.Ordinal) || file.Content.Contains("Request[", StringComparison.Ordinal));
 
     public CodemodFile Apply(CodemodFile file)
     {
@@ -49,9 +62,34 @@ public sealed partial class ViewRequestMembersCodemod : ICodemod
             }
 
             var member = match.Groups["member"].Value;
+            if (member == "Unvalidated" && Unvalidated().Match(content, end) is { Success: true, Index: var at0 } unvalidated && at0 == end)
+            {
+                member = unvalidated.Groups[1].Value;
+                end += unvalidated.Length;
+            }
+
             string? replacement = null;
+            var plain = false;
             switch (member)
             {
+                case "" or "Form":
+                    if (end >= content.Length || content[end] != '[' || Bracket(content, end) is not { } formClose)
+                    {
+                        break;
+                    }
+
+                    var field = content[(end + 1)..(formClose - 1)];
+                    if (member == "Form")
+                    {
+                        replacement = FormRead(field);
+                    }
+                    else if (SimpleKey().IsMatch(field.Trim()))
+                    {
+                        replacement = $"((string)Context.Request.Query[{field}] ?? {FormRead(field)})";
+                    }
+
+                    end = formClose;
+                    break;
                 case Query or "Cookies":
                     if (end >= content.Length || content[end] != '[' || Bracket(content, end) is not { } close)
                     {
@@ -88,6 +126,17 @@ public sealed partial class ViewRequestMembersCodemod : ICodemod
                 case "Path":
                     replacement = "(Context.Request.PathBase + Context.Request.Path).Value";
                     break;
+                case "HttpMethod":
+                    replacement = "Context.Request.Method";
+                    plain = true;
+                    break;
+                case "Url":
+                    replacement = "new System.Uri(Microsoft.AspNetCore.Http.Extensions.UriHelper.GetEncodedUrl(Context.Request))";
+                    break;
+                case not "Unvalidated" when end < content.Length && content[end] == '(' && !RequestMethods.Contains(member):
+                    replacement = $"Context.Request.{member}";
+                    plain = true;
+                    break;
             }
 
             if (replacement is null)
@@ -96,10 +145,30 @@ public sealed partial class ViewRequestMembersCodemod : ICodemod
             }
 
             var implicitExpression = start > 0 && content[start - 1] == '@';
+            if (implicitExpression && InCode(content, start - 1))
+            {
+                // A C# verbatim identifier inside code (new { ReturnUrl = @Request.Url }): the @ goes with it.
+                start--;
+                implicitExpression = false;
+            }
+
             var continues = end < content.Length && content[end] is '.' or '[' or '?';
-            if ((implicitExpression || continues) && !(replacement.StartsWith('(') && replacement.EndsWith(')')))
+            if (!plain && (implicitExpression || continues) && !(replacement.StartsWith('(') && replacement.EndsWith(')')))
             {
                 replacement = $"({replacement})";
+            }
+
+            if (!plain && implicitExpression && continues)
+            {
+                // @(x).Member would write ".Member" as text: the parentheses take the rest of the implicit expression.
+                var tail = ImplicitTail(content, end);
+                if (content[end..tail].Contains("Request", StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                replacement = $"({replacement}{content[end..tail]})";
+                end = tail;
             }
 
             edits.Add((start, end - start, replacement));
@@ -119,7 +188,60 @@ public sealed partial class ViewRequestMembersCodemod : ICodemod
         return file with { Content = result.ToString() };
     }
 
-    /// <summary>The position after the <c>]</c> closing the <c>[</c> at <paramref name="open"/>, on one line, skipping strings; null if none.</summary>
+    /// <summary>System.Web's own <c>HttpRequestBase</c> methods (and <c>object</c>'s): any other call is an extension method.</summary>
+    private static readonly HashSet<string> RequestMethods = new(StringComparer.Ordinal)
+    {
+        "Abort", "BinaryRead", "GetBufferedInputStream", "GetBufferlessInputStream", "InsertEntityBody", "MapImageCoordinates",
+        "MapPath", "MapRawImageCoordinates", "SaveAs", "ValidateInput", "Equals", "GetHashCode", "GetType", "ToString",
+    };
+
+    /// <summary>A form field read as System.Web read it: null, not a throw, on a request that isn't form-encoded.</summary>
+    private static string FormRead(string key) => $"(Context.Request.HasFormContentType ? (string)Context.Request.Form[{key}] : null)";
+
+    /// <summary>
+    /// Whether the <c>@</c> at <paramref name="at"/> is inside C# code, so a verbatim identifier rather than a Razor
+    /// expression: after <c>=</c>, <c>(</c>, <c>,</c> or <c>[</c>. In markup it follows text, a tag or a quote.
+    /// </summary>
+    private static bool InCode(string content, int at)
+    {
+        var i = at - 1;
+        while (i >= 0 && content[i] is ' ' or '\t')
+        {
+            i--;
+        }
+
+        return i >= 0 && content[i] is '=' or '(' or ',' or '[' && !(content[i] == '=' && i == at - 1);
+    }
+
+    /// <summary>
+    /// Where the implicit expression continuing at <paramref name="from"/> ends, as Razor reads it: <c>.Name</c>,
+    /// <c>[...]</c> and <c>(...)</c>, chained.
+    /// </summary>
+    private static int ImplicitTail(string content, int from)
+    {
+        var i = from;
+        while (i < content.Length)
+        {
+            if (content[i] == '.' && i + 1 < content.Length && (char.IsLetter(content[i + 1]) || content[i + 1] == '_'))
+            {
+                for (i++; i < content.Length && (char.IsLetterOrDigit(content[i]) || content[i] == '_'); i++)
+                {
+                }
+            }
+            else if (content[i] is '[' or '(' && Bracket(content, i) is { } close)
+            {
+                i = close;
+            }
+            else
+            {
+                break;
+            }
+        }
+
+        return i;
+    }
+
+    /// <summary>The position after the <c>]</c> or <c>)</c> closing the one at <paramref name="open"/>, on one line, skipping strings; null if none.</summary>
     private static int? Bracket(string content, int open)
     {
         var depth = 0;
@@ -127,10 +249,10 @@ public sealed partial class ViewRequestMembersCodemod : ICodemod
         {
             switch (content[i])
             {
-                case '[':
+                case '[' or '(':
                     depth++;
                     break;
-                case ']' when --depth == 0:
+                case ']' or ')' when --depth == 0:
                     return i + 1;
                 case '"':
                     for (i++; i < content.Length && content[i] != '"' && content[i] != '\n'; i++)
@@ -148,9 +270,19 @@ public sealed partial class ViewRequestMembersCodemod : ICodemod
         return null;
     }
 
-    /// <summary>The page's own <c>Request</c>: not a member of something else, not part of a longer name.</summary>
-    [GeneratedRegex(@"(?<![\w.])Request\.(?<member>QueryString|Cookies|RawUrl|IsAuthenticated|Path)(?![\w])")]
+    /// <summary>
+    /// The page's own <c>Request</c> (bare or <c>this.Request</c>), not a member of something else nor part of a longer
+    /// name, then a member or an indexer (an empty <c>member</c>).
+    /// </summary>
+    [GeneratedRegex(@"(?<![\w.])(?:this\.)?Request(?:\.(?<member>\w+)|(?<member>)(?=\[))(?![\w])")]
     private static partial Regex Member();
+
+    [GeneratedRegex(@"\G\.(Form|QueryString)(?=\[)")]
+    private static partial Regex Unvalidated();
+
+    /// <summary>A key safe to read twice: a string literal or a name.</summary>
+    [GeneratedRegex(@"^(""[^""\\]*""|[A-Za-z_]\w*(\.\w+)*)$")]
+    private static partial Regex SimpleKey();
 
     [GeneratedRegex(@"\G\.Value(?![\w(])")]
     private static partial Regex CookieValue();

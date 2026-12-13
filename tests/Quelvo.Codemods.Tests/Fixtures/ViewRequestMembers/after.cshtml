@@ -7,5 +7,19 @@
     <link rel="stylesheet" href="~/Content/@(Context.Request.Cookies["harbor-theme"]).css" />
 }
 <p>Showing @((string)Context.Request.Query["berth"]) on @((Context.Request.PathBase + Context.Request.Path).Value)</p>
-<p>@((string)Context.Request.Query["tide"]).ToUpperInvariant()</p>
+<p>@(((string)Context.Request.Query["tide"]).ToUpperInvariant())</p>
 <a href="/account/sign-in?returnUrl=@Url.Encode(returnUrl)">Sign in</a>
+@{
+    if (Context.Request.Method == "HEAD") { return; }
+    if ((Context.Request.HasFormContentType ? (string)Context.Request.Form["btnSave"] : null) != null)
+    {
+        var note = (Context.Request.HasFormContentType ? (string)Context.Request.Form["txtNote"] : null);
+        var dock = ((string)Context.Request.Query["dock"] ?? (Context.Request.HasFormContentType ? (string)Context.Request.Form["dock"] : null));
+        var name = (Context.Request.HasFormContentType ? (string)Context.Request.Form["txtName"] : null).Trim();
+    }
+    var canonical = Url.Action("Index", "Berths", null, (new System.Uri(Microsoft.AspNetCore.Http.Extensions.UriHelper.GetEncodedUrl(Context.Request))).Scheme);
+    var back = Context.Request.IsLocalUrl(returnUrl) ? returnUrl : "/";
+}
+<meta itemprop="url" content="@((new System.Uri(Microsoft.AspNetCore.Http.Extensions.UriHelper.GetEncodedUrl(Context.Request))).AbsoluteUri)" />
+<p>Berth @((string)Context.Request.Query["berth"] ?? (Context.Request.HasFormContentType ? (string)Context.Request.Form["berth"] : null)) for @((string)Context.Request.Query["skipper"])</p>
+@Html.ActionLink("Edit", "Edit", new { returnUrl = Microsoft.AspNetCore.Http.Extensions.UriHelper.GetEncodedPathAndQuery(Context.Request) })
