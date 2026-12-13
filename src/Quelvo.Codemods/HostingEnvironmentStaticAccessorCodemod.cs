@@ -42,7 +42,12 @@ public sealed class HostingEnvironmentStaticAccessorCodemod : IProjectCodemod
         && project.Files.Any(f => IsSource(f.Key) && Mentions(f.Value));
 
     private static bool Mentions(string content) =>
-        content.Contains("HostingEnvironment", StringComparison.Ordinal) || content.Contains("HttpRuntime", StringComparison.Ordinal);
+        content.Contains("HostingEnvironment", StringComparison.Ordinal) || content.Contains("HttpRuntime", StringComparison.Ordinal)
+        || content.Contains(Holder + ".Value", StringComparison.Ordinal);
+
+    /// <summary><c>CurrentWebHostEnvironment.Value</c>, which <c>server-mappath</c> writes for static code (ADR 0231).</summary>
+    private static bool IsHolderValue(MemberAccessExpressionSyntax access) =>
+        access is { Name.Identifier.ValueText: "Value", Expression: IdentifierNameSyntax { Identifier.ValueText: Holder } };
 
     public ProjectChanges Apply(ProjectSnapshot project)
     {
@@ -71,6 +76,12 @@ public sealed class HostingEnvironmentStaticAccessorCodemod : IProjectCodemod
             foreach (var access in root.DescendantNodes().OfType<MemberAccessExpressionSyntax>())
             {
                 var holderScope = !web || ConfigurationStaticAccessorCodemod.InStaticCode(access);
+                if (IsHolderValue(access) && !existing && !path.EndsWith(Holder + ".cs", StringComparison.Ordinal))
+                {
+                    fileUsesHolder = true;
+                    continue;
+                }
+
                 switch (access.Name.Identifier.ValueText)
                 {
                     case "MapPath" when IsType(access.Expression, "HostingEnvironment", "System.Web.Hosting") && holderScope
@@ -122,7 +133,7 @@ public sealed class HostingEnvironmentStaticAccessorCodemod : IProjectCodemod
                 }
             }
 
-            if (edits.Count == 0)
+            if (edits.Count == 0 && !fileUsesHolder)
             {
                 continue;
             }
@@ -146,7 +157,11 @@ public sealed class HostingEnvironmentStaticAccessorCodemod : IProjectCodemod
                 edits.Add(usings);
             }
 
-            files[path] = ConstructorInjection.ApplyEdits(content, edits);
+            if (edits.Count > 0)
+            {
+                files[path] = ConstructorInjection.ApplyEdits(content, edits);
+            }
+
             usesHolder |= fileUsesHolder;
         }
 

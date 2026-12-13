@@ -35,6 +35,7 @@ namespace Quelvo.Codemods;
 /// <c>Host.Host</c>, <c>SERVER_PORT</c> → <c>Connection.LocalPort</c>, <c>HTTPS</c> → <c>"on"</c>/<c>"off"</c>,
 /// <c>REQUEST_METHOD</c> → <c>Method</c>, and the <c>*_USER</c> variables → <c>User.Identity?.Name ?? ""</c>. Keys the app
 /// computes, and the rest, are left for the agent.</item>
+/// <item><c>UserLanguages</c> → the <c>Accept-Language</c> header split as System.Web split it (ADR 0231).</item>
 /// <item><c>Response.HeadersWritten</c> → <c>Response.HasStarted</c>.</item>
 /// </list>
 /// <para>Everything else (other <c>ServerVariables</c>, <c>Form</c> as a collection, <c>Cookies</c>, <c>Redirect(url, false)</c>,
@@ -72,6 +73,26 @@ public sealed partial class RequestMembersCodemod : IProjectCodemod
         HttpTypes.Any(t => content.Contains(t, StringComparison.Ordinal))
         || content.Contains("Request", StringComparison.Ordinal) || content.Contains("Response", StringComparison.Ordinal)
         || content.Contains("CurrentHttpContext.Value", StringComparison.Ordinal);
+
+    /// <summary>
+    /// <c>request.UserLanguages</c> as System.Web computed it: the <c>Accept-Language</c> header split at each comma, one
+    /// space after it skipped, <c>;q=</c> weights kept, in header order; null when the header is missing or empty.
+    /// </summary>
+    internal static string UserLanguages(string request, SyntaxNode at)
+    {
+        var declared = at.FirstAncestorOrSelf<MemberDeclarationSyntax>()?.DescendantNodes()
+            .Select(n => n switch
+            {
+                VariableDeclaratorSyntax v => v.Identifier.ValueText,
+                ParameterSyntax p => p.Identifier.ValueText,
+                SingleVariableDesignationSyntax d => d.Identifier.ValueText,
+                _ => null,
+            })
+            .OfType<string>().ToHashSet(StringComparer.Ordinal) ?? [];
+        var name = new[] { "language", "userLanguage", "acceptedLanguage" }.FirstOrDefault(n => !declared.Contains(n)) ?? "language__";
+        return $"(string.IsNullOrEmpty({request}.Headers.AcceptLanguage) ? null : ((string){request}.Headers.AcceptLanguage)!.Split(',')"
+               + $".Select({name} => {name}.StartsWith(' ') ? {name}[1..] : {name}).ToArray())";
+    }
 
     public ProjectChanges Apply(ProjectSnapshot project)
     {
@@ -129,6 +150,11 @@ public sealed partial class RequestMembersCodemod : IProjectCodemod
                         edits.Add((access.Span, $"{on}.HttpContext.Connection.RemoteIpAddress?.ToString()"));
                         notes.Add($"{path}: line {Line(access)}: UserHostAddress is now RemoteIpAddress?.ToString(). Kestrel can give an IPv4 "
                                   + "client as ::ffff:a.b.c.d; use RemoteIpAddress.MapToIPv4() where the text is compared or stored.");
+                        break;
+                    case "UserLanguages" when NotCalled(access) && AspNetCoreReceivers.IsRequest(access.Expression):
+                        edits.Add((access.Span, UserLanguages(on, access)));
+                        namespaces.Add("System");
+                        namespaces.Add("System.Linq");
                         break;
                     case "UserAgent" when NotCalled(access) && AspNetCoreReceivers.IsRequest(access.Expression):
                         edits.Add((access.Span, StringRead(access, $"{on}.Headers[\"User-Agent\"]")));

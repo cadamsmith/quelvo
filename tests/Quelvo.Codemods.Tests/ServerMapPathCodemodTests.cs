@@ -62,8 +62,10 @@ public class ServerMapPathCodemodTests
             after[path].ShouldBe(text, $"File: {path}");
         }
 
-        changes.Files.Keys.Order().ShouldBe(["Controllers/LabelsController.cs", "Controllers/PhotosController.cs", "Infrastructure/LabelFiles.cs", "Services/PlantCatalog.cs"]);
-        changes.Notes.ShouldHaveSingleItem().ShouldStartWith("Controllers/PhotosController.cs: line 30: `Server.MapPath(\"~/Exports\")` is left");
+        changes.Files.Keys.Order().ShouldBe(["Controllers/LabelsController.cs", "Controllers/PhotosController.cs", "Infrastructure/ExportFolder.cs", "Infrastructure/LabelFiles.cs", "Services/PlantCatalog.cs"]);
+        changes.Notes.Count.ShouldBe(2);
+        changes.Notes.ShouldContain(n => n.StartsWith("Controllers/PhotosController.cs: line 30: `Server.MapPath(\"~/Exports\")` is left", StringComparison.Ordinal));
+        changes.Notes.ShouldContain(n => n.StartsWith("Infrastructure/ExportFolder.cs: line 7: ", StringComparison.Ordinal) && n.Contains("CurrentWebHostEnvironment", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -165,7 +167,6 @@ public class ServerMapPathCodemodTests
     [InlineData("public class C { public string P() => RequestInfo.MapPath(\"~/App_Data\"); }")]
     [InlineData("public class C { public string P() => context.Server.MapPath(\"~/App_Data\"); }")]
     // Where a constructor parameter does not reach.
-    [InlineData("public static class C { public static string P => HttpContext.Current.Server.MapPath(\"~/App_Data\"); }")]
     [InlineData("public class C { private readonly string _p = HostingEnvironment.MapPath(\"~/App_Data\"); }")]
     [InlineData("public partial class C { public string P() => Server.MapPath(\"~/App_Data\"); }")]
     [InlineData("public class C { public string P(string environment) => Server.MapPath(\"~/App_Data\"); }")]
@@ -383,7 +384,7 @@ public class ServerMapPathCodemodTests
         """;
 
     [Fact]
-    public void Reads_the_environment_from_the_request_in_static_code_no_instance_reaches()
+    public void Reads_the_environment_from_the_startup_holder_in_static_code_no_instance_reaches()
     {
         var project = new ProjectSnapshot("App.csproj", new Dictionary<string, string>(StringComparer.Ordinal)
         {
@@ -395,20 +396,21 @@ public class ServerMapPathCodemodTests
         var changes = _codemod.Apply(project);
 
         var rewritten = changes.Files["Infrastructure/Paths.cs"].ShouldNotBeNull();
-        foreach (var used in new[] { "Microsoft.AspNetCore.Hosting", "Microsoft.Extensions.DependencyInjection", "System", "System.IO" })
+        foreach (var used in new[] { "Microsoft.AspNetCore.Hosting", "System", "System.IO" })
         {
             rewritten.ShouldContain($"using {used};\n");
         }
 
         rewritten.ShouldNotContain("using Harbor.Web;");
-        rewritten.ShouldContain("return MapVirtualPath(CurrentHttpContext.Value.RequestServices.GetRequiredService<IWebHostEnvironment>(), virtualPath);");
+        // Server.MapPath also worked in Application_Start, outside a request (ADR 0231).
+        rewritten.ShouldNotContain("Microsoft.Extensions.DependencyInjection");
+        rewritten.ShouldContain("return MapVirtualPath(CurrentWebHostEnvironment.Value, virtualPath);");
         rewritten.ShouldContain("private static string MapVirtualPath(IWebHostEnvironment environment, string virtualPath)");
-        changes.Notes.ShouldHaveSingleItem().ShouldContain("Infrastructure/Paths.cs: line 7: `HttpContext.Current.Server.MapPath(virtualPath)` now reads IWebHostEnvironment from the current request's services (ADR 0126)");
+        changes.Notes.ShouldHaveSingleItem().ShouldContain("Infrastructure/Paths.cs: line 7: `HttpContext.Current.Server.MapPath(virtualPath)` now reads IWebHostEnvironment from CurrentWebHostEnvironment, which the app sets at startup");
         _codemod.Apply(new ProjectSnapshot("App.csproj", Applied(project.Files, changes))).ShouldBeSameAs(ProjectChanges.None);
     }
 
     [Theory]
-    [InlineData("HttpContext.Current.Server.MapPath(virtualPath)", false)]
     // HostingEnvironment worked outside a request: reading the request's services would add a failure.
     [InlineData("HostingEnvironment.MapPath(virtualPath)", true)]
     public void Leaves_static_code_without_a_request_to_read_from(string call, bool holder)

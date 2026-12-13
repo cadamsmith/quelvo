@@ -223,8 +223,17 @@ public class GlobalAsaxProgramCodemodTests
 
         var changes = _codemod.Apply(project);
 
-        changes.Notes.ShouldContain(n => n.StartsWith("Global.asax.cs still holds", StringComparison.Ordinal));
-        changes.Files["Program.cs"].ShouldNotBeNull().ShouldNotContain("LogSetup");
+        // ADR 0231: they stay in Application_Start, now static, which Program.cs calls once the app is built.
+        changes.Notes.ShouldContain(n => n.StartsWith($"Global.asax.cs: Application_Start still does `{call.Trim()}`", StringComparison.Ordinal));
+        var program = changes.Files["Program.cs"].ShouldNotBeNull();
+        program.ShouldNotContain("LogSetup");
+        program.IndexOf("MvcApplication.Application_Start();", StringComparison.Ordinal)
+            .ShouldBeGreaterThan(program.IndexOf("var app = builder.Build();", StringComparison.Ordinal));
+        changes.Files["Global.asax.cs"].ShouldBe(
+            "using System.Web;\npublic static class MvcApplication\n{\n"
+            + "    // Was Application_Start: Program.cs calls it once the app is built, after what moved there (ADR 0231).\n"
+            + $"    internal static void Application_Start()\n    {{\n{call}    }}\n}}\n");
+        changes.Files["Global.asax"].ShouldBeNull(); // nothing hosts it as an HttpApplication now
     }
 
     [Fact]

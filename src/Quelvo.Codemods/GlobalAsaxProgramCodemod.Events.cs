@@ -24,6 +24,18 @@ internal sealed class RequestEvents
     /// <summary><c>Application_Error</c>: a middleware that sees every unhandled exception and rethrows it (ADR 0116).</summary>
     public MethodDeclarationSyntax? Error { get; init; }
 
+    /// <summary><c>Application_AcquireRequestState</c>: a middleware after session (ADR 0231).</summary>
+    public MethodDeclarationSyntax? AcquireRequestState { get; init; }
+
+    /// <summary><c>Application_EndRequest</c>: a middleware that runs it after the rest of the request, in a finally (ADR 0231).</summary>
+    public MethodDeclarationSyntax? EndRequest { get; init; }
+
+    /// <summary>What <c>Application_Start</c> still does, as a static method Program.cs calls (ADR 0231).</summary>
+    public StartLift? Start { get; init; }
+
+    /// <summary>A handler reads <c>HasSession(context)</c>, written into the class (ADR 0231).</summary>
+    public bool HasSession { get; set; }
+
     /// <summary>Each handler's new text, member indentation and comments included.</summary>
     public Dictionary<MethodDeclarationSyntax, string> Handlers { get; } = [];
 }
@@ -81,27 +93,45 @@ public sealed partial class GlobalAsaxProgramCodemod
         /// handler this translates, and <c>Application_Start</c> has nothing left. Otherwise null, with a note per handler
         /// that stopped it (the "still holds" note lists the rest).
         /// </summary>
-        private RequestEvents? Events(MethodDeclarationSyntax? start, List<StatementSyntax> leftStatements, List<MemberDeclarationSyntax> moved, bool session)
+        private RequestEvents? Events(MethodDeclarationSyntax? start, List<StatementSyntax> leftStatements, List<MemberDeclarationSyntax> moved, bool session, StartLift? lift)
         {
             var left = global.Members.Where(m => m != start && !moved.Contains(m)).ToList();
             var methods = left.OfType<MethodDeclarationSyntax>().ToList();
             var begin = methods.FirstOrDefault(m => m.Identifier.ValueText == "Application_BeginRequest");
             var sessionStart = methods.FirstOrDefault(m => m.Identifier.ValueText == "Session_Start");
             var error = methods.FirstOrDefault(m => m.Identifier.ValueText == "Application_Error");
-            if (leftStatements.Count > 0 || begin is null && sessionStart is null && error is null
+            var acquire = methods.FirstOrDefault(m => m.Identifier.ValueText == "Application_AcquireRequestState");
+            var end = methods.FirstOrDefault(m => m.Identifier.ValueText == "Application_EndRequest");
+            if (leftStatements.Count > 0 || begin is null && sessionStart is null && error is null && acquire is null && end is null && lift is null
                 || global.Modifiers.Any(SyntaxKind.PartialKeyword) || global.Modifiers.Any(SyntaxKind.AbstractKeyword)
                 || global.BaseList!.Types.Count > 1 || global.TypeParameterList is not null)
             {
                 return null;
             }
 
-            if (left.Any(m => m != begin && m != sessionStart && m != error && !IsStatic(m)))
+            _madeStatic = lift?.MadeStatic ?? [];
+            if (left.Any(m => m != begin && m != sessionStart && m != error && m != acquire && m != end && !IsStatic(m) && !_madeStatic.Contains(m)))
             {
                 return null;
             }
 
-            var events = new RequestEvents { BeginRequest = begin, SessionStart = sessionStart, Error = error };
+            var events = new RequestEvents { BeginRequest = begin, SessionStart = sessionStart, Error = error, AcquireRequestState = acquire, EndRequest = end, Start = lift };
             var problems = new List<string>();
+            foreach (var state in new[] { acquire, end }.OfType<MethodDeclarationSyntax>())
+            {
+                if (StateBody(state, session, problems, out var usesSession) is { } stateBody)
+                {
+                    events.Handlers[state] = StateMiddleware(state, stateBody, usesSession && session);
+                    events.HasSession |= stateBody.DescendantNodes().OfType<InvocationExpressionSyntax>().Any(i => i.Expression is IdentifierNameSyntax { Identifier.ValueText: "HasSession" })
+                                         || usesSession && session && state == acquire;
+                }
+            }
+
+            if (events.HasSession && global.Members.Any(m => MemberNames(m).Contains("HasSession")))
+            {
+                problems.Add("the class has a member named HasSession, which the middleware would add");
+            }
+
             if (error is not null && ErrorBody(error, problems) is { } errorBody)
             {
                 events.Handlers[error] = ErrorMiddleware(error, errorBody.Body, errorBody.Exception);
@@ -249,7 +279,7 @@ public sealed partial class GlobalAsaxProgramCodemod
             }
 
             var parameters = handler.ParameterList.Parameters.Select(p => p.Identifier.ValueText).ToHashSet(StringComparer.Ordinal);
-            var instance = global.Members.Where(m => !IsStatic(m)).SelectMany(MemberNames).ToHashSet(StringComparer.Ordinal);
+            var instance = global.Members.Where(m => !IsStatic(m) && !_madeStatic.Contains(m)).SelectMany(MemberNames).ToHashSet(StringComparer.Ordinal);
             foreach (var node in handler.Body.DescendantNodes())
             {
                 if (skipped is not null && skipped.Any(span => span.Contains(node.Span)))
@@ -420,10 +450,26 @@ public sealed partial class GlobalAsaxProgramCodemod
             var content = globalSource.Content;
             if (start is not null)
             {
-                // Application_Start goes whole, with the statements already taken out of it.
+                // Application_Start goes whole, with the statements already taken out of it; or what it still does stays,
+                // static, for Program.cs to call (ADR 0231).
                 var whole = MemberSpan(content, start);
                 edits.RemoveAll(e => whole.Contains(e.Span));
-                edits.Add((whole, ""));
+                edits.Add((whole, events.Start?.Text ?? ""));
+            }
+
+            foreach (var helper in events.Start?.MadeStatic ?? [])
+            {
+                edits.Add(MakeStatic(helper));
+            }
+
+            if (events.HasSession)
+            {
+                // After the last handler, so the members keep their order.
+                var last = events.Handlers.Keys.Max(h => h.FullSpan.End);
+                var newlineText = content.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
+                var anyHandler = events.Handlers.Keys.First();
+                var handlerLine = content.LastIndexOf('\n', Math.Max(anyHandler.SpanStart - 1, 0)) + 1;
+                edits.Add((new TextSpan(last, 0), HasSessionText(content[handlerLine..anyHandler.SpanStart], newlineText)));
             }
 
             foreach (var (handler, text) in events.Handlers)
@@ -443,10 +489,20 @@ public sealed partial class GlobalAsaxProgramCodemod
                 builder.Remove(span.Start, span.Length).Insert(span.Start, text);
             }
 
-            var namespaces = new List<string> { "System.Threading.Tasks", "Microsoft.AspNetCore.Http" };
+            var namespaces = events.Handlers.Count > 0 ? new List<string> { "System.Threading.Tasks", "Microsoft.AspNetCore.Http" } : [];
             if (events.SessionStart is not null)
             {
                 namespaces.AddRange(["System", "System.Globalization", "System.Linq", "Microsoft.AspNetCore.Mvc", "Microsoft.AspNetCore.Mvc.Controllers"]);
+            }
+
+            if (events.HasSession)
+            {
+                namespaces.AddRange(["Microsoft.AspNetCore.Mvc", "Microsoft.AspNetCore.Mvc.Controllers"]);
+            }
+
+            if (events.Handlers.Values.Any(h => h.Contains(".Split(',').Select(", StringComparison.Ordinal)))
+            {
+                namespaces.AddRange(["System", "System.Linq"]);
             }
 
             if (events.Error is not null)

@@ -165,7 +165,7 @@ public sealed class ServerMapPathCodemod : IProjectCodemod
         }
 
         // ADR 0126: static code no instance reaches, where the call needed a request anyway, reads the request's environment.
-        var holder = sources.Select(s => HolderNamespace(s.Content)).OfType<string>().FirstOrDefault();
+        var rootNamespace = ConfigurationStaticAccessorCodemod.RootNamespace(project);
         var throughRequest = new HashSet<string>(StringComparer.Ordinal);
         var edits = sources.ToDictionary(s => s.Path, _ => new List<(TextSpan Span, string Text)>(), StringComparer.Ordinal);
         var planned = new HashSet<ClassDeclarationSyntax>();
@@ -203,13 +203,15 @@ public sealed class ServerMapPathCodemod : IProjectCodemod
                 field = ParameterName;
                 type = (ClassDeclarationSyntax)call.ParameterMethod.Parent!;
             }
-            else if (holder is not null && call.Class is null && IsCurrentServer(call.Node) && call.Node.FirstAncestorOrSelf<ClassDeclarationSyntax>() is { } owner)
+            else if (call.Class is null && IsCurrentServer(call.Node) && call.Node.FirstAncestorOrSelf<ClassDeclarationSyntax>() is { } owner)
             {
-                field = $"CurrentHttpContext.Value.RequestServices.GetRequiredService<{ServiceType}>()";
+                // HttpContext.Current.Server.MapPath also worked outside a request, in Application_Start: the environment
+                // comes from the holder the app sets at startup, not from a request (ADR 0171, ADR 0231).
+                field = "CurrentWebHostEnvironment.Value";
                 type = owner;
                 throughRequest.Add(call.Source!.Path);
-                notes.Add($"{call.Source.Path}: line {Line(call.Node)}: `{call.Node}` now reads IWebHostEnvironment from the current request's "
-                          + "services (ADR 0126): static code has no instance to inject into. Like HttpContext.Current.Server, it needs a request.");
+                notes.Add($"{call.Source.Path}: line {Line(call.Node)}: `{call.Node}` now reads IWebHostEnvironment from CurrentWebHostEnvironment, "
+                          + "which the app sets at startup (ADR 0126, ADR 0231): static code has no instance to inject into.");
             }
             else
             {
@@ -253,11 +255,10 @@ public sealed class ServerMapPathCodemod : IProjectCodemod
             var namespaces = new List<string> { HostingNamespace };
             if (throughRequest.Contains(source.Path))
             {
-                namespaces.Add("Microsoft.Extensions.DependencyInjection");
                 if (source.Root.DescendantNodes().OfType<BaseNamespaceDeclarationSyntax>().FirstOrDefault()?.Name.ToString() is not { } ns
-                    || (ns != holder && !ns.StartsWith(holder + ".", StringComparison.Ordinal)))
+                    || (ns != rootNamespace && !ns.StartsWith(rootNamespace + ".", StringComparison.Ordinal)))
                 {
-                    namespaces.Add(holder!);
+                    namespaces.Add(rootNamespace);
                 }
             }
 
@@ -292,13 +293,6 @@ public sealed class ServerMapPathCodemod : IProjectCodemod
     /// <summary><c>HttpContext.Current.Server.MapPath(...)</c>: a call that already needed a request.</summary>
     private static bool IsCurrentServer(ExpressionSyntax node) =>
         node is InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax { Expression: MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Server", Expression: MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Current" } } } };
-
-    /// <summary>The namespace of the project's <c>CurrentHttpContext</c> holder (ADR 0096), if this file is it.</summary>
-    private static string? HolderNamespace(string content) =>
-        content.Contains("public static class CurrentHttpContext", StringComparison.Ordinal)
-        && System.Text.RegularExpressions.Regex.Match(content, @"^namespace\s+(?<name>[\w.]+)", System.Text.RegularExpressions.RegexOptions.Multiline) is { Success: true } match
-            ? match.Groups["name"].Value
-            : null;
 
     /// <summary>A call to a static method that gets the environment as a parameter, in an instance member of <see cref="Caller"/>.</summary>
     private sealed record CallSite(string Path, InvocationExpressionSyntax Invocation, ClassDeclarationSyntax Caller);
@@ -474,9 +468,21 @@ public sealed class ServerMapPathCodemod : IProjectCodemod
             }
 
             var rootPath = Root == RootKind.Web ? $"{field}.WebRootPath" : $"{field}.ContentRootPath";
+
+            // In a type with a member named Path (a property, as often as not), Path means that member.
+            var path = Node.Ancestors().OfType<TypeDeclarationSyntax>().Any(t => t.Members.Any(m => m switch
+            {
+                PropertyDeclarationSyntax p => p.Identifier.ValueText == "Path",
+                MethodDeclarationSyntax p => p.Identifier.ValueText == "Path",
+                FieldDeclarationSyntax f => f.Declaration.Variables.Any(v => v.Identifier.ValueText == "Path"),
+                BaseTypeDeclarationSyntax b => b.Identifier.ValueText == "Path",
+                _ => false,
+            }))
+                ? "System.IO.Path"
+                : "Path";
             return Relative.Length == 0
                 ? rootPath
-                : $"Path.Combine({rootPath}, {SymbolDisplay.FormatLiteral(Relative, quote: true)})";
+                : $"{path}.Combine({rootPath}, {SymbolDisplay.FormatLiteral(Relative, quote: true)})";
         }
     }
 

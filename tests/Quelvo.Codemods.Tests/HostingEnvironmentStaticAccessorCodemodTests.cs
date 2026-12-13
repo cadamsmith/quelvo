@@ -72,6 +72,22 @@ public class HostingEnvironmentStaticAccessorCodemodTests
     }
 
     [Fact]
+    public void Writes_the_holder_for_static_code_server_mappath_pointed_at_it()
+    {
+        // server-mappath writes CurrentWebHostEnvironment.Value for HttpContext.Current.Server.MapPath in static code (ADR 0231).
+        const string code = "namespace App.Infrastructure\n{\n    public static class Paths\n    {\n"
+                            + "        public static string P => System.IO.Path.Combine(CurrentWebHostEnvironment.Value.ContentRootPath, \"App_Data\");\n    }\n}\n";
+        var project = Project(code, "<Project Sdk=\"Microsoft.NET.Sdk.Web\">\n  <PropertyGroup>\n    <RootNamespace>App</RootNamespace>\n  </PropertyGroup>\n</Project>\n");
+
+        var changes = _codemod.Apply(project);
+
+        changes.Files.Keys.ShouldBe(["CurrentWebHostEnvironment.cs"]);
+        changes.Files["CurrentWebHostEnvironment.cs"]!.ShouldContain("namespace App");
+        changes.Notes.ShouldHaveSingleItem().ShouldContain("global::App.CurrentWebHostEnvironment.Configure(app.Environment);");
+        _codemod.Apply(new ProjectSnapshot("App.csproj", Applied(project.Files, changes))).Files.ShouldBeEmpty();
+    }
+
+    [Fact]
     public void In_a_web_project_rewrites_static_code_and_leaves_instance_code_to_server_mappath()
     {
         const string code = "using System.Web.Hosting;\n\nnamespace App\n{\n    public class C\n    {\n"
