@@ -116,6 +116,7 @@ public static class CodemodPipeline
         CodemodStep.Of(new ConfigurationStaticAccessorCodemod()),
         CodemodStep.Of(new Ef6EdmxProviderCodemod()), // before configuration-package: its holder names IConfiguration (ADR 0188)
         CodemodStep.Of(new SmtpClientSettingsCodemod()), // likewise, and before middleware-holder-setup (ADR 0191)
+        CodemodStep.Of(new ConnectionStringSettingsCodemod()), // likewise (ADR 0235)
         CodemodStep.Of(new MiddlewareHolderSetupCodemod()), // after every holder is written (ADR 0190)
         CodemodStep.Of(new ConfigurationPackageCodemod()),
         CodemodStep.Of(new Ef6ContextConfigurationCodemod()),
@@ -125,6 +126,7 @@ public static class CodemodPipeline
         CodemodStep.Of(new ViewImportsCodemod()),
         CodemodStep.Of(new WebGridShimCodemod()), // after the views get their _ViewImports.cshtml (ADR 0230)
         CodemodStep.Of(new ToHtmlStringShimCodemod()), // likewise
+        CodemodStep.Of(new EnumDropDownListShimCodemod()), // likewise
         CodemodStep.Of(new PartialAsyncCodemod()),
         CodemodStep.Of(new ConditionalBooleanAttributeCodemod()),
         CodemodStep.Of(new RazorHelperLocalFunctionCodemod()),
