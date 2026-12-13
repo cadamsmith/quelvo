@@ -50,6 +50,20 @@ public class ViewRequestMembersCodemodTests
         _codemod.Apply(file).ShouldBeSameAs(file);
     }
 
+    [Theory]
+    // In markup an @ stays a Razor expression, even after a comma, a parenthesis or a bracket.
+    [InlineData("<p>Hello, @Request.QueryString[\"name\"]</p>", "<p>Hello, @((string)Context.Request.Query[\"name\"])</p>")]
+    [InlineData("<p>(@Request.Path)</p>", "<p>(@((Context.Request.PathBase + Context.Request.Path).Value))</p>")]
+    [InlineData("<a title=\"[@Request.RawUrl]\">x</a>", "<a title=\"[@(Microsoft.AspNetCore.Http.Extensions.UriHelper.GetEncodedPathAndQuery(Context.Request))]\">x</a>")]
+    [InlineData("<script>var page = @Request.QueryString[\"page\"];</script>", "<script>var page = @((string)Context.Request.Query[\"page\"]);</script>")]
+    [InlineData("@Html.Raw(\"a\") (@Request.HttpMethod)", "@Html.Raw(\"a\") (@Context.Request.Method)")]
+    // Inside an @ expression's open parenthesis, @Request is a C# verbatim identifier.
+    [InlineData("@Html.Link(\"x\", new { ReturnUrl = @Request.Url.ToString()})", "@Html.Link(\"x\", new { ReturnUrl = (new System.Uri(Microsoft.AspNetCore.Http.Extensions.UriHelper.GetEncodedUrl(Context.Request))).ToString()})")]
+    public void Keeps_the_at_sign_only_in_markup(string before, string after)
+    {
+        _codemod.Apply(View(before)).Content.ShouldBe(after);
+    }
+
     [Fact]
     public void Leaves_files_that_are_not_views_alone()
     {

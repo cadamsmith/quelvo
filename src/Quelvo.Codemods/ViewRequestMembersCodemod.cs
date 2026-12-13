@@ -199,18 +199,60 @@ public sealed partial class ViewRequestMembersCodemod : ICodemod
     private static string FormRead(string key) => $"(Context.Request.HasFormContentType ? (string)Context.Request.Form[{key}] : null)";
 
     /// <summary>
-    /// Whether the <c>@</c> at <paramref name="at"/> is inside C# code, so a verbatim identifier rather than a Razor
-    /// expression: after <c>=</c>, <c>(</c>, <c>,</c> or <c>[</c>. In markup it follows text, a tag or a quote.
+    /// Whether the <c>@</c> at <paramref name="at"/> is a C# verbatim identifier inside code: within a <c>(</c> or
+    /// <c>{</c> that an earlier <c>@</c> expression on the same line opened and hasn't closed
+    /// (<c>@Html.ActionLink("x", "y", new { returnUrl = @Request.RawUrl })</c>). Markup (<c>Hello, @Request...</c>,
+    /// <c>(@Request...)</c>) is not: dropping an <c>@</c> there would render the code as text, where keeping one in code
+    /// fails to compile.
     /// </summary>
     private static bool InCode(string content, int at)
     {
-        var i = at - 1;
-        while (i >= 0 && content[i] is ' ' or '\t')
+        var lineStart = content.LastIndexOf('\n', Math.Max(at - 1, 0)) + 1;
+        for (var p = at - 1; p >= lineStart; p--)
         {
-            i--;
+            if (content[p] != '@' || p > lineStart && content[p - 1] == '@' || p + 1 < content.Length && content[p + 1] == '@')
+            {
+                continue;
+            }
+
+            var depth = 0;
+            for (var i = p + 1; i < at; i++)
+            {
+                switch (content[i])
+                {
+                    case '(' or '{':
+                        depth++;
+                        break;
+                    case ')' or '}':
+                        depth--;
+                        break;
+                    case '"':
+                        for (i++; i < at && content[i] != '"'; i++)
+                        {
+                            if (content[i] == '\\')
+                            {
+                                i++;
+                            }
+                        }
+
+                        break;
+                }
+
+                // Below zero, or back at zero with nothing chained after it: that @ expression has ended.
+                if (depth < 0 || depth == 0 && content[i] is ')' or '}' && !(i + 1 < at && content[i + 1] is '.' or '(' or '['))
+                {
+                    depth = 0;
+                    break;
+                }
+            }
+
+            if (depth > 0)
+            {
+                return true;
+            }
         }
 
-        return i >= 0 && content[i] is '=' or '(' or ',' or '[' && !(content[i] == '=' && i == at - 1);
+        return false;
     }
 
     /// <summary>
