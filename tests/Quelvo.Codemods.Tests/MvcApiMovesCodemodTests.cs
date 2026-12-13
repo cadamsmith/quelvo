@@ -204,6 +204,19 @@ public class MvcApiMovesCodemodTests
         _codemod.Apply(own).ShouldBeSameAs(own);
     }
 
+    [Theory]
+    [InlineData("var rd = filterContext.RouteData; var action = rd.GetRequiredString(\"action\");", "var rd = filterContext.RouteData; var action = ((string)rd.Values[\"action\"]);")]
+    [InlineData("var c = context.RouteData.GetRequiredString(\"controller\");", "var c = ((string)context.RouteData.Values[\"controller\"]);")]
+    [InlineData("var t = tagsRouteData.GetRequiredString(\"tagName\").Trim();", "var t = ((string)tagsRouteData.Values[\"tagName\"]).Trim();")]
+    // Not route data: Web API's form collection had its own.
+    [InlineData("var k = form.GetRequiredString(\"key\");", "var k = form.GetRequiredString(\"key\");")]
+    public void Reads_a_required_route_value(string before, string after)
+    {
+        var file = new CodemodFile("Filters/F.cs", $"public class F\n{{\n    void Run(object filterContext, object context, object tagsRouteData, object form)\n    {{\n        {before}\n    }}\n}}\n");
+
+        _codemod.Apply(file).Content.ShouldBe(file.Content.Replace(before, after, StringComparison.Ordinal));
+    }
+
     [Fact]
     public void Leaves_other_files_alone()
     {

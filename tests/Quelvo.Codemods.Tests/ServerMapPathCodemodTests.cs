@@ -410,6 +410,27 @@ public class ServerMapPathCodemodTests
         _codemod.Apply(new ProjectSnapshot("App.csproj", Applied(project.Files, changes))).ShouldBeSameAs(ProjectChanges.None);
     }
 
+    [Fact]
+    public void Reads_the_environment_from_the_startup_holder_in_a_class_the_project_creates_with_new()
+    {
+        // Bonobo: a path resolver kept in a static field, a reporter a controller creates.
+        var project = new ProjectSnapshot("App.csproj", new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["App.csproj"] = WebProject,
+            ["Resolver.cs"] = "using System.Web.Hosting;\n\nnamespace Harbor.Web\n{\n    public class Resolver\n    {\n        public string Resolve(string path) => HostingEnvironment.MapPath(path);\n    }\n}\n",
+            ["Settings.cs"] = "namespace Harbor.Web\n{\n    public static class Settings\n    {\n        private static Resolver resolver = new Resolver();\n    }\n}\n",
+        });
+
+        var changes = _codemod.Apply(project);
+
+        var rewritten = changes.Files["Resolver.cs"].ShouldNotBeNull();
+        rewritten.ShouldContain("public string Resolve(string path) => MapVirtualPath(CurrentWebHostEnvironment.Value, path);");
+        rewritten.ShouldNotContain("public Resolver(");
+        changes.Files.Keys.ShouldNotContain("Settings.cs");
+        changes.Notes.ShouldHaveSingleItem().ShouldContain("the project creates Resolver with new");
+        _codemod.Apply(new ProjectSnapshot("App.csproj", Applied(project.Files, changes))).ShouldBeSameAs(ProjectChanges.None);
+    }
+
     [Theory]
     // HostingEnvironment worked outside a request: reading the request's services would add a failure.
     [InlineData("HostingEnvironment.MapPath(virtualPath)", true)]

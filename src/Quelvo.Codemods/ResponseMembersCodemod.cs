@@ -22,8 +22,9 @@ namespace Quelvo.Codemods;
 /// → <c>await Body.WriteAsync(b)</c>. Elsewhere they are left, with a note: ASP.NET Core refuses synchronous body
 /// writes by default.</item>
 /// <item>Since ADR 0227: <c>Clear()</c> stays (an extension there); <c>StatusDescription</c> → the response feature's
-/// <c>ReasonPhrase</c>; <c>TrySkipIisCustomErrors = x;</c>, <c>BufferOutput = false;</c> and <c>AppendToLog(s);</c> go
-/// (IIS only, or the default), the last with a note.</item>
+/// <c>ReasonPhrase</c>; <c>TrySkipIisCustomErrors = x;</c>, <c>BufferOutput = false;</c>, <c>Charset = "";</c> and
+/// <c>AppendToLog(s);</c> go (IIS only, or the default), the last with a note. <c>Charset = ""</c> kept System.Web from
+/// adding a charset to the content type; ASP.NET Core adds none to one the app sets.</item>
 /// <item>Left: <c>Redirect</c> (same name and meaning), <c>End</c> and <c>Cache</c> (no direct equivalent).</item>
 /// </list>
 /// </remarks>
@@ -79,10 +80,13 @@ public sealed class ResponseMembersCodemod : IProjectCodemod
                     case "StatusDescription" when call is null:
                         edits.Add((access.Span, $"{on}.HttpContext.Features.Get<Microsoft.AspNetCore.Http.Features.IHttpResponseFeature>()!.ReasonPhrase"));
                         break;
-                    // IIS's custom error pages and its log have no ASP.NET Core counterpart; output off buffering is the default.
-                    case "TrySkipIisCustomErrors" or "BufferOutput" when call is null
+                    // IIS's custom error pages and its log have no ASP.NET Core counterpart; output off buffering is the default,
+                    // and so is a content type sent as set, with no charset added (Charset = "").
+                    case "TrySkipIisCustomErrors" or "BufferOutput" or "Charset" when call is null
                         && access.Parent is AssignmentExpressionSyntax { Parent: ExpressionStatementSyntax statement } assignment && assignment.Left == access
-                        && (access.Name.Identifier.ValueText == "TrySkipIisCustomErrors" || assignment.Right.IsKind(SyntaxKind.FalseLiteralExpression)):
+                        && (access.Name.Identifier.ValueText == "TrySkipIisCustomErrors"
+                            || access.Name.Identifier.ValueText == "BufferOutput" && assignment.Right.IsKind(SyntaxKind.FalseLiteralExpression)
+                            || access.Name.Identifier.ValueText == "Charset" && assignment.Right is LiteralExpressionSyntax { Token.ValueText: "" }):
                         edits.Add((WholeLine(content, statement), ""));
                         break;
                     case "AppendToLog" when call is { Parent: ExpressionStatementSyntax logged }:

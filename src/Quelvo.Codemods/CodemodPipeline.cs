@@ -99,6 +99,8 @@ public static class CodemodPipeline
         CodemodStep.Of(new ActionResultExecuteCodemod()),
         CodemodStep.Of(new AuthorizeAttributeFilterCodemod()),
         CodemodStep.Of(new FilterAttributeFilterCodemod()),
+        CodemodStep.Of(new FilterContextMembersCodemod()), // after the filters' context types are ASP.NET Core's
+        CodemodStep.Of(new UrlHelperFactoryCodemod()), // after request-context-httpcontext makes its argument an HttpContext
         CodemodStep.Of(new ClientValidationCodemod()),
         CodemodStep.Of(new WebApi2ControllerCodemod()),
         CodemodStep.Of(new GlobalAsaxProgramCodemod()),
@@ -121,11 +123,13 @@ public static class CodemodPipeline
         CodemodStep.Of(new ServicesHolderSetupCodemod()),
         CodemodStep.Of(new ViewImportsCodemod()),
         CodemodStep.Of(new WebGridShimCodemod()), // after the views get their _ViewImports.cshtml (ADR 0230)
+        CodemodStep.Of(new ToHtmlStringShimCodemod()), // likewise
         CodemodStep.Of(new PartialAsyncCodemod()),
         CodemodStep.Of(new ConditionalBooleanAttributeCodemod()),
         CodemodStep.Of(new RazorHelperLocalFunctionCodemod()),
         CodemodStep.Of(new RazorCodeBlockVerbatimNamesCodemod()),
         CodemodStep.Of(new ViewRequestMembersCodemod()),
+        CodemodStep.Of(new ViewBeginFormCodemod()),
         CodemodStep.Of(new ViewConfigurationCodemod()),
         CodemodStep.Of(new SessionTypedAccessCodemod()),
         CodemodStep.Of(new ServerMapPathCodemod()),

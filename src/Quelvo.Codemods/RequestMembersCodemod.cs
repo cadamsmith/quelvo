@@ -36,6 +36,9 @@ namespace Quelvo.Codemods;
 /// <c>REQUEST_METHOD</c> → <c>Method</c>, and the <c>*_USER</c> variables → <c>User.Identity?.Name ?? ""</c>. Keys the app
 /// computes, and the rest, are left for the agent.</item>
 /// <item><c>UserLanguages</c> → the <c>Accept-Language</c> header split as System.Web split it (ADR 0231).</item>
+/// <item>MVC's <c>request.IsAjaxRequest()</c> → <c>request.Headers["X-Requested-With"] == "XMLHttpRequest"</c>, as
+/// <c>authorize-attribute-filter</c> does. MVC 5 also read the value from the query string and form, which jQuery never
+/// sends.</item>
 /// <item><c>Response.HeadersWritten</c> → <c>Response.HasStarted</c>.</item>
 /// </list>
 /// <para>Everything else (other <c>ServerVariables</c>, <c>Form</c> as a collection, <c>Cookies</c>, <c>Redirect(url, false)</c>,
@@ -156,6 +159,10 @@ public sealed partial class RequestMembersCodemod : IProjectCodemod
                         namespaces.Add("System");
                         namespaces.Add("System.Linq");
                         break;
+                    case "IsAjaxRequest" when access.Parent is InvocationExpressionSyntax { ArgumentList.Arguments.Count: 0 } ajax && ajax.Expression == access
+                                              && AspNetCoreReceivers.IsRequest(access.Expression):
+                        edits.Add((ajax.Span, Wrap(ajax, $"{on}.Headers[\"X-Requested-With\"] == \"XMLHttpRequest\"")));
+                        break;
                     case "UserAgent" when NotCalled(access) && AspNetCoreReceivers.IsRequest(access.Expression):
                         edits.Add((access.Span, StringRead(access, $"{on}.Headers[\"User-Agent\"]")));
                         break;
@@ -263,6 +270,13 @@ public sealed partial class RequestMembersCodemod : IProjectCodemod
             or DeclarationPatternSyntax or TypePatternSyntax or ArrayTypeSyntax or NullableTypeSyntax;
 
     /// <summary>A property read, not the target of a call: Web API's <c>Request.IsLocal()</c> is an extension method.</summary>
+    /// <summary>A comparison where <paramref name="replaced"/> was, in parentheses unless where it stands needs none.</summary>
+    private static string Wrap(ExpressionSyntax replaced, string comparison) =>
+        replaced.Parent is ReturnStatementSyntax or IfStatementSyntax or EqualsValueClauseSyntax or ArgumentSyntax or ParenthesizedExpressionSyntax
+            or ArrowExpressionClauseSyntax or BinaryExpressionSyntax { RawKind: (int)SyntaxKind.LogicalAndExpression or (int)SyntaxKind.LogicalOrExpression }
+            ? comparison
+            : $"({comparison})";
+
     private static bool NotCalled(MemberAccessExpressionSyntax access) =>
         !(access.Parent is InvocationExpressionSyntax call && call.Expression == access);
 

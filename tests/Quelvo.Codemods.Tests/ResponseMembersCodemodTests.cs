@@ -46,7 +46,7 @@ public class ResponseMembersCodemodTests
         changes.Notes[0].ShouldStartWith("FeedEndpoint.cs: line 25: Response.Write is left");
         changes.Notes[1].ShouldStartWith("FeedEndpoint.cs: line 33: Response.OutputStream is now Body. A writer over it");
         changes.Notes[2].ShouldStartWith("FeedEndpoint.cs: line 38: Response.Write is left");
-        changes.Notes[3].ShouldStartWith("GitController.cs: line 13: Response.AppendToLog is dropped");
+        changes.Notes[3].ShouldStartWith("GitController.cs: line 14: Response.AppendToLog is dropped");
     }
 
     [Fact]

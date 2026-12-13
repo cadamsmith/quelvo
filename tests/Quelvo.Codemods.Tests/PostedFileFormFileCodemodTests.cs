@@ -22,6 +22,53 @@ public class PostedFileFormFileCodemodTests
     }
 
     [Fact]
+    public void Reads_a_models_uploaded_file_property_once()
+    {
+        // Bonobo's logo: a model property MVC 5 bound to its HttpPostedFileWrapper, read in a getter.
+        var file = new CodemodFile("Models/Logo.cs", """
+            using System.IO;
+            using System.Web;
+
+            public class Logo
+            {
+                public HttpPostedFileWrapper PostedFile { get; set; }
+
+                public long Size => PostedFile.ContentLength;
+
+                public Stream Open() => PostedFile.InputStream;
+            }
+            """);
+
+        var once = _codemod.Apply(file);
+
+        once.Content.ShouldBe("""
+            using System.IO;
+            using System.Web;
+            using Microsoft.AspNetCore.Http;
+
+            public class Logo
+            {
+                public IFormFile PostedFile { get; set; }
+
+                public long Size => (int)PostedFile.Length;
+
+                public Stream Open() => PostedFile.OpenReadStream();
+            }
+            """);
+        _codemod.Apply(once).ShouldBeSameAs(once);
+    }
+
+    [Fact]
+    public void Leaves_a_property_stream_the_class_reads_twice()
+    {
+        var once = _codemod.Apply(new CodemodFile("Models/Logo.cs",
+            "public class Logo\n{\n    public HttpPostedFileWrapper PostedFile { get; set; }\n    public object A => PostedFile.InputStream;\n    public object B => PostedFile.InputStream;\n}\n"));
+
+        once.Content.ShouldContain("public IFormFile PostedFile { get; set; }");
+        once.Content.ShouldContain("public object A => PostedFile.InputStream;");
+    }
+
+    [Fact]
     public void Renames_the_type_in_a_cast_and_a_validator_without_member_reads()
     {
         var file = new CodemodFile("A.cs", "using System.Web;\nclass A { bool Ok(object value) { var f = value as HttpPostedFileBase; return f != null && f.FileName != \"\"; } }\n");
@@ -33,6 +80,8 @@ public class PostedFileFormFileCodemodTests
     [Theory]
     // A test double: a person decides what it becomes.
     [InlineData("class StubFile : HttpPostedFileBase { }\n")]
+    // A wrapper made in place around System.Web's HttpPostedFile: IFormFile has no constructor.
+    [InlineData("class T { HttpPostedFileBase M(HttpPostedFile f) => new HttpPostedFileWrapper(f); }\n")]
     [InlineData("class T { void M() { var f = new Mock<HttpPostedFileBase>(); f.Setup(x => x.InputStream); } }\n")]
     // Only a comment or a string names it.
     [InlineData("class T { // HttpPostedFileBase\n string N = \"HttpPostedFileBase\"; }\n")]

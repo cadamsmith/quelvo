@@ -12,8 +12,8 @@ namespace Quelvo.Codemods;
 /// <remarks>
 /// <para>Only in a C# file that imports <c>Microsoft.AspNetCore.Mvc</c> (after <c>mvc-api-moves</c>) or <c>System.Web.Mvc</c>.
 /// <c>System.Web.Mvc.UrlHelper</c> written out becomes <c>Microsoft.AspNetCore.Mvc.IUrlHelper</c>.</para>
-/// <para>Left to fail to compile: <c>new UrlHelper(requestContext)</c> (ASP.NET Core gets one from
-/// <c>IUrlHelperFactory</c>), its static members (<c>UrlHelper.GenerateUrl</c>), and a class deriving from it. Members
+/// <para>Left to <c>url-helper-factory</c>: <c>new UrlHelper(requestContext)</c> (ASP.NET Core gets one from
+/// <c>IUrlHelperFactory</c>). Left to fail to compile: its static members (<c>UrlHelper.GenerateUrl</c>), and a class deriving from it. Members
 /// <c>IUrlHelper</c> lacks, such as <c>RouteCollection</c> or <c>RequestContext</c>, fail where they are used.</para>
 /// </remarks>
 public sealed class UrlHelperInterfaceCodemod : ICodemod

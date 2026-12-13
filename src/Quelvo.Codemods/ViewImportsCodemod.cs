@@ -25,6 +25,8 @@ namespace Quelvo.Codemods;
 /// <c>Session["X"]</c> become <c>Context.Session.GetString("X")</c> where the view prints the value: right after
 /// <c>@</c>, or alone in an interpolation hole. Other reads (assigned, cast, compared) are left alone with a note,
 /// because <c>GetString</c> changes the value's type from <c>object</c> to <c>string</c> and that would compile.</para>
+/// <para>In the same views, an <c>@using</c> of one of those template namespaces is deleted: ASP.NET Core's views get
+/// MVC's helpers without it, and the namespace is gone.</para>
 /// <para>In the same views, an <c>@model HandleErrorInfo</c> line (<c>System.Web.Mvc</c>, fully qualified or not; the
 /// MVC 5 template's <c>Views/Shared/Error.cshtml</c>) is deleted when nothing else in the view reads <c>Model</c>.
 /// ASP.NET Core has no <c>HandleErrorInfo</c>. A view that reads <c>Model</c> keeps the line, with a note (ADR 0085).</para>
@@ -51,7 +53,7 @@ public sealed partial class ViewImportsCodemod : IProjectCodemod
     public string Name => "views-webconfig-to-viewimports";
 
     public bool CanApply(ProjectSnapshot project) =>
-        project.Files.Any(f => IsViewsConfig(f.Key) || (IsView(f.Key) && (SessionRead().IsMatch(f.Value) || HandleErrorModel().IsMatch(f.Value)))
+        project.Files.Any(f => IsViewsConfig(f.Key) || (IsView(f.Key) && (SessionRead().IsMatch(f.Value) || HandleErrorModel().IsMatch(f.Value) || TemplateUsing().IsMatch(f.Value)))
                                || NeedsBundleTagHelper(project, f.Key, f.Value));
 
     public ProjectChanges Apply(ProjectSnapshot project)
@@ -97,6 +99,12 @@ public sealed partial class ViewImportsCodemod : IProjectCodemod
         foreach (var (path, text) in project.Files.Where(f => IsView(f.Key)).OrderBy(f => f.Key, StringComparer.Ordinal))
         {
             var view = DropHandleErrorModel(path, text, notes) ?? text;
+            if (TemplateUsing().IsMatch(view))
+            {
+                // A view's own @using of a template namespace: ASP.NET Core's views import MVC's helpers without one.
+                view = TemplateUsing().Replace(view, m => m.Groups["bom"].Value);
+            }
+
             if (RewriteSession(path, view, notes, storedAsText) is { } rewritten)
             {
                 if (!HasHttpImport(path, rewritten, project, changes))
@@ -345,6 +353,10 @@ public sealed partial class ViewImportsCodemod : IProjectCodemod
             return null;
         }
     }
+
+    /// <summary>A whole <c>@using</c> line in a view for one of <see cref="TemplateNamespaces"/>, with its line ending.</summary>
+    [GeneratedRegex(@"^(?<bom>\uFEFF?)[ \t]*@using[ \t]+(?:System\.Web\.Mvc|System\.Web\.Mvc\.Ajax|System\.Web\.Mvc\.Html|System\.Web\.Optimization|System\.Web\.Routing)[ \t]*;?[ \t]*(?:\r?\n|$)", RegexOptions.Multiline)]
+    private static partial Regex TemplateUsing();
 
     /// <summary><c>HttpContext.Current.Session["X"]</c> or a bare <c>Session["X"]</c>, with a plain string literal key.</summary>
     [GeneratedRegex("""(?<![\w.])(?:HttpContext\.Current\.)?Session\["(?<key>[^"\\\r\n]+)"\]""")]
