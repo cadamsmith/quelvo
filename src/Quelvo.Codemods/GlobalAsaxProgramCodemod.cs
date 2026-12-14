@@ -1223,8 +1223,14 @@ public sealed partial class GlobalAsaxProgramCodemod : IProjectCodemod
         }
 
         private bool UsesSession() =>
+            UsesTempData()
+            || project.Files.Any(f => (IsSource(f.Key) || f.Key.EndsWith(".cshtml", StringComparison.OrdinalIgnoreCase))
+                                      && (f.Value.Contains("Session[", StringComparison.Ordinal) || f.Value.Contains(".Session.", StringComparison.Ordinal)));
+
+        /// <summary>Code or a view reads or writes TempData, which MVC 5 kept in session.</summary>
+        private bool UsesTempData() =>
             project.Files.Any(f => (IsSource(f.Key) || f.Key.EndsWith(".cshtml", StringComparison.OrdinalIgnoreCase))
-                                   && (f.Value.Contains("Session[", StringComparison.Ordinal) || f.Value.Contains(".Session.", StringComparison.Ordinal)));
+                                   && f.Value.Contains("TempData", StringComparison.Ordinal));
 
         private string Program(Translated translated, bool webApi, ContainerSetup? container, SessionSetup? session, RequestEvents? events, FormsSetup? forms)
         {
@@ -1453,6 +1459,14 @@ public sealed partial class GlobalAsaxProgramCodemod : IProjectCodemod
             if (views)
             {
                 text.Append(ViewOptions(clientValidationOff));
+            }
+
+            if (mvc && session is not null && UsesTempData())
+            {
+                // MVC 5 kept TempData in session; ASP.NET Core's default keeps it in a cookie, sent through the browser.
+                text.AppendLine();
+                text.AppendLine("    // TempData in session, as MVC 5 kept it, not in a cookie.");
+                text.Append("    .AddSessionStateTempDataProvider()");
             }
 
             if (_unity is not null)

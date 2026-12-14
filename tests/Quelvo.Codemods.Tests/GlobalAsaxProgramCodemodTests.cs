@@ -2073,6 +2073,39 @@ public class GlobalAsaxProgramCodemodTests
         changes.Notes.ShouldContain(n => n.Contains("no sign-in is configured", StringComparison.Ordinal));
     }
 
+    private const string SavesTempData =
+        "public class HomeController : Controller\n{\n    public ActionResult Index()\n    {\n        TempData[\"Saved\"] = true;\n        return View();\n    }\n}\n";
+
+    [Fact]
+    public void Keeps_TempData_in_session_as_MVC_5_did()
+    {
+        var program = _codemod.Apply(Project("", ("Controllers/HomeController.cs", SavesTempData))).Files["Program.cs"].ShouldNotBeNull();
+
+        program.ShouldContain("\n    // TempData in session, as MVC 5 kept it, not in a cookie.\n    .AddSessionStateTempDataProvider();\n");
+        program.ShouldContain("builder.Services.AddSession(options => options.Cookie.Name = \"ASP.NET_SessionId\");");
+        program.ShouldContain("app.UseSession();");
+    }
+
+    [Fact]
+    public void Leaves_TempData_where_ASP_NET_Core_keeps_it_when_the_app_does_not_use_it()
+    {
+        var program = _codemod.Apply(Events(PickerStart)).Files["Program.cs"].ShouldNotBeNull();
+
+        program.ShouldContain("AddSession(");
+        program.ShouldNotContain("AddSessionStateTempDataProvider");
+    }
+
+    [Fact]
+    public void Leaves_TempData_in_a_cookie_when_session_cannot_be_set_up()
+    {
+        var changes = _codemod.Apply(Project("",
+            ("Web.config", """<configuration><system.web><sessionState mode="SQLServer" /></system.web></configuration>"""),
+            ("Controllers/HomeController.cs", SavesTempData)));
+
+        changes.Files["Program.cs"].ShouldNotBeNull().ShouldNotContain("AddSessionStateTempDataProvider");
+        changes.Notes.ShouldContain(n => n.StartsWith("Program.cs: the app uses session state, but Web.config sets", StringComparison.Ordinal));
+    }
+
     [Fact]
     public void Keeps_the_cookie_name_and_timeout_of_sessionState()
     {
