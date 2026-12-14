@@ -149,7 +149,8 @@ public sealed partial class GuidNormalizer : INoiseNormalizer
         return found;
     }
 
-    [GeneratedRegex(@"\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\b")]
+    // Not \b: a GUID after a letter or "_" ("repo_53d733f5-...", an element id) is still one; after or before more hex it is not.
+    [GeneratedRegex(@"(?<![0-9a-fA-F])[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}(?![0-9a-fA-F])")]
     private static partial Regex Pattern();
 }
 

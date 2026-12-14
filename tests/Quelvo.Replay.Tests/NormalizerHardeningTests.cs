@@ -49,6 +49,18 @@ public class NormalizerHardeningTests
             .ShouldBe("item 3f2504e0-4f89-11d3-9a0c-0305e82c3301, request <guid>");
     }
 
+    [Theory]
+    // In an element id after "_", or after a letter: still a GUID.
+    [InlineData("id=\"repo_9a2504e0-4f89-11d3-9a0c-0305e82c3302\"", "id=\"repo_<guid>\"")]
+    [InlineData("row9a2504e0-4f89-11d3-9a0c-0305e82c3302", "row<guid>")]
+    // Inside a longer run of hex: not one.
+    [InlineData("ab9a2504e0-4f89-11d3-9a0c-0305e82c3302", "ab9a2504e0-4f89-11d3-9a0c-0305e82c3302")]
+    [InlineData("9a2504e0-4f89-11d3-9a0c-0305e82c3302ff", "9a2504e0-4f89-11d3-9a0c-0305e82c3302ff")]
+    public void A_guid_is_found_wherever_no_hex_runs_on(string content, string expected)
+    {
+        new GuidNormalizer().Normalize(content).ShouldBe(expected);
+    }
+
     [Fact]
     public void Guids_are_found_in_requests_and_responses()
     {
