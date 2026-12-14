@@ -765,15 +765,42 @@ public sealed class HttpReplayRunner : IReplayRunner
         return request;
     }
 
-    /// <summary>The response body as text, or null when there is none or its content type is not text.</summary>
+    /// <summary>
+    /// The response body as text, or null when there is none or its content type is not text. A body sent with no
+    /// content type at all is text when it is valid UTF-8 with no NUL or other control characters but tab, line breaks
+    /// and form feed, as a browser would sniff it: System.Web sends a page so when the app clears the response and writes
+    /// it again (Bonobo's error pages). The missing header is still a difference of its own.
+    /// </summary>
     public static string? DecodeBody(MediaTypeHeaderValue? contentType, byte[] bytes)
     {
-        if (bytes.Length == 0 || !IsText(contentType?.MediaType))
+        if (bytes.Length == 0)
         {
             return null;
         }
 
-        return CharsetEncoding(contentType?.CharSet).GetString(bytes);
+        if (contentType is null)
+        {
+            return SniffedText(bytes);
+        }
+
+        return IsText(contentType.MediaType) ? CharsetEncoding(contentType.CharSet).GetString(bytes) : null;
+    }
+
+    private static readonly UTF8Encoding StrictUtf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
+
+    private static string? SniffedText(byte[] bytes)
+    {
+        string text;
+        try
+        {
+            text = StrictUtf8.GetString(bytes);
+        }
+        catch (DecoderFallbackException)
+        {
+            return null;
+        }
+
+        return text.Any(c => char.IsControl(c) && c is not ('\t' or '\n' or '\r' or '\f')) ? null : text.TrimStart('\uFEFF');
     }
 
     // Same rule as the recorder's BodyCapture.IsText, so both sides keep the same bodies. Not shared as linked source:

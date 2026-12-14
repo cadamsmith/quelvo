@@ -665,4 +665,31 @@ public class HttpReplayRunnerTests
         probe.Stop();
         return port;
     }
+
+    [Fact]
+    public void A_body_with_no_content_type_is_text_when_it_reads_as_UTF_8()
+    {
+        // Bonobo's error page: System.Web sent it with no Content-Type after Application_Error cleared the response.
+        var page = Encoding.UTF8.GetBytes("<!DOCTYPE html>\r\n<html><body>404 Page Not Found \u00a9 Jakub Chodounsk\u00fd</body></html>\n");
+
+        HttpReplayRunner.DecodeBody(null, page).ShouldBe(Encoding.UTF8.GetString(page));
+    }
+
+    [Theory]
+    [InlineData(new byte[] { 0x25, 0x50, 0x44, 0x46, 0x00, 0x01 })] // a NUL
+    [InlineData(new byte[] { 0x50, 0x4B, 0x03, 0x04, 0x14 })] // a control character
+    [InlineData(new byte[] { 0x41, 0xC3, 0x28 })] // invalid UTF-8
+    public void A_body_with_no_content_type_that_is_not_text_stays_binary(byte[] bytes)
+    {
+        HttpReplayRunner.DecodeBody(null, bytes).ShouldBeNull();
+    }
+
+    [Fact]
+    public void A_declared_type_still_decides()
+    {
+        var text = Encoding.UTF8.GetBytes("hello");
+
+        HttpReplayRunner.DecodeBody(new System.Net.Http.Headers.MediaTypeHeaderValue("image/png"), text).ShouldBeNull();
+        HttpReplayRunner.DecodeBody(new System.Net.Http.Headers.MediaTypeHeaderValue("text/plain"), text).ShouldBe("hello");
+    }
 }
