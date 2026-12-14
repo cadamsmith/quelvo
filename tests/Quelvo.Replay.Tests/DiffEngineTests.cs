@@ -509,6 +509,24 @@ public class DiffEngineTests
     }
 
     [Fact]
+    public void A_page_sent_with_no_type_is_read_as_the_other_sides_markup()
+    {
+        // Bonobo's 404 page: legacy sends it with no Content-Type; the missing header is its own difference.
+        var legacy = Response("<ul>\r\n    <li>Mug</li>\r\n    <li>Cap</li>\r\n</ul>", contentType: null);
+        var migrated = Response("<ul>\n<li>Mug</li><li>Cap</li>\n</ul>\n");
+
+        Summary(Engine.Compare("1", legacy, migrated)).ShouldBe(
+            [("header Content-Type", DiffClassification.Meaningful), ("body", DiffClassification.Harmless)]);
+    }
+
+    [Fact]
+    public void Text_with_no_type_that_is_not_markup_keeps_its_whitespace()
+    {
+        Summary(Engine.Compare("1", Response("a  b", contentType: null), Response("a b")))
+            .ShouldContain(("body line 1", DiffClassification.Meaningful));
+    }
+
+    [Fact]
     public void Whitespace_still_counts_in_plain_text()
     {
         Summary(Engine.Compare("1", Response("a  b", "text/plain"), Response("a b", "text/plain")))
@@ -527,6 +545,20 @@ public class DiffEngineTests
                 "1", "body line 2", "line 2: <h1>Catalog</h1><p>3 items</p>", "line 2: <h1>Catalog</h1><p>2 items</p>",
                 DiffClassification.Meaningful),
         ]);
+    }
+
+    [Fact]
+    public void A_long_tag_shows_where_the_two_sides_part()
+    {
+        var common = "<input data-val=\"true\" data-val-length=\"" + new string('x', 300) + "\"";
+        var legacy = Response("<p>" + common + " name=\"Name\" /></p>");
+        var migrated = Response("<p>" + common + " maxlength=\"50\" name=\"Name\" /></p>");
+
+        var diff = Engine.Compare("1", legacy, migrated).ShouldHaveSingleItem();
+
+        diff.Migrated!.ShouldContain("maxlength=\"50\"");
+        diff.Legacy!.ShouldStartWith("line 1: <p>…xxx");
+        diff.Legacy!.ShouldContain("x\" name=\"Name\"");
     }
 
     [Fact]

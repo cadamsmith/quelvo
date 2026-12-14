@@ -68,10 +68,13 @@ internal static partial class TextBodyComparer
                 at += string.Create(CultureInfo.InvariantCulture, $" #{seen}");
             }
 
+            var legacyRegion = Join(a, region.LegacyStart, region.LegacyEnd, separator);
+            var migratedRegion = Join(b, region.MigratedStart, region.MigratedEnd, separator);
+            var skip = Skip(legacyRegion, migratedRegion);
             sink.Add(
                 at,
-                Show(a, region.LegacyStart, region.LegacyEnd, separator),
-                Show(b, region.MigratedStart, region.MigratedEnd, separator),
+                Show(a, region.LegacyStart, region.LegacyEnd, separator, legacyRegion, skip),
+                Show(b, region.MigratedStart, region.MigratedEnd, separator, migratedRegion, skip),
                 DiffClassification.Meaningful);
         }
 
@@ -416,7 +419,25 @@ internal static partial class TextBodyComparer
     /// One side of a region: its line, a little of what comes before, the region's own tokens, and a little of what
     /// comes after. An empty region shows only the context, so the other side shows what was added there.
     /// </summary>
-    private static string Show(IReadOnlyList<Token> tokens, int start, int end, string separator)
+    private static string Join(IReadOnlyList<Token> tokens, int start, int end, string separator) =>
+        string.Join(separator, tokens.Skip(start).Take(end - start).Select(t => t.Text));
+
+    /// <summary>
+    /// How much of the start both regions share to leave out, so the excerpt shows where they part: a long tag that
+    /// differs only in its last attribute. Nothing when the first difference already shows.
+    /// </summary>
+    private static int Skip(string legacy, string migrated)
+    {
+        if (legacy.Length <= MaxRegionLength && migrated.Length <= MaxRegionLength)
+        {
+            return 0;
+        }
+
+        var shared = legacy.AsSpan().CommonPrefixLength(migrated);
+        return shared <= MaxRegionLength - Context ? 0 : shared - Context;
+    }
+
+    private static string Show(IReadOnlyList<Token> tokens, int start, int end, string separator, string region, int skip)
     {
         var shown = new StringBuilder();
         shown.Append(CultureInfo.InvariantCulture, $"line {LineAt(tokens, start)}: ");
@@ -436,7 +457,13 @@ internal static partial class TextBodyComparer
             shown.Append(separator);
         }
 
-        var region = string.Join(separator, tokens.Skip(start).Take(end - start).Select(t => t.Text));
+        if (skip > 0)
+        {
+            // Both sides leave out the same shared start (Skip).
+            shown.Append('…');
+            region = region[skip..];
+        }
+
         shown.Append(region.Length > MaxRegionLength ? string.Concat(region.AsSpan(0, MaxRegionLength), "…") : region);
 
         if (end < tokens.Count)

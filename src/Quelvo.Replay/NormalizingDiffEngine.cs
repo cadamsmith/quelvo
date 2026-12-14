@@ -166,6 +166,11 @@ public sealed class NormalizingDiffEngine(IReadOnlyList<INoiseNormalizer> normal
         var legacyType = MediaType(legacy.Headers);
         var migratedType = MediaType(migrated.Headers);
 
+        // A body sent with no type (replay sniffed it as text) is read as the other side's markup when it starts like
+        // markup: System.Web sends a page so after the app clears the response (Bonobo's error pages).
+        legacyType ??= Untyped(legacy.Body, migratedType);
+        migratedType ??= Untyped(migrated.Body, legacyType);
+
         if (IsJson(legacyType, legacy.Body) && IsJson(migratedType, migrated.Body))
         {
             var sink = new DiffSink(exchangeId, field, MaxDiffsPerItem);
@@ -243,6 +248,9 @@ public sealed class NormalizingDiffEngine(IReadOnlyList<INoiseNormalizer> normal
 
     private static bool IsScript(string? mediaType) =>
         mediaType is "text/javascript" or "application/javascript" or "application/x-javascript" or "text/ecmascript" or "application/ecmascript";
+
+    private static string? Untyped(string body, string? otherType) =>
+        IsMarkup(otherType) && body.AsSpan().TrimStart().StartsWith("<", StringComparison.Ordinal) ? otherType : null;
 
     private static bool IsMarkup(string? mediaType) =>
         mediaType is "text/html" or "application/xhtml+xml" or "text/xml" or "application/xml"
