@@ -62,6 +62,7 @@ public static class CodemodPipeline
         CodemodStep.Of(new UnusedPackageDropCodemod()),
         CodemodStep.Of(new DynamicDataNotMigratedCodemod()), // early, so later codemods see the commented registration (ADR 0224)
         CodemodStep.Of(new TfmBumpCodemod()),
+        CodemodStep.Of(new NlsGlobalizationCodemod()),
         CodemodStep.Of(new LangVersionFloorCodemod()),
         CodemodStep.Of(new BinaryFormatterCompatCodemod()),
         CodemodStep.Of(new AspNetCoreFrameworkReferenceCodemod()),
