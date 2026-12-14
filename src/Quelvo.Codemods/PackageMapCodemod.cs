@@ -47,7 +47,7 @@ public sealed partial class PackageMapCodemod(IReadOnlyList<PackageMapping>? map
     /// <summary>ElmahCoreEx 3.0.0: net10.0, Apache-2.0, no deprecation or known vulnerability on nuget.org (checked 2026-12-10).</summary>
     internal const string ElmahCoreExVersion = "3.0.0";
 
-    internal const string DragonBundlesVersion = "0.8.0";
+    internal const string DragonBundlesVersion = "0.9.0";
 
     public static IReadOnlyList<PackageMapping> DefaultMap { get; } =
     [
