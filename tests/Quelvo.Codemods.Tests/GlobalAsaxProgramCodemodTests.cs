@@ -1414,7 +1414,7 @@ public class GlobalAsaxProgramCodemodTests
         program.ShouldContain("    options.SourceRoot = \".\";\n});");
         program.ShouldNotContain("app.UseStaticFiles();");
         program.ShouldContain(""".AddStyleBundle("~/bundles/css", o => o.RebaseUrls = false, "~/Content/site.css")""");
-        changes.Notes.ShouldContain(n => n.StartsWith("Program.cs: the bundles use DragonBundles, which Orchard.Web.csproj does not reference: add <PackageReference Include=\"DragonBundles\" Version=\"0.8.0\" />", StringComparison.Ordinal));
+        changes.Notes.ShouldContain(n => n.StartsWith("Program.cs: the bundles use DragonBundles, which Orchard.Web.csproj does not reference: add <PackageReference Include=\"DragonBundles\" Version=\"0.9.0\" />", StringComparison.Ordinal));
         changes.Notes.ShouldContain(n => n.StartsWith("Program.cs: DragonBundles reads the bundle files from the project folder (SourceRoot), where they still are, and serves Scripts/, Content/, fonts/, Pics/, bundles/ from there", StringComparison.Ordinal)
                                          && n.Contains("<Content Include=\"Scripts\\**;Content\\**;fonts\\**;pics\\**\" CopyToPublishDirectory=\"PreserveNewest\" />", StringComparison.Ordinal));
         changes.Notes.ShouldNotContain(n => n.Contains("dragon-bundles#", StringComparison.Ordinal));
