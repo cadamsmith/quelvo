@@ -49,7 +49,8 @@ public sealed class ReplayCommandTests : IDisposable
             var port = ((IPEndPoint)probe.LocalEndpoint).Port;
             probe.Stop();
 
-            BaseUrl = $"http://localhost:{port}/";
+            // The address the probe found free: "localhost" would also take ::1, where another process may hold it.
+            BaseUrl = $"http://127.0.0.1:{port}/";
             listener.Prefixes.Add(BaseUrl);
             listener.Start();
             loop = Task.Run(async () =>

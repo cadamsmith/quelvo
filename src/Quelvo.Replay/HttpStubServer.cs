@@ -54,7 +54,9 @@ public sealed class HttpStubServer(HttpStubSettings settings) : ISideEffectStub
             : null;
         if (addresses?.FirstOrDefault() is { } bound)
         {
-            Address = bound.Replace("127.0.0.1", "localhost", StringComparison.Ordinal);
+            // The address it bound, 127.0.0.1 for a port it picked: "localhost" would send clients to ::1 first, where
+            // another process may hold the same port number.
+            Address = bound;
         }
     }
 
