@@ -848,6 +848,34 @@ public class DiffEngineTests
     }
 
     [Fact]
+    public void A_url_with_a_user_on_each_sides_own_origin_is_the_same()
+    {
+        // Bonobo's personal clone URL: http://admin@host:port/repo.git.
+        var same = OnTwoPorts.Compare(
+            "1",
+            Response("<button data-clipboard-text=\"http://admin@localhost:8085/smoke-repo.git\"></button>"),
+            Response("<button data-clipboard-text=\"http://admin@localhost:8086/smoke-repo.git\"></button>"));
+        Summary(same).ShouldBe([("body", DiffClassification.Harmless)]);
+
+        // The user still counts.
+        var otherUser = OnTwoPorts.Compare(
+            "1",
+            Response("<button data-clipboard-text=\"http://admin@localhost:8085/smoke-repo.git\"></button>"),
+            Response("<button data-clipboard-text=\"http://smoke@localhost:8086/smoke-repo.git\"></button>"));
+        Summary(otherUser).ShouldBe([("body line 1", DiffClassification.Meaningful)]);
+    }
+
+    [Fact]
+    public void A_line_break_written_raw_or_as_a_character_reference_is_the_same()
+    {
+        // MVC 5 wrote a resource's line breaks raw in an attribute, ASP.NET Core writes &#xA;.
+        var legacy = Response("<i title=\"Groups are supported.\n\nThe pattern\">x</i>");
+        var migrated = Response("<i title=\"Groups are supported.&#xA;&#xA;The pattern\">x</i>");
+
+        Summary(Engine.Compare("1", legacy, migrated)).ShouldBe([("body", DiffClassification.Harmless)]);
+    }
+
+    [Fact]
     public void A_url_to_another_origin_still_differs()
     {
         var elsewhere = OnTwoPorts.Compare(

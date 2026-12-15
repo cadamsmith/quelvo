@@ -22,8 +22,9 @@ internal sealed class TargetOrigin
         // http://host:port, its JSON-escaped form http:\/\/host:port, its URL-encoded form http%3A%2F%2Fhost%3Aport (a
         // return URL in a query string, ADR 0054), and protocol-relative //host:port. Not followed by more of a host or
         // port, so http://localhost:80851 and http://localhost.example are left alone.
+        // A user before the host (http://admin@host:port, a clone URL) stays, before the placeholder: admin@<target>.
         pattern = new Regex(
-            $@"(?:{scheme}(?::|%3A))?(?://|\\/\\/|%2F%2F){authority}(?![A-Za-z0-9.:-])",
+            $@"(?:{scheme}(?::|%3A))?(?://|\\/\\/|%2F%2F)(?<user>[A-Za-z0-9._~!$&+,;=-]+(?::[A-Za-z0-9._~!$&+,;=%-]*)?(?:@|%40))?{authority}(?![A-Za-z0-9.:-])",
             RegexOptions.IgnoreCase | RegexOptions.CultureInvariant,
             TimeSpan.FromSeconds(2));
     }
@@ -33,7 +34,7 @@ internal sealed class TargetOrigin
             ? new TargetOrigin(baseAddress)
             : null;
 
-    public string Rewrite(string content) => pattern.Replace(content, Placeholder);
+    public string Rewrite(string content) => pattern.Replace(content, match => match.Groups["user"].Value + Placeholder);
 
     /// <summary>The snapshot with the origin replaced in its body and every header value.</summary>
     public ResponseSnapshot Rewrite(ResponseSnapshot snapshot)
