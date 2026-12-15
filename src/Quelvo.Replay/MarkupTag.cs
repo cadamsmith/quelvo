@@ -37,7 +37,7 @@ internal static class MarkupTag
         if (token.Length > 0 && token[0] != '<')
         {
             // &#39;, &#x27; and ' are the same text: MVC 5 and ASP.NET Core encode with different encoders.
-            return TextMarker + WebUtility.HtmlDecode(token);
+            return TextMarker + Collapse(WebUtility.HtmlDecode(token));
         }
 
         var tag = Parse(token);
@@ -191,9 +191,46 @@ internal static class MarkupTag
             return null;
         }
 
-        var decoded = WebUtility.HtmlDecode(value);
+        var decoded = Collapse(WebUtility.HtmlDecode(value));
         return string.Equals(name, "class", StringComparison.OrdinalIgnoreCase) ? Classes(decoded) : decoded;
     }
+
+    /// <summary>
+    /// Whitespace runs as one space, after decoding as the tokenizer does before it: a line break written raw (MVC 5)
+    /// and one written <c>&amp;#xA;</c> (ASP.NET Core) are the same layout.
+    /// </summary>
+    private static string Collapse(string text)
+    {
+        if (!text.Any(IsLayout))
+        {
+            return text;
+        }
+
+        var collapsed = new StringBuilder(text.Length);
+        var inRun = false;
+        foreach (var c in text)
+        {
+            if (IsLayout(c))
+            {
+                if (!inRun)
+                {
+                    collapsed.Append(' ');
+                }
+
+                inRun = true;
+            }
+            else
+            {
+                collapsed.Append(c);
+                inRun = false;
+            }
+        }
+
+        return collapsed.ToString();
+    }
+
+    // HTML's own whitespace; not U+00A0, so &nbsp; stays text.
+    private static bool IsLayout(char c) => c is ' ' or '\t' or '\n' or '\r' or '\f';
 
     private static string? Classes(string? value) =>
         value is null

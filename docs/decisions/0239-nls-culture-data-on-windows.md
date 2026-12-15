@@ -5,9 +5,9 @@ Date: 2026-12-14
 ## Context
 
 Bonobo Git Server's replay (#37) showed 49 differences on its Settings page, which lists every culture by its
-display name. The legacy app on .NET Framework reads culture data from Windows (NLS): "Arabic (U.A.E.)",
-"Mapudungun (Chile)". On Windows, .NET 5 and later read it from ICU instead: "Arabic (United Arab Emirates)",
-"Mapuche (Chile)", and a slightly different list of cultures. The same switch can change string comparison and sort
+display name: "Arabic (U.A.E.)" and "Mapudungun (Chile)" in the legacy app, "Arabic (United Arab Emirates)" and
+"Mapuche (Chile)" in the migrated one, and a slightly different list of cultures. .NET Framework reads culture data
+from Windows (NLS); on Windows, .NET 5 and later read it from ICU instead. The same switch can change string comparison and sort
 order, and some date and number formats. A user would see these differences, and so would code that sorts or compares
 with the current culture.
 
@@ -27,7 +27,14 @@ data. The other is to keep NLS on Windows, which .NET supports with the document
 
 ## Consequences
 
-- On Windows, a migrated app's culture names, sorting and formats match the legacy app's.
+- On Windows, a migrated app's culture data comes from NLS, as the legacy app's did: the list of cultures, sorting
+  and formats. Bonobo's replay with the codemod (quelvo-corpus #5, run on quelvo f57e86b) lists the same 605 cultures
+  as the legacy app (`bgc-Deva-IN`, `bm-Latn-ML`, where ICU gave `bgc-IN` and `bm-ML`).
+- **Corrected 2026-12-15:** the English display names do not match. 145 of the 605 still differ ("Arabic (U.A.E.)"
+  against "Arabic (United Arab Emirates)", "Tibetan (PRC)" against "Tibetan (China)"). .NET Framework took those names
+  from its own built-in table, not from Windows, so `UseNls` cannot bring them back. Bonobo accepts them in its replay;
+  the codemod stays for the list, sorting and formats. This entry said before that names matched too; the Windows run
+  showed it was wrong.
 - Off Windows there is no NLS, and the runtime ignores the switch. This was checked with a console app on macOS:
   `UseNls` lands in `runtimeconfig.json`, and the app still prints ICU's "Arabic (United Arab Emirates)". Linux and
   macOS hosts keep ICU's data, so a migrated app moved off Windows can still differ there.
