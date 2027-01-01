@@ -3,6 +3,8 @@
     <TargetFramework>net10.0</TargetFramework>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="MimeKit" />
+    <PackageReference Include="NUglify" />
     <ProjectReference Include="../Quelvo.Core/Quelvo.Core.csproj" />
     <ProjectReference Include="../Quelvo.Replay/Quelvo.Replay.csproj" />
   </ItemGroup>
