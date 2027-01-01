@@ -108,7 +108,8 @@ public sealed class AnthropicLlmClient(IAnthropicClient client, AnthropicLlmOpti
 
         if (response.StopReason == BetaStopReason.Refusal)
         {
-            var category = response.StopDetails?.Category?.Raw() ?? "none given";
+            // StopDetails is a union over the stop reasons.
+            var category = (response.StopDetails?.TryPickRefusal(out var refusal) == true ? refusal.Category?.Raw() : null) ?? "none given";
             throw new LlmIncompleteException($"The model declined the request (category: {category}).") { StopReason = "refusal" };
         }
 
